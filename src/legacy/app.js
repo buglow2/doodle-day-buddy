@@ -509,7 +509,7 @@ function DDBImageEditor() {
     pagesRef.current = pages; pageIdxRef.current = pageIdx;
     // v558: 오늘 작업 페이지를 이 PC(IndexedDB)에 보관 → 앱을 껐다 켜도 같은 날이면 그대로. 날짜가 바뀌면(자정) 비움
     const edLoaded = O.useRef(false);
-    O.useEffect(() => { ddbKvGet("edpages").then(r => { edLoaded.current = true; if (r && r.day === ddbLocalDay() && Array.isArray(r.pages) && r.pages.length && !pagesRef.current.length) { pagesRef.current = r.pages; setPages(r.pages); pageIdxRef.current = Math.min(r.idx || 0, r.pages.length - 1); setPageIdx(pageIdxRef.current); } else if (r && r.day !== ddbLocalDay()) ddbKvPut("edpages", { day: ddbLocalDay(), pages: [], idx: 0 }); }); const iv = setInterval(() => { try { const d = ddbLocalDay(); if (window.__ddbEdDay && window.__ddbEdDay !== d && !openRef.current) { pagesRef.current = []; setPages([]); pageIdxRef.current = 0; setPageIdx(0); ddbKvPut("edpages", { day: d, pages: [], idx: 0 }); } window.__ddbEdDay = d; } catch (e) {} }, 60000); return () => clearInterval(iv); }, []);
+    O.useEffect(() => { ddbKvGet("edpages").then(r => { edLoaded.current = true; if (r && r.day === ddbLocalDay() && Array.isArray(r.pages) && r.pages.length && !pagesRef.current.length) { r.pages = r.pages.filter(p => !ddbPgEmpty(p)); if (!r.pages.length) return; pagesRef.current = r.pages; setPages(r.pages); pageIdxRef.current = Math.min(r.idx || 0, r.pages.length - 1); setPageIdx(pageIdxRef.current); } else if (r && r.day !== ddbLocalDay()) ddbKvPut("edpages", { day: ddbLocalDay(), pages: [], idx: 0 }); }); const iv = setInterval(() => { try { const d = ddbLocalDay(); if (window.__ddbEdDay && window.__ddbEdDay !== d && !openRef.current) { pagesRef.current = []; setPages([]); pageIdxRef.current = 0; setPageIdx(0); ddbKvPut("edpages", { day: d, pages: [], idx: 0 }); } window.__ddbEdDay = d; } catch (e) {} }, 60000); return () => clearInterval(iv); }, []);
     O.useEffect(() => { if (!edLoaded.current) return; const t = setTimeout(() => ddbKvPut("edpages", { day: ddbLocalDay(), pages: pagesRef.current, idx: pageIdxRef.current }), 800); return () => clearTimeout(t); }, [pages, pageIdx]);
     const [talign, setTalign] = O.useState("left");
     const [tvalign, setTvalign] = O.useState("top");
@@ -629,9 +629,11 @@ function DDBImageEditor() {
     function addPage() { const c = fcRef.current; let arr = pagesRef.current.slice(); if (!arr.length) { arr.push({ id: "pg" + Date.now() + "-0", url: null, json: c ? JSON.stringify(c.toDatalessJSON(["ddbKind", "ddbP", "ddbArrow", "arrowSize", "ddbFree", "ddbLabel", "ddbDashKey", "ddbFillRegion"])) : null, thumb: pgThumb(), nat: { ...natRef.current }, fit: fitRef.current }); pagesRef.current = arr; pageIdxRef.current = 0; } else { savePageState(pageIdxRef.current); arr = pagesRef.current.slice(); } arr.push({ id: "pg" + Date.now(), url: null, json: null, thumb: "", nat: null, fit: null }); pagesRef.current = arr; setPages(arr); pageIdxRef.current = arr.length - 1; setPageIdx(arr.length - 1); newBlank(); }
     function addImageObject(url) { const c = fcRef.current; const fab = window.fabric; if (!c || !fab || !url) return; fab.Image.fromURL(url, img => { try { if (!img) return; const cw = c.getWidth(), ch = c.getHeight(), f = fitRef.current || 1; const maxW = (cw / f) * 0.85, maxH = (ch / f) * 0.85; let sc = 1; if (img.width > maxW || img.height > maxH) sc = Math.min(maxW / img.width, maxH / img.height); const vpt = c.viewportTransform || [1, 0, 0, 1, 0, 0]; const cx = (cw / 2 - vpt[4]) / (vpt[0] || 1), cy = (ch / 2 - vpt[5]) / (vpt[3] || 1); img.set({ left: cx, top: cy, originX: "center", originY: "center", scaleX: sc, scaleY: sc, selectable: true, evented: true }); c.add(img); c.setActiveObject(img); try { setTool("select"); } catch (e2) {} c.requestRenderAll(); try { pushHist(); } catch (e3) {} flash("붙여넣음 — 드래그해서 위치를 옮기세요"); } catch (e) {} }); }
     // v558: 새 그림(캡처 등)은 항상 '오늘 작업 페이지' 맨 위(1번)에 추가. 편집기가 닫혀 있어도 페이지 목록은 유지됨
-    function addPageWithUrl(url) { const c = fcRef.current; let arr = pagesRef.current.slice(); if (c && openRef.current) { if (arr.length === 0) { if (c.getObjects().length > 0 || c.backgroundImage) arr = [{ id: "pg0-" + Date.now(), url: null, json: JSON.stringify(c.toDatalessJSON()), nat: { ...natRef.current }, fit: fitRef.current, thumb: pgThumb() }]; } else { savePageState(pageIdxRef.current); arr = pagesRef.current.slice(); } } arr.unshift({ id: "pg" + Date.now(), url: url, json: null, thumb: url, nat: null, fit: null }); pagesRef.current = arr; setPages(arr); pageIdxRef.current = 0; setPageIdx(0); if (c && openRef.current) loadImage(url); else loadUrl(url); }
+    // v560: 아무것도 없는 빈 페이지(편집기를 그냥 열 때 생기는 흰 페이지)는 새 그림이 들어올 때·나갈 때 목록에서 정리 — 캡처와 상관없는 빈 칸이 목록에 쌓이던 문제
+    function ddbPgEmpty(p) { if (!p) return true; if (p.url) return false; if (!p.json) return true; try { const j = JSON.parse(p.json); return !((j.objects || []).length || j.backgroundImage); } catch (e) { return false; } }
+    function addPageWithUrl(url) { const c = fcRef.current; let arr = pagesRef.current.slice(); if (c && openRef.current) { if (arr.length === 0) { if (c.getObjects().length > 0 || c.backgroundImage) arr = [{ id: "pg0-" + Date.now(), url: null, json: JSON.stringify(c.toDatalessJSON()), nat: { ...natRef.current }, fit: fitRef.current, thumb: pgThumb() }]; } else { savePageState(pageIdxRef.current); arr = pagesRef.current.slice(); } } arr = arr.filter(p => !ddbPgEmpty(p)); arr.unshift({ id: "pg" + Date.now(), url: url, json: null, thumb: url, nat: null, fit: null }); pagesRef.current = arr; setPages(arr); pageIdxRef.current = 0; setPageIdx(0); if (c && openRef.current) loadImage(url); else loadUrl(url); }
     // 닫기 = 종료가 아니라 잠깐 나가기: 지금 페이지 상태만 기억하고 닫음(확인창 없음). 저장(💾)을 안 누른 페이지는 자정이 지나면 정리됨
-    function closeEd() { try { if (fcRef.current && pagesRef.current.length) savePageState(pageIdxRef.current); } catch (e) {} setAskCloseImg(false); setOpen(false); }
+    function closeEd() { try { if (fcRef.current && pagesRef.current.length) savePageState(pageIdxRef.current); } catch (e) {} try { const kept = pagesRef.current.filter(p => !ddbPgEmpty(p)); if (kept.length !== pagesRef.current.length) { pagesRef.current = kept; setPages(kept); const ni = Math.min(pageIdxRef.current, Math.max(0, kept.length - 1)); pageIdxRef.current = ni; setPageIdx(ni); } } catch (e) {} setAskCloseImg(false); setOpen(false); }
     function delPage(i) { let arr = pagesRef.current.slice(); if (arr.length <= 1) { setPages([]); pagesRef.current = []; setPageIdx(0); pageIdxRef.current = 0; return; } arr.splice(i, 1); pagesRef.current = arr; setPages(arr); let ni = pageIdxRef.current; if (i < ni) ni--; if (ni >= arr.length) ni = arr.length - 1; pageIdxRef.current = ni; setPageIdx(ni); loadPageState(arr[ni]); }
     function flattenUrl() { const c = fcRef.current; if (!c) return null; c.discardActiveObject(); c.renderAll(); return c.toDataURL({ format: "png", multiplier: (1 / (fitRef.current || 1)) }); }
     function rotate(dir) { const c = fcRef.current; if (!c) return; const a = c.getActiveObject(); if (!a) { flash("회전할 개체를 먼저 선택하세요 (배경 전체 회전은 이미지설정 사용)"); return; } a.rotate((((a.angle || 0) + dir * 90) % 360 + 360) % 360); a.setCoords(); c.renderAll(); pushHist(); }
@@ -5186,7 +5188,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.122";
+const DDB_VERSION = "1.00.123";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -6739,7 +6741,7 @@ function um({
                 })]
             }), o.jsx(DDBTileBar, {}), o.jsx("span", {
                 className: "text-white/40 text-[10px] px-2 select-none font-mono flex-shrink-0",
-                children: "v559"
+                children: "v560"
             }), (() => {
                 const S = [{
                     k: "cal",
