@@ -2179,6 +2179,21 @@ function ddbWfNormStep(s) {
     if (s.note !== false) mk("note");
     return { id, name: s.name || "", blocks: bl };
 }
+/* v568: 예전(v565~566) 양식에서 자동 변환된 단계(블록 id가 모두 '단계id_종류')를 사용자가 말한 방식으로 한 번 맞춤:
+   설계(부위) → 고르기 체크 '설계 부위' / 치수 → 진행률 / 분해도·조립도·BOM → 할 일 체크 / 파일 칸은 발주·문제 단계에만(기록 있으면 유지) */
+const DDB_WF_PARTS = ["헤드", "컬럼", "베이스", "테이블", "컨트롤박스", "커버"];
+function ddbWfUpgradeSteps(steps, data) {
+    return (steps || []).map((s, i) => {
+        const auto = (s.blocks || []).length && s.blocks.every(b => String(b.id).indexOf(s.id + "_") === 0); if (!auto) return s;
+        const nm = s.name || ""; let bl = s.blocks.slice(); const has = t => bl.some(b => b.type === t); const B = (t, label, opts) => ({ id: s.id + "_" + t, type: t, label, opts: opts || [] });
+        const isOrder = /판금|발주|추가|누락|문제/.test(nm);
+        if (!isOrder && !/치수|분해|조립|BOM|출력|전달|검토/i.test(nm) && (i === 0 || /설계|부위|테이블|헤드|컬럼|베이스|커버/.test(nm)) && !has("pick")) bl.unshift(B("pick", "설계 부위", DDB_WF_PARTS.slice()));
+        if (/치수/.test(nm) && !has("pct")) bl.unshift(B("pct", "치수 기입"));
+        if (/분해|조립|BOM/i.test(nm) && !has("todo")) { const it = ["분해도", "조립도", "BOM"].filter(x => nm.toUpperCase().indexOf(x.toUpperCase().slice(0, 2)) >= 0); bl.unshift(B("todo", "할 일", it.length ? it : ["분해도", "조립도", "BOM"])); }
+        if (!isOrder) bl = bl.filter(b => b.type !== "files" || ((((data || {})[s.id] || {}).b || {})[b.id] || []).length);
+        return { ...s, blocks: bl };
+    });
+}
 function ddbWfNormTpl(t) { const vendors = Array.isArray(t.vendors) ? t.vendors.slice() : []; (t.steps || []).forEach(s => { if (!Array.isArray(s.blocks) && s.orders && s.useVendors === undefined) (s.dests || []).forEach(d => { if (!vendors.includes(d)) vendors.push(d); }); }); return { ...t, vendors, issueTypes: Array.isArray(t.issueTypes) && t.issueTypes.length ? t.issueTypes.slice() : DDB_WF_ISSUE_TYPES.slice(), steps: (t.steps || []).map(ddbWfNormStep) }; }
 /* 예전 건 기록(d.items/dests/vendors/files/issues/note) → 블록별 기록 d.b[블록id] */
 function ddbWfNormData(st, d) { if (!d || d.b) return d || {}; const b = {}; const id = st.id; if (d.items) b[id + "_todo"] = d.items; if (d.dests) b[id + "_dest"] = d.dests; if (d.vendors) b[id + "_vendor"] = d.vendors; if (d.files) b[id + "_files"] = d.files; if (d.issues) b[id + "_issues"] = d.issues.map(x => ({ ...x, types: x.types || (x.blame === "도면 문제" ? { "도면 문제": true } : {}), blame: x.blame === "도면 문제" ? "" : x.blame })); if (d.note) b[id + "_note"] = d.note; return { done: d.done || null, autoDone: d.autoDone || 0, b }; }
@@ -2265,10 +2280,10 @@ function DDBWorkForm() {
     const [toast, setToast] = O.useState("");
     O.useEffect(() => { const h = () => setOpen(true); window.addEventListener("ddb-open-workform", h); return () => window.removeEventListener("ddb-open-workform", h); }, []);
     const wf0 = (t.settings && t.settings.wf) || null;
-    const wf = O.useMemo(() => { const tp = wf0 && Array.isArray(wf0.tpls) && wf0.tpls.length ? wf0.tpls.map(ddbWfNormTpl) : [ddbWfSamples()[0].make()]; const jobs = ((wf0 && wf0.jobs) || []).map(j => { const nt = ddbWfNormTpl({ vendors: j.vendors, issueTypes: j.issueTypes, steps: j.steps }); const data = {}; (j.steps || []).forEach((s, i) => { data[nt.steps[i].id] = ddbWfNormData(s, (j.data || {})[s.id]); }); return { ...j, vendors: nt.vendors, issueTypes: nt.issueTypes, steps: nt.steps, data, log: j.log || [] }; }); return { tpls: tp, jobs }; }, [wf0]);
+    const wf = O.useMemo(() => { const tp = wf0 && Array.isArray(wf0.tpls) && wf0.tpls.length ? wf0.tpls.map(ddbWfNormTpl).map(x => x.upg568 ? x : { ...x, steps: ddbWfUpgradeSteps(x.steps), upg568: 1 }) : [ddbWfSamples()[0].make()]; const jobs = ((wf0 && wf0.jobs) || []).map(j => { const nt = ddbWfNormTpl({ vendors: j.vendors, issueTypes: j.issueTypes, steps: j.steps }); const data = {}; (j.steps || []).forEach((s, i) => { data[nt.steps[i].id] = ddbWfNormData(s, (j.data || {})[s.id]); }); return { ...j, vendors: nt.vendors, issueTypes: nt.issueTypes, steps: j.upg568 ? nt.steps : ddbWfUpgradeSteps(nt.steps, data), data, log: j.log || [], upg568: 1 }; }); return { tpls: tp, jobs }; }, [wf0]);
     const wfRef = O.useRef(wf); wfRef.current = wf;
     const save = nw => { wfRef.current = nw; dp({ type: "UPDATE_SETTINGS", settings: { wf: nw } }); };
-    O.useEffect(() => { if (open && !(wf0 && wf0.tpls && wf0.tpls.length)) save(wf); }, [open]);
+    O.useEffect(() => { if (open && (!(wf0 && wf0.tpls && wf0.tpls.length) || (wf0.tpls || []).some(x => !x.upg568) || (wf0.jobs || []).some(x => !x.upg568))) save(wf); }, [open]);
     const flash = m => { setToast(m); clearTimeout(window.__ddbWfT); window.__ddbWfT = setTimeout(() => setToast(""), 2600); };
     if (!open) return null;
     const tpls = wf.tpls, jobs = wf.jobs || [];
@@ -5735,7 +5750,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.130";
+const DDB_VERSION = "1.00.131";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -7288,7 +7303,7 @@ function um({
                 })]
             }), o.jsx(DDBTileBar, {}), o.jsx("span", {
                 className: "text-white/40 text-[10px] px-2 select-none font-mono flex-shrink-0",
-                children: "v567"
+                children: "v568"
             }), (() => {
                 const S = [{
                     k: "cal",
