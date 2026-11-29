@@ -136,11 +136,16 @@ jobs:
         run: |
           $v = "${{ needs.mkrelease.outputs.tag }}".TrimStart('v')
           Get-ChildItem -Filter *.exe | Select-Object -First 1 | Rename-Item -NewName "MomentPlan-Setup_win10-11-$v.exe"
+          # 고정 링크용(버전 번호 없는 이름): releases/latest/download/MomentPlan-PC-Setup.exe
+          # (이름에 win7/win10-11을 넣지 않음 → 앱 안 업데이트가 이 파일을 고르지 않게)
+          Copy-Item "MomentPlan-Setup_win10-11-$v.exe" "MomentPlan-PC-Setup.exe"
       - name: 릴리스에 첨부
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.mkrelease.outputs.tag }}
-          files: electron-app/release/MomentPlan-Setup_win10-11-*.exe
+          files: |
+            electron-app/release/MomentPlan-Setup_win10-11-*.exe
+            electron-app/release/MomentPlan-PC-Setup.exe
           fail_on_unmatched_files: false
           prerelease: true
           make_latest: false
