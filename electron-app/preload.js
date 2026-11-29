@@ -1,6 +1,9 @@
 // MomentPlan — 렌더러에서 외부 링크를 안전하게 여는 브리지
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('ddbNative', {
+  // v565: 업무 양식 — 끌어 놓은 파일의 실제 경로(파일은 열지 않음) · 그 파일이 있는 폴더 열기
+  filePath: (f) => { try { return (webUtils && webUtils.getPathForFile) ? webUtils.getPathForFile(f) : ((f && f.path) || ''); } catch (e) { try { return (f && f.path) || ''; } catch (e2) { return ''; } } },
+  showInFolder: (p) => { try { return ipcRenderer.invoke('ddb-show-in-folder', String(p || '')); } catch (e) { return Promise.resolve(false); } },
   openExternal: (url) => { try { return ipcRenderer.invoke('ddb-open-external', String(url || '')); } catch (e) { return Promise.resolve(false); } },
   setWvNewWindow: (v) => { try { return ipcRenderer.invoke('ddb-wv-newwindow', !!v); } catch (e) { return Promise.resolve(false); } },
   backupSave: (json) => { try { return ipcRenderer.invoke('ddb-backup-save', String(json || '')); } catch (e) { return Promise.resolve(false); } },

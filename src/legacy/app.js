@@ -257,7 +257,7 @@ function ddbHIcon(k) {
     const P = (d, i) => o.jsx("path", { d: d }, i);
     const R = (x, y, w, h, rx, i) => o.jsx("rect", { x: x, y: y, width: w, height: h, rx: rx }, i);
     const C = (cx, cy, r, i) => o.jsx("circle", { cx: cx, cy: cy, r: r }, i);
-    const kids = { lock: [R(4, 11, 16, 10, 2, 1), P("M8 11V7a4 4 0 0 1 8 0v4", 2)], calendar: [R(3, 5, 18, 16, 2, 1), P("M3 9.5h18M8 3v4M16 3v4", 2)], money: [C(12, 12, 9, 1), o.jsx("text", { x: 12, y: 16, textAnchor: "middle", fontSize: 12, fill: "currentColor", stroke: "none", children: "₩" }, 2)], list: [R(5, 4, 14, 17, 2, 1), P("M9 4h6v3H9zM9 12h6M9 16h6", 2)], team: [C(9, 8, 3, 1), P("M3.5 20a5.5 5.5 0 0 1 11 0", 2), P("M16 6a3 3 0 0 1 0 6M21 20a5.5 5.5 0 0 0-4.5-5.4", 3)], folder: [P("M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", 1)], share: [P("M12 15V3M8 7l4-4 4 4", 1), P("M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5", 2)], image: [R(3, 4, 18, 16, 2, 1), C(8.5, 10, 2, 2), P("M4 18l5-5 4 4 3-3 4 4", 3)], table: [R(3, 4, 18, 16, 1, 1), P("M3 10h18M3 15h18M9 4v16M15 4v16", 2)], timer: [C(12, 14, 7.5, 1), P("M12 14V9.5M10 3h4M12 3v3", 2)], chart: [P("M4 4v16h16", 1), R(7, 12, 3, 5, 1, 2), R(12, 8, 3, 9, 1, 3), R(17, 5, 3, 12, 1, 4)], feedback: [P("M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z", 1), P("M8 9h9M8 12.5h6", 2)], receipt: [P("M6 2h12v20l-2.5-1.8-2.5 1.8-2.5-1.8L8 22l-2-1.8V2z", 1), P("M9 7h6M9 11h6M9 15h4", 2)] };
+    const kids = { workform: [R(5, 3, 14, 18, 2, 1), P("M9 3v3h6V3", 2), P("M8.5 11l1.5 1.5 3-3M8.5 16.5h7", 3)], lock: [R(4, 11, 16, 10, 2, 1), P("M8 11V7a4 4 0 0 1 8 0v4", 2)], calendar: [R(3, 5, 18, 16, 2, 1), P("M3 9.5h18M8 3v4M16 3v4", 2)], money: [C(12, 12, 9, 1), o.jsx("text", { x: 12, y: 16, textAnchor: "middle", fontSize: 12, fill: "currentColor", stroke: "none", children: "₩" }, 2)], list: [R(5, 4, 14, 17, 2, 1), P("M9 4h6v3H9zM9 12h6M9 16h6", 2)], team: [C(9, 8, 3, 1), P("M3.5 20a5.5 5.5 0 0 1 11 0", 2), P("M16 6a3 3 0 0 1 0 6M21 20a5.5 5.5 0 0 0-4.5-5.4", 3)], folder: [P("M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z", 1)], share: [P("M12 15V3M8 7l4-4 4 4", 1), P("M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5", 2)], image: [R(3, 4, 18, 16, 2, 1), C(8.5, 10, 2, 2), P("M4 18l5-5 4 4 3-3 4 4", 3)], table: [R(3, 4, 18, 16, 1, 1), P("M3 10h18M3 15h18M9 4v16M15 4v16", 2)], timer: [C(12, 14, 7.5, 1), P("M12 14V9.5M10 3h4M12 3v3", 2)], chart: [P("M4 4v16h16", 1), R(7, 12, 3, 5, 1, 2), R(12, 8, 3, 9, 1, 3), R(17, 5, 3, 12, 1, 4)], feedback: [P("M21 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2z", 1), P("M8 9h9M8 12.5h6", 2)], receipt: [P("M6 2h12v20l-2.5-1.8-2.5 1.8-2.5-1.8L8 22l-2-1.8V2z", 1), P("M9 7h6M9 11h6M9 15h4", 2)] };
     return o.jsx("svg", { viewBox: "0 0 24 24", width: 15, height: 15, fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", style: { display: "inline-block", verticalAlign: "middle" }, children: kids[k] || [] });
 }
 const DDB_MNAMES = { en:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], de:["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"], es:["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"] };
@@ -664,7 +664,7 @@ function DDBImageEditor() {
     O.useEffect(() => {
         const openH = e => { setOpen(true); ensureFabric().then(() => setReady(true)).catch(() => setLoadErr("그리기 엔진을 불러오지 못했습니다.")); if (e && e.detail && e.detail.url) addPageWithUrl(e.detail.url); };
         const over = e => { try { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0) e.preventDefault(); } catch {} };
-        const drop = e => { /* v564: 메모·문서·표 위에 놓은 그림은 그쪽이 받음(편집창 안 엶) */ if (e.defaultPrevented) return; try { const tg = e.target; if (tg && tg.closest && (tg.closest("[data-ddb-memo]") || tg.closest("[data-ddb-doc]") || tg.closest("[data-ddb-tblroot]") || tg.closest("[data-ddb-memopanel]"))) return; } catch (er) {} const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f && f.type && f.type.indexOf("image") === 0) { e.preventDefault(); const r = new FileReader(); r.onload = () => loadUrl(r.result); r.readAsDataURL(f); } };
+        const drop = e => { /* v564: 메모·문서·표 위에 놓은 그림은 그쪽이 받음(편집창 안 엶) */ if (e.defaultPrevented) return; try { const tg = e.target; if (tg && tg.closest && (tg.closest("[data-ddb-memo]") || tg.closest("[data-ddb-doc]") || tg.closest("[data-ddb-tblroot]") || tg.closest("[data-ddb-memopanel]") || tg.closest("[data-ddb-workform]"))) return; } catch (er) {} const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f && f.type && f.type.indexOf("image") === 0) { e.preventDefault(); const r = new FileReader(); r.onload = () => loadUrl(r.result); r.readAsDataURL(f); } };
         const gPaste = e => { const ae = document.activeElement; const editable = ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.isContentEditable); const inDoc = !!(ae && ae.closest && ae.closest("[data-ddb-doc]")); const items = e.clipboardData && e.clipboardData.items; if (!items) return; let file = null; for (let i = 0; i < items.length; i++) { const it = items[i]; if (it.type && it.type.indexOf("image") === 0) { file = it.getAsFile(); break; } } if (!file) return; /* 텍스트를 입력 중이거나(메모·문서 포함) 표/표형식 데이터면 이미지 편집기를 열지 않는다 */ if (editable || inDoc) return; /* v563: 표 창·메모 안에서 붙여넣으면 그쪽에 넣음(편집기 안 엶) */ if (e.defaultPrevented) return; if (ae && ae.closest && (ae.closest("[data-ddb-tblroot]") || ae.closest("[data-ddb-memo]"))) return; try { const _h = e.clipboardData.getData("text/html"); if (_h && /<table[\s>]/i.test(_h)) return; } catch (er) {} const _plain = (() => { try { return e.clipboardData.getData("text/plain"); } catch (er) { return ""; } })(); if (_plain && (_plain.indexOf("\t") >= 0 || /(^|\n)\s*\|.*\|/.test(_plain))) return; e.preventDefault(); const r = new FileReader(); r.onload = () => { if (openRef.current && hasImgRef.current) addImageObject(r.result); else loadUrl(r.result); }; r.readAsDataURL(file); };
         window.addEventListener("ddb-image-edit", openH);
         window.addEventListener("dragover", over);
@@ -2102,6 +2102,175 @@ function DDBShapeDialog({ spec, onApply, close }) {
         o.jsx("div", { style: { flex: 1 } }),
         o.jsxs("div", { style: { display: "flex", justifyContent: "flex-end", gap: 8 }, children: [btn("확인", () => { onApply(cur); close(); }, true), btn("취소 · Esc", close, false, true)] })
     ] }) });
+}
+/* ===== v565: 업무 양식 (상단 기능 버튼 '업무 양식' → 창) =====
+   양식(tpls) = 단계 목록 틀 · 사용자가 직접 편집/복제. 건(jobs) = 양식으로 만든 한 건(품목). 단계마다 완료 체크(날짜 자동)·전달처 체크·파일 기록·메모·추가 발주 표.
+   파일은 절대 열거나 실행하지 않음 — 이름·경로·크기·넣은 날짜만 기록. zip은 안쪽 목록(이름)만 읽음(압축 안 풂).
+   저장: state.settings.wf = { tpls, jobs } (글자만이라 작음, 클라우드 동기화됨) */
+const ddbWfId = p => (p || "w") + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const ddbWfNow = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return d.getFullYear() + "-" + z(d.getMonth() + 1) + "-" + z(d.getDate()) + " " + z(d.getHours()) + ":" + z(d.getMinutes()); };
+const ddbWfSize = b => { b = Number(b) || 0; return b >= 1048576 ? (b / 1048576).toFixed(1) + " MB" : b >= 1024 ? Math.round(b / 1024) + " KB" : b + " B"; };
+function ddbWfDefaultTpl() {
+    const st = (name, o2) => ({ id: ddbWfId("s"), name, dests: [], files: true, note: true, orders: false, ...(o2 || {}) });
+    return { id: ddbWfId("t"), name: "기계설계", steps: [st("설계"), st("도면 검토", { files: false }), st("분해도·조립도·BOM"), st("도면 출력·전달", { dests: ["연구실", "조립실", "ERP 등록"] }), st("판금 발주", { orders: true }), st("추가·누락 발주", { files: false, orders: true })] };
+}
+/* zip 안쪽 파일 이름만 읽기: 파일 끝의 목차(central directory)만 잘라 읽음 → 큰 압축파일도 빠름. 한글 이름(윈도우 기본 압축 = CP949)도 처리 */
+async function ddbZipList(file) {
+    try {
+        const size = file.size; if (!size) return null; const tl = Math.min(size, 65536 + 22);
+        const tail = new DataView(await file.slice(size - tl).arrayBuffer()); let eo = -1;
+        for (let i = tl - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { eo = i; break; }
+        if (eo < 0) return null;
+        const cnt = tail.getUint16(eo + 10, true), cdSize = tail.getUint32(eo + 12, true), cdOff = tail.getUint32(eo + 16, true);
+        if (cdOff === 0xffffffff || cdOff + cdSize > size) return null;
+        const buf = await file.slice(cdOff, cdOff + cdSize).arrayBuffer(); const dv = new DataView(buf), u8 = new Uint8Array(buf);
+        const dU = new TextDecoder("utf-8"), dF = new TextDecoder("utf-8", { fatal: true }); let dK = dU; try { dK = new TextDecoder("euc-kr"); } catch (e) {}
+        const out = []; let p = 0;
+        for (let k = 0; k < Math.min(cnt || 65535, 20000) && p + 46 <= dv.byteLength; k++) {
+            if (dv.getUint32(p, true) !== 0x02014b50) break;
+            const fl = dv.getUint16(p + 8, true), us = dv.getUint32(p + 24, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+            const nb = u8.subarray(p + 46, p + 46 + nl); let name = "";
+            if (fl & 0x800) name = dU.decode(nb); else { try { name = dF.decode(nb); } catch (e) { name = dK.decode(nb); } }
+            if (name && !name.endsWith("/")) out.push({ n: name.replace(/\\/g, "/"), s: us });
+            p += 46 + nl + el + cl;
+        }
+        return out;
+    } catch (e) { return null; }
+}
+async function ddbWfFileEntry(f) {
+    let path = ""; try { if (window.ddbNative && window.ddbNative.filePath) path = window.ddbNative.filePath(f) || ""; else path = f.path || ""; } catch (e) {}
+    const ent = { id: ddbWfId("f"), name: f.name, path, size: f.size, mtime: f.lastModified || 0, added: ddbWfNow(), flag: false, zip: null };
+    if (/\.zip$/i.test(f.name)) { const z = await ddbZipList(f); ent.zip = z ? z.map(x => ({ n: x.n, s: x.s, flag: false })) : []; if (!z) ent.zipErr = 1; }
+    else if (/\.(7z|rar|alz|egg|tar|gz)$/i.test(f.name)) ent.zipErr = 2;
+    return ent;
+}
+function DDBWorkForm() {
+    const { state: t, dispatch: dp } = vt();
+    const [open, setOpen] = O.useState(false);
+    const [selId, setSelId] = O.useState(null);
+    const [mode, setMode] = O.useState("job"); // job | tpl
+    const [tplSel, setTplSel] = O.useState(null);
+    const [filt, setFilt] = O.useState("open");
+    const [q, setQ] = O.useState("");
+    const [newTpl, setNewTpl] = O.useState("");
+    const [openZip, setOpenZip] = O.useState({});
+    const [showPath, setShowPath] = O.useState({});
+    const [sortDesc, setSortDesc] = O.useState(false);
+    const [onlyFlag, setOnlyFlag] = O.useState({});
+    const [ask, setAsk] = O.useState(null);
+    const [toast, setToast] = O.useState("");
+    O.useEffect(() => { const h = () => setOpen(true); window.addEventListener("ddb-open-workform", h); return () => window.removeEventListener("ddb-open-workform", h); }, []);
+    const wf0 = (t.settings && t.settings.wf) || null;
+    const wf = wf0 && Array.isArray(wf0.tpls) && wf0.tpls.length ? wf0 : { tpls: [ddbWfDefaultTpl()], jobs: (wf0 && wf0.jobs) || [] };
+    const wfRef = O.useRef(wf); wfRef.current = wf;
+    const save = nw => { wfRef.current = nw; dp({ type: "UPDATE_SETTINGS", settings: { wf: nw } }); };
+    O.useEffect(() => { if (open && !(wf0 && wf0.tpls && wf0.tpls.length)) save(wf); }, [open]);
+    const flash = m => { setToast(m); clearTimeout(window.__ddbWfT); window.__ddbWfT = setTimeout(() => setToast(""), 2200); };
+    if (!open) return null;
+    const tpls = wf.tpls, jobs = wf.jobs || [];
+    const job = jobs.find(j => j.id === selId) || null;
+    const setJob = (id, fn) => { const cur = wfRef.current; save({ ...cur, jobs: (cur.jobs || []).map(j => j.id === id ? fn(j) : j) }); };
+    const setStep = (jid, sid, fn) => setJob(jid, j => ({ ...j, data: { ...(j.data || {}), [sid]: fn({ ...((j.data || {})[sid] || {}) }) } }));
+    const newJob = tplId => { const tp = tpls.find(x => x.id === tplId) || tpls[0]; if (!tp) return; const n = jobs.filter(j => j.tplId === tp.id).length + 1; const j = { id: ddbWfId("j"), tplId: tp.id, tplName: tp.name, name: tp.name + " " + n, no: "", created: ddbWfNow(), closed: null, steps: JSON.parse(JSON.stringify(tp.steps)), data: {} }; save({ ...wfRef.current, jobs: [j].concat(jobs) }); setSelId(j.id); setMode("job"); setFilt("open"); };
+    const dupJob = j => { const c = { ...JSON.parse(JSON.stringify(j)), id: ddbWfId("j"), name: j.name + " (복제)", created: ddbWfNow(), closed: null, data: {} }; save({ ...wfRef.current, jobs: [c].concat(jobs) }); setSelId(c.id); flash("같은 양식으로 새 건을 만들었어요 (기록은 비움)"); };
+    const ql = q.trim().toLowerCase();
+    const hit = j => { if (!ql) return true; if ((j.name + " " + (j.no || "") + " " + (j.tplName || "")).toLowerCase().includes(ql)) return true; return Object.values(j.data || {}).some(d => (d.files || []).some(f => (f.name || "").toLowerCase().includes(ql) || (f.path || "").toLowerCase().includes(ql) || (f.zip || []).some(z => z.n.toLowerCase().includes(ql)))); };
+    const list = jobs.filter(j => (filt === "all" || (filt === "open" ? !j.closed : !!j.closed)) && hit(j));
+    const prog = j => { const tot = (j.steps || []).length; const dn = (j.steps || []).filter(s => ((j.data || {})[s.id] || {}).done).length; return dn + "/" + tot; };
+    const C = { bg: "#1b1f27", card: "#242a36", line: "rgba(255,255,255,.14)", tx: "#e8edf5", sub: "rgba(232,237,245,.82)", acc: "#60a5fa" };
+    const btn = (label, fn, st, title) => o.jsx("button", { title, onClick: e => { e.stopPropagation(); fn(); }, style: { fontSize: 12, padding: "4px 9px", borderRadius: 6, border: "1px solid rgba(255,255,255,.25)", background: "#2d3544", color: C.tx, cursor: "pointer", whiteSpace: "nowrap", ...(st || {}) }, children: label });
+    const inp = (v, on, ph, st) => o.jsx("input", { value: v == null ? "" : v, placeholder: ph, onChange: e => on(e.target.value), style: { fontSize: 12.5, padding: "4px 7px", borderRadius: 5, border: "1px solid rgba(255,255,255,.25)", background: "#151a22", color: C.tx, outline: "none", ...(st || {}) } });
+    const copyText = s => { try { navigator.clipboard.writeText(s); flash("복사했어요"); } catch (e) { flash("복사 실패"); } };
+    const openFolder = p => { if (!p) { flash("경로가 없어요 (설치형 PC 앱에서 끌어 놓은 파일만 경로가 기록돼요)"); return; } if (window.ddbNative && window.ddbNative.showInFolder) window.ddbNative.showInFolder(p).then(r => { if (!r) flash("그 위치를 찾지 못했어요 (옮겨졌거나 지워졌을 수 있어요)"); else if (r === "dir") flash("파일은 없어서 가장 가까운 폴더를 열었어요"); }); else { copyText(p); flash("이 화면에선 폴더 열기가 안 돼서 경로를 복사했어요"); } };
+    const addFiles = async (jid, sid, fileList) => { const fs = Array.prototype.slice.call(fileList || []); if (!fs.length) return; const ents = []; for (const f of fs) ents.push(await ddbWfFileEntry(f)); setStep(jid, sid, d => ({ ...d, files: (d.files || []).concat(ents) })); flash(ents.length + "개 파일을 기록했어요 (파일은 열지 않음)"); };
+    const summary = j => { const L = ["[" + (j.tplName || "업무") + "] " + j.name + (j.no ? "  (도면번호 " + j.no + ")" : ""), "시작 " + j.created + (j.closed ? " · 마감 " + j.closed : " · 진행 중"), ""]; (j.steps || []).forEach((s, i) => { const d = (j.data || {})[s.id] || {}; L.push((d.done ? "☑ " : "☐ ") + (i + 1) + ". " + s.name + (d.done ? "  (" + d.done + ")" : "")); (s.dests || []).forEach(nm => { const dd = (d.dests || {})[nm]; L.push("    " + (dd ? "☑ " : "☐ ") + nm + (dd ? " (" + dd + ")" : "")); }); (d.files || []).forEach(f => { L.push("    📎 " + (f.flag ? "⚑ " : "") + f.name + (f.path ? "  — " + f.path : "") + "  (" + f.added + ")"); (f.zip || []).slice().sort((a, b) => a.n.localeCompare(b.n, "ko")).forEach(z => L.push("        " + (z.flag ? "⚑ " : "· ") + z.n)); }); (d.orders || []).forEach(r => L.push("    발주: " + [r.item, r.no, r.od && ("발주 " + r.od), r.id && ("입고 " + r.id), r.st].filter(Boolean).join(" / "))); if (d.note) L.push("    메모: " + String(d.note).replace(/\n/g, " / ")); }); return L.join("\n"); };
+    /* ---------- 왼쪽: 건 목록 ---------- */
+    const left = o.jsxs("div", { style: { width: 250, flexShrink: 0, borderRight: "1px solid " + C.line, display: "flex", flexDirection: "column", minHeight: 0 }, children: [
+        o.jsxs("div", { style: { padding: 8, display: "flex", flexDirection: "column", gap: 6, borderBottom: "1px solid " + C.line }, children: [
+            inp(q, setQ, "🔍 건·도면번호·파일 이름 찾기", { width: "100%", boxSizing: "border-box" }),
+            o.jsx("div", { style: { display: "flex", gap: 4 }, children: [["open", "진행 중", jobs.filter(j => !j.closed).length], ["closed", "마감", jobs.filter(j => j.closed).length], ["all", "전체", jobs.length]].map(([k, l, n]) => o.jsx("button", { onClick: () => setFilt(k), style: { flex: 1, fontSize: 11.5, padding: "3px 0", borderRadius: 5, cursor: "pointer", border: "1px solid " + (filt === k ? C.acc : "rgba(255,255,255,.2)"), background: filt === k ? "rgba(96,165,250,.22)" : "transparent", color: C.tx }, children: l + " " + n }, k)) })
+        ] }),
+        o.jsx("div", { className: "thin-scroll", style: { flex: 1, minHeight: 0, overflowY: "auto", padding: 6, display: "flex", flexDirection: "column", gap: 5 }, children: list.length ? list.map(j => o.jsxs("div", { onClick: () => { setSelId(j.id); setMode("job"); }, style: { padding: "7px 9px", borderRadius: 7, cursor: "pointer", border: "1px solid " + (j.id === selId && mode === "job" ? C.acc : "rgba(255,255,255,.12)"), background: j.id === selId && mode === "job" ? "rgba(96,165,250,.16)" : C.card }, children: [
+            o.jsxs("div", { style: { display: "flex", gap: 6, alignItems: "center" }, children: [o.jsx("b", { style: { flex: 1, fontSize: 13, color: C.tx, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }, children: j.name || "(이름 없음)" }), j.closed ? o.jsx("span", { style: { fontSize: 10.5, padding: "1px 6px", borderRadius: 9, background: "rgba(34,197,94,.25)", color: "#bbf7d0" }, children: "마감" }) : o.jsx("span", { style: { fontSize: 11, color: C.sub }, children: prog(j) })] }),
+            o.jsx("div", { style: { fontSize: 11, color: C.sub, marginTop: 2 }, children: (j.tplName || "") + (j.no ? " · " + j.no : "") + " · " + String(j.created || "").slice(0, 10) })
+        ] }, j.id)) : o.jsx("div", { style: { fontSize: 12, color: C.sub, padding: 10, lineHeight: 1.6 }, children: jobs.length ? "조건에 맞는 건이 없어요" : "아직 건이 없어요. 아래에서 양식을 골라 '새 건'을 만드세요." }) }),
+        o.jsxs("div", { style: { padding: 8, borderTop: "1px solid " + C.line, display: "flex", flexDirection: "column", gap: 6 }, children: [
+            o.jsxs("div", { style: { display: "flex", gap: 4 }, children: [o.jsx("select", { "data-ddb-wf-tplpick": "1", value: newTpl || (tpls[0] && tpls[0].id) || "", onChange: e => setNewTpl(e.target.value), style: { flex: 1, minWidth: 0, fontSize: 12, background: "#151a22", color: C.tx, border: "1px solid rgba(255,255,255,.25)", borderRadius: 5 }, children: tpls.map(x => o.jsx("option", { value: x.id, children: x.name }, x.id)) }), btn("＋ 새 건", () => newJob(newTpl || (tpls[0] && tpls[0].id)), { background: "#1d4ed8", border: "1px solid #3b82f6" }, "고른 양식으로 새 건(품목) 만들기 — 양식을 그대로 복제해 씀")] }),
+            btn("✎ 양식 만들기·고치기", () => { setMode("tpl"); setTplSel(tplSel || (tpls[0] && tpls[0].id)); }, mode === "tpl" ? { borderColor: C.acc } : null, "단계·전달처·칸을 내 업무에 맞게 편집")
+        ] })
+    ] });
+    /* ---------- 파일 목록 ---------- */
+    const fileRows = (j, s, d) => (d.files || []).map(f => { const key = f.id; const zOpen = !!openZip[key]; const zs = (f.zip || []).slice().sort((a, b) => sortDesc ? b.n.localeCompare(a.n, "ko") : a.n.localeCompare(b.n, "ko")); const flagN = (f.zip || []).filter(z => z.flag).length; const upd = fn => setStep(j.id, s.id, dd => ({ ...dd, files: (dd.files || []).map(x => x.id === f.id ? fn(x) : x) }));
+        return o.jsxs("div", { "data-ddb-wffile": f.name, style: { border: "1px solid " + (f.flag ? "rgba(248,113,113,.7)" : "rgba(255,255,255,.14)"), background: f.flag ? "rgba(248,113,113,.12)" : "rgba(255,255,255,.03)", borderRadius: 6, padding: "5px 7px", marginTop: 4 }, children: [
+            o.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }, children: [
+                o.jsx("label", { title: "문제·누락 표시", style: { display: "flex", alignItems: "center", cursor: "pointer", color: f.flag ? "#fca5a5" : C.sub, fontSize: 12 }, children: [o.jsx("input", { type: "checkbox", checked: !!f.flag, onChange: e => upd(x => ({ ...x, flag: e.target.checked })), style: { marginRight: 3 } }, "c"), "⚑"] }),
+                o.jsx("b", { style: { fontSize: 12.5, color: C.tx, wordBreak: "break-all" }, children: (f.zip ? "🗜 " : "📄 ") + f.name }),
+                o.jsx("span", { style: { fontSize: 11, color: C.sub }, children: ddbWfSize(f.size) + " · 넣은 날 " + f.added }),
+                o.jsx("span", { style: { flex: 1 } }),
+                btn(showPath[key] ? "경로 숨기기" : "경로 보기", () => setShowPath(m => ({ ...m, [key]: !m[key] })), { fontSize: 11, padding: "2px 7px" }),
+                btn("📂 폴더 열기", () => openFolder(f.path), { fontSize: 11, padding: "2px 7px" }, "파일은 실행하지 않고, 파일이 있는 폴더만 탐색기로 엶"),
+                btn("✕", () => setAsk({ msg: "'" + f.name + "' 기록을 지울까요? (실제 파일은 그대로)", ok: () => setStep(j.id, s.id, dd => ({ ...dd, files: (dd.files || []).filter(x => x.id !== f.id) })) }), { fontSize: 11, padding: "2px 7px" }, "기록에서 빼기")
+            ] }),
+            showPath[key] ? o.jsxs("div", { style: { display: "flex", gap: 6, alignItems: "center", marginTop: 4, fontSize: 11.5, color: C.sub }, children: [o.jsx("code", { style: { flex: 1, wordBreak: "break-all", background: "#151a22", padding: "3px 6px", borderRadius: 4, color: "#cbd5e1" }, children: f.path || "(경로 없음 — 설치형 PC 앱에서 끌어 놓으면 기록돼요)" }), f.path ? btn("복사", () => copyText(f.path), { fontSize: 11, padding: "2px 7px" }) : null] }) : null,
+            f.zipErr === 2 ? o.jsx("div", { style: { fontSize: 11, color: "#fcd34d", marginTop: 3 }, children: "이 압축 형식(7z·rar 등)은 아직 안의 목록을 못 읽어요 — zip은 읽을 수 있어요" }) : f.zipErr === 1 ? o.jsx("div", { style: { fontSize: 11, color: "#fcd34d", marginTop: 3 }, children: "압축 목록을 읽지 못했어요(손상 또는 아주 큰 zip64 형식)" }) : null,
+            f.zip && f.zip.length ? o.jsxs("div", { style: { marginTop: 4 }, children: [
+                o.jsxs("div", { style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }, children: [btn((zOpen ? "▾ 접기" : "▸ 펼치기") + " — 안의 파일 " + f.zip.length + "개" + (flagN ? " · ⚑" + flagN : ""), () => setOpenZip(m => ({ ...m, [key]: !m[key] })), { fontSize: 11.5, padding: "2px 8px" }), zOpen ? btn(sortDesc ? "이름 ↓ (내림차순)" : "이름 ↑ (오름차순)", () => setSortDesc(v => !v), { fontSize: 11, padding: "2px 7px" }) : null, zOpen && flagN ? btn(onlyFlag[key] ? "전체 보기" : "⚑ 표시한 것만", () => setOnlyFlag(m => ({ ...m, [key]: !m[key] })), { fontSize: 11, padding: "2px 7px" }) : null, zOpen ? btn("이름 목록 복사", () => copyText(zs.map(z => (z.flag ? "⚑ " : "") + z.n).join("\n")), { fontSize: 11, padding: "2px 7px" }) : null] }),
+                zOpen ? o.jsx("div", { "data-ddb-wfzip": "1", className: "thin-scroll", style: { marginTop: 4, maxHeight: 260, overflowY: "auto", background: "#151a22", borderRadius: 5, padding: "3px 4px" }, children: zs.filter(z => !onlyFlag[key] || z.flag).map(z => o.jsxs("label", { style: { display: "flex", alignItems: "center", gap: 6, padding: "2px 4px", fontSize: 12, color: z.flag ? "#fecaca" : C.tx, background: z.flag ? "rgba(248,113,113,.18)" : "transparent", borderRadius: 3, cursor: "pointer" }, children: [o.jsx("input", { type: "checkbox", checked: !!z.flag, title: "문제·누락 표시", onChange: e => upd(x => ({ ...x, zip: (x.zip || []).map(y => y.n === z.n ? { ...y, flag: e.target.checked } : y) })) }), o.jsx("span", { style: { wordBreak: "break-all" }, children: z.n })] }, z.n)) }) : null
+            ] }) : null
+        ] }, f.id); });
+    /* ---------- 오른쪽: 건 상세 ---------- */
+    const jobView = j => o.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 10 }, children: [
+        o.jsxs("div", { style: { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }, children: [
+            inp(j.name, v => setJob(j.id, x => ({ ...x, name: v })), "건 이름 (예: TSM300 헤드부)", { flex: "1 1 200px", fontSize: 15, fontWeight: 700 }),
+            inp(j.no, v => setJob(j.id, x => ({ ...x, no: v })), "도면번호", { width: 150 }),
+            j.closed ? o.jsx("span", { style: { fontSize: 12, color: "#bbf7d0" }, children: "✔ 마감 " + j.closed }) : null
+        ] }),
+        o.jsxs("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }, children: [
+            o.jsx("span", { style: { fontSize: 11.5, color: C.sub, marginRight: 4 }, children: "양식: " + (j.tplName || "") + " · 시작 " + j.created + " · 진행 " + prog(j) }),
+            j.closed ? btn("↺ 다시 열기", () => setJob(j.id, x => ({ ...x, closed: null }))) : btn("✔ 완료로 마감", () => setAsk({ msg: "'" + j.name + "'을(를) 마감할까요? (마감 목록으로 옮겨지고, 언제든 다시 열 수 있어요)", ok: () => setJob(j.id, x => ({ ...x, closed: ddbWfNow() })) }), { background: "#166534", border: "1px solid #22c55e" }),
+            btn("⧉ 같은 양식으로 새 건", () => dupJob(j), null, "단계 구성 그대로, 기록은 빈 새 건"),
+            btn("📋 내용 복사(메일용)", () => copyText(summary(j)), null, "단계·전달·파일 목록을 글로 복사 — 이메일 본문에 붙여넣기"),
+            btn("🗑 건 삭제", () => setAsk({ msg: "'" + j.name + "' 건을 지울까요? (되돌릴 수 없어요 · 실제 파일은 그대로)", ok: () => { save({ ...wfRef.current, jobs: (wfRef.current.jobs || []).filter(x => x.id !== j.id) }); setSelId(null); } }), { borderColor: "rgba(248,113,113,.6)" })
+        ] }),
+        ...(j.steps || []).map((s, i) => { const d = (j.data || {})[s.id] || {}; return o.jsxs("div", { "data-ddb-wfstep": s.name, onDragOver: e => { try { if (Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0) { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = "copy"; } } catch (er) {} }, onDrop: e => { if (!s.files) return; e.preventDefault(); e.stopPropagation(); addFiles(j.id, s.id, e.dataTransfer.files); }, style: { background: C.card, border: "1px solid " + (d.done ? "rgba(34,197,94,.55)" : "rgba(255,255,255,.13)"), borderRadius: 9, padding: "9px 11px" }, children: [
+            o.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [o.jsx("input", { type: "checkbox", checked: !!d.done, onChange: e => setStep(j.id, s.id, x => ({ ...x, done: e.target.checked ? ddbWfNow() : null })), style: { width: 16, height: 16, cursor: "pointer" } }), o.jsx("b", { style: { fontSize: 13.5, color: d.done ? "#bbf7d0" : C.tx }, children: (i + 1) + ". " + s.name }), d.done ? o.jsx("span", { style: { fontSize: 11, color: C.sub }, children: "완료 " + d.done }) : null] }),
+            (s.dests || []).length ? o.jsx("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginTop: 7 }, children: s.dests.map(nm => { const dd = (d.dests || {})[nm]; return o.jsxs("label", { style: { display: "flex", alignItems: "center", gap: 4, fontSize: 12, padding: "3px 8px", borderRadius: 12, cursor: "pointer", border: "1px solid " + (dd ? "rgba(34,197,94,.6)" : "rgba(255,255,255,.25)"), background: dd ? "rgba(34,197,94,.18)" : "transparent", color: C.tx }, children: [o.jsx("input", { type: "checkbox", checked: !!dd, onChange: e => setStep(j.id, s.id, x => ({ ...x, dests: { ...(x.dests || {}), [nm]: e.target.checked ? ddbWfNow() : null } })) }), "전달: " + nm, dd ? o.jsx("span", { style: { fontSize: 10.5, color: C.sub }, children: dd.slice(5) }) : null] }, nm); }) }) : null,
+            s.files ? o.jsxs("div", { style: { marginTop: 7 }, children: [
+                o.jsxs("div", { style: { display: "flex", gap: 6, alignItems: "center", border: "1px dashed rgba(255,255,255,.3)", borderRadius: 6, padding: "6px 8px", fontSize: 12, color: C.sub }, children: [o.jsx("span", { style: { flex: 1 }, children: "📎 파일·압축파일을 여기에 끌어 놓으면 이름·경로·날짜가 기록돼요 (파일은 열지 않음)" }), o.jsxs("label", { style: { fontSize: 11.5, padding: "2px 8px", borderRadius: 5, border: "1px solid rgba(255,255,255,.25)", background: "#2d3544", color: C.tx, cursor: "pointer", whiteSpace: "nowrap" }, children: ["파일 찾아 넣기", o.jsx("input", { type: "file", multiple: true, style: { display: "none" }, onChange: e => { addFiles(j.id, s.id, e.target.files); e.target.value = ""; } })] })] }),
+                ...fileRows(j, s, d)
+            ] }) : null,
+            s.orders ? o.jsxs("div", { style: { marginTop: 7 }, children: [
+                o.jsx("div", { style: { fontSize: 11.5, color: C.sub, marginBottom: 3 }, children: "발주 기록 (누락·추가 발주도 여기에 한 줄씩)" }),
+                ...(d.orders || []).map((r, ri) => { const ur = (k2, v) => setStep(j.id, s.id, x => ({ ...x, orders: (x.orders || []).map((y, yi) => yi === ri ? { ...y, [k2]: v } : y) })); return o.jsxs("div", { style: { display: "flex", gap: 4, marginTop: 3, alignItems: "center", flexWrap: "wrap" }, children: [inp(r.item, v => ur("item", v), "품목", { width: 130 }), inp(r.no, v => ur("no", v), "도면번호", { width: 110 }), inp(r.od, v => ur("od", v), "발주일", { width: 88 }), inp(r.id, v => ur("id", v), "입고일", { width: 88 }), o.jsx("select", { value: r.st || "발주", onChange: e => ur("st", e.target.value), style: { fontSize: 12, background: "#151a22", color: C.tx, border: "1px solid rgba(255,255,255,.25)", borderRadius: 5, padding: "3px" }, children: ["발주", "입고", "누락", "추가 발주", "취소"].map(x => o.jsx("option", { children: x }, x)) }), btn("✕", () => setStep(j.id, s.id, x => ({ ...x, orders: (x.orders || []).filter((_, yi) => yi !== ri) })), { fontSize: 11, padding: "2px 7px" })] }, ri); }),
+                btn("＋ 발주 줄 추가", () => setStep(j.id, s.id, x => ({ ...x, orders: (x.orders || []).concat([{ item: "", no: j.no || "", od: ddbWfNow().slice(0, 10), id: "", st: "발주" }]) })), { marginTop: 4, fontSize: 11.5 })
+            ] }) : null,
+            s.note ? o.jsx("textarea", { value: d.note || "", onChange: e => { const v = e.target.value; setStep(j.id, s.id, x => ({ ...x, note: v })); }, placeholder: "메모", rows: Math.max(1, String(d.note || "").split("\n").length), style: { marginTop: 7, width: "100%", boxSizing: "border-box", fontSize: 12.5, background: "#151a22", color: C.tx, border: "1px solid rgba(255,255,255,.2)", borderRadius: 5, padding: "4px 7px", resize: "vertical" } }) : null
+        ] }, s.id); })
+    ] });
+    /* ---------- 오른쪽: 양식 편집 ---------- */
+    const tp = tpls.find(x => x.id === tplSel) || tpls[0];
+    const setTpl = fn => { const cur = wfRef.current; save({ ...cur, tpls: cur.tpls.map(x => x.id === tp.id ? fn(x) : x) }); };
+    const tplView = () => !tp ? null : o.jsxs("div", { style: { display: "flex", flexDirection: "column", gap: 10 }, children: [
+        o.jsx("div", { style: { fontSize: 12, color: C.sub, lineHeight: 1.6 }, children: "여기서 만든 양식은 왼쪽 아래 '＋ 새 건'으로 몇 개든 복제해서 씁니다. 양식을 고쳐도 이미 만든 건은 그대로예요. 단계 순서는 1초 누른 뒤 끌어서 바꿔요." }),
+        o.jsxs("div", { style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }, children: [
+            o.jsx("select", { value: tp.id, onChange: e => setTplSel(e.target.value), style: { fontSize: 12.5, background: "#151a22", color: C.tx, border: "1px solid rgba(255,255,255,.25)", borderRadius: 5, padding: "4px" }, children: tpls.map(x => o.jsx("option", { value: x.id, children: x.name }, x.id)) }),
+            inp(tp.name, v => setTpl(x => ({ ...x, name: v })), "양식 이름", { width: 180, fontWeight: 700 }),
+            btn("＋ 빈 양식", () => { const n = { id: ddbWfId("t"), name: "새 양식", steps: [{ id: ddbWfId("s"), name: "1단계", dests: [], files: true, note: true, orders: false }] }; save({ ...wfRef.current, tpls: wfRef.current.tpls.concat([n]) }); setTplSel(n.id); }),
+            btn("⧉ 이 양식 복제", () => { const n = { ...JSON.parse(JSON.stringify(tp)), id: ddbWfId("t"), name: tp.name + " (복사)" }; n.steps = n.steps.map(s => ({ ...s, id: ddbWfId("s") })); save({ ...wfRef.current, tpls: wfRef.current.tpls.concat([n]) }); setTplSel(n.id); }),
+            tpls.length > 1 ? btn("🗑 양식 삭제", () => setAsk({ msg: "'" + tp.name + "' 양식을 지울까요? (이미 만든 건은 그대로)", ok: () => { save({ ...wfRef.current, tpls: wfRef.current.tpls.filter(x => x.id !== tp.id) }); setTplSel(null); } }), { borderColor: "rgba(248,113,113,.6)" }) : null,
+            btn("← 건 보기로", () => setMode("job"))
+        ] }),
+        o.jsx(DDBHoldSort, { items: tp.steps, onChange: arr => setTpl(x => ({ ...x, steps: arr })), render: s => { const i = tp.steps.indexOf(s); const us = (k2, v) => setTpl(x => ({ ...x, steps: x.steps.map(y => y.id === s.id ? { ...y, [k2]: v } : y) })); const chk = (k2, label) => o.jsxs("label", { onMouseDown: e => e.stopPropagation(), style: { display: "flex", alignItems: "center", gap: 3, fontSize: 12, color: C.tx, cursor: "pointer" }, children: [o.jsx("input", { type: "checkbox", checked: !!s[k2], onChange: e => us(k2, e.target.checked) }), label] }); return o.jsxs("div", { style: { background: C.card, border: "1px solid rgba(255,255,255,.15)", borderRadius: 8, padding: "7px 9px", display: "flex", flexDirection: "column", gap: 6 }, children: [
+            o.jsxs("div", { style: { display: "flex", gap: 6, alignItems: "center" }, children: [o.jsx("span", { title: "1초 누른 뒤 끌어서 순서 바꾸기", style: { cursor: "grab", color: C.sub, fontSize: 14 }, children: "⠿" }), o.jsx("b", { style: { fontSize: 12.5, color: C.sub, width: 18 }, children: (i + 1) + "." }), o.jsx("input", { value: s.name, onMouseDown: e => e.stopPropagation(), onChange: e => us("name", e.target.value), placeholder: "단계 이름", style: { flex: 1, fontSize: 13, padding: "4px 7px", borderRadius: 5, border: "1px solid rgba(255,255,255,.25)", background: "#151a22", color: C.tx } }), o.jsx("button", { onMouseDown: e => e.stopPropagation(), onClick: () => setTpl(x => ({ ...x, steps: x.steps.filter(y => y.id !== s.id) })), title: "이 단계 빼기", style: { fontSize: 11, padding: "2px 7px", borderRadius: 5, border: "1px solid rgba(255,255,255,.25)", background: "#2d3544", color: C.tx, cursor: "pointer" }, children: "✕" })] }),
+            o.jsxs("div", { style: { display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", paddingLeft: 30 }, children: [chk("files", "파일 기록 칸"), chk("note", "메모 칸"), chk("orders", "발주 기록 표"), o.jsx("span", { style: { fontSize: 12, color: C.sub }, children: "전달처:" }), o.jsx("input", { defaultValue: (s.dests || []).join(", "), onMouseDown: e => e.stopPropagation(), onBlur: e => us("dests", e.target.value.split(/[,，]/).map(x => x.trim()).filter(Boolean)), placeholder: "예: 연구실, 조립실, ERP 등록 (쉼표로 구분)", style: { flex: 1, minWidth: 180, fontSize: 12, padding: "3px 7px", borderRadius: 5, border: "1px solid rgba(255,255,255,.25)", background: "#151a22", color: C.tx } }, s.id + (s.dests || []).join("|"))] })
+        ] }); } }),
+        btn("＋ 단계 추가", () => setTpl(x => ({ ...x, steps: x.steps.concat([{ id: ddbWfId("s"), name: "새 단계", dests: [], files: true, note: true, orders: false }]) })), { alignSelf: "flex-start" })
+    ] });
+    const right = o.jsx("div", { "data-ddb-wfright": "1", className: "thin-scroll", style: { flex: 1, minWidth: 0, overflowY: "auto", padding: 12 }, children: mode === "tpl" ? tplView() : job ? jobView(job) : o.jsxs("div", { style: { color: C.sub, fontSize: 13, lineHeight: 1.8, padding: 10 }, children: [o.jsx("b", { style: { color: C.tx, fontSize: 14 }, children: "업무 양식 사용법" }), o.jsx("div", { children: "① 왼쪽 아래에서 양식을 고르고 '＋ 새 건'을 누르면 그 양식이 복제된 새 건(품목)이 생겨요." }), o.jsx("div", { children: "② 단계를 끝낼 때마다 체크하면 날짜가 자동으로 적혀요. 전달처(연구실·조립실·ERP)도 각각 체크." }), o.jsx("div", { children: "③ 파일 칸에 DWG·압축파일을 끌어 놓으면 이름·경로·날짜가 기록돼요. zip은 안의 파일 이름이 줄줄이 펼쳐지고, 문제 있는 파일은 ⚑ 체크." }), o.jsx("div", { children: "④ 다 끝나면 '완료로 마감'. 마감한 건은 '마감' 목록에서 언제든 찾아요 — 위 찾기 칸에 도면번호나 파일 이름을 넣으면 어느 건인지 바로 나와요." }), o.jsx("div", { children: "⑤ 양식 자체(단계·전달처·칸)는 '✎ 양식 만들기·고치기'에서 내 업무에 맞게 바꿔요." })] }) });
+    return o.jsx(DDBFloatWin, { id: "workform", title: "📋 업무 양식", init: () => ({ x: Math.max(20, innerWidth / 2 - 520), y: Math.max(20, innerHeight / 2 - 380), w: Math.min(1040, innerWidth - 40), h: Math.min(760, innerHeight - 40) }), minW: 640, minH: 420, onClose: () => setOpen(false), bodyStyle: { padding: 0, display: "flex", overflow: "hidden", background: C.bg }, attrs: { "data-ddb-workform": "1" }, children: [left, right,
+        ask ? o.jsx("div", { style: { position: "absolute", inset: 0, background: "rgba(0,0,0,.5)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 30 }, children: o.jsxs("div", { style: { background: "#232937", border: "1px solid rgba(255,255,255,.25)", borderRadius: 10, padding: 16, width: 360, color: C.tx, fontSize: 13, display: "flex", flexDirection: "column", gap: 12, boxShadow: "0 12px 40px rgba(0,0,0,.5)" }, children: [o.jsx("div", { style: { lineHeight: 1.6 }, children: ask.msg }), o.jsxs("div", { style: { display: "flex", gap: 8, justifyContent: "flex-end" }, children: [btn("확인", () => { const a = ask; setAsk(null); a.ok(); }, { background: "#1d4ed8", border: "1px solid #3b82f6" }), o.jsx("button", { "data-ddb-esc": "1", onClick: () => setAsk(null), style: { fontSize: 12, padding: "4px 9px", borderRadius: 6, border: "1px solid rgba(255,255,255,.25)", background: "#2d3544", color: C.tx, cursor: "pointer" }, children: "취소 · Esc" })] })] }) }) : null,
+        toast ? o.jsx("div", { style: { position: "absolute", left: "50%", bottom: 14, transform: "translateX(-50%)", background: "#111827", color: "#fff", border: "1px solid rgba(255,255,255,.25)", borderRadius: 8, padding: "6px 14px", fontSize: 12.5, zIndex: 31, pointerEvents: "none" }, children: toast }) : null
+    ] });
 }
 function DDBValidDialog({ init, rangeTxt, onOk, onClear, close }) {
     const i0 = init || {}; const [tab, setTab] = O.useState("set");
@@ -5437,7 +5606,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.127";
+const DDB_VERSION = "1.00.128";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -6990,7 +7159,7 @@ function um({
                 })]
             }), o.jsx(DDBTileBar, {}), o.jsx("span", {
                 className: "text-white/40 text-[10px] px-2 select-none font-mono flex-shrink-0",
-                children: "v564"
+                children: "v565"
             }), (() => {
                 const S = [{
                     k: "cal",
@@ -10132,6 +10301,12 @@ function fd({
                     cls: "px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors border border-white/15 text-white/60 hover:bg-white/10 hover:text-lime-300",
                     body: ddbHIcon("receipt"),
                     act: () => window.dispatchEvent(new CustomEvent("ddb-open-receipt"))
+                }, {
+                    k: "workform",
+                    title: "업무 양식 (단계 체크·전달·파일 기록·마감)",
+                    cls: "px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors border border-white/15 text-white/60 hover:bg-white/10 hover:text-sky-300",
+                    body: ddbHIcon("workform"),
+                    act: () => window.dispatchEvent(new CustomEvent("ddb-open-workform"))
                 }];
                 const ddbExtraAct = [...["1", "2", "3", "4", "5"].map(nn => ({ k: "memo" + nn, act: () => { const tid = "memo-" + nn, ex = (t.panels || []).find(A => A.type === "memo" && A.memoTabId === tid); n(ex ? { type: "REMOVE_PANEL", id: ex.id } : { type: "ADD_PANEL", panel: { id: `panel-memo-${Ft()}`, type: "memo", memoTabId: tid, slot: "float", order: 0, floatX: 120 + Number(nn) * 26, floatY: 90 + Number(nn) * 26, floatW: ddbMemoWH().w, floatH: ddbMemoWH().h, minimized: !1, zIndex: (t.topZIndex || 10) + 1 } }) } })), { k: "calc", act: () => { const ex = (t.panels || []).find(A => A.type === "calculator"); n(ex ? { type: "REMOVE_PANEL", id: ex.id } : { type: "ADD_PANEL", panel: { id: `panel-calculator-${Ft()}`, type: "calculator", slot: "float", order: 0, floatX: 200, floatY: 100, floatW: 240, floatH: 420, minimized: !1, zIndex: (t.topZIndex || 10) + 1 } }) } }, { k: "playNext", act: () => { window.__ddbPlayerCtl && window.__ddbPlayerCtl.next() } }, { k: "playPrev", act: () => { window.__ddbPlayerCtl && window.__ddbPlayerCtl.prev() } }, { k: "playToggle", act: () => { window.__ddbPlayerCtl && window.__ddbPlayerCtl.toggle() } }];
                 window.__ddbCACT = [...q7, ...ddbExtraAct];
@@ -20687,7 +20862,7 @@ function YO() {
             }), o.jsx(ST, {
                 open: f,
                 onClose: () => x(!1)
-            }), o.jsx(DDBTeamModal, {}), o.jsx(DDBAnnounceModal, {}), o.jsx(DDBMemoOverview, {}), o.jsx(DDBDdList, {}), o.jsx(DDBImageEditor, {}), o.jsx(DDBTableWindow, {}), o.jsx(DDBTableDropZones, {}), o.jsx(DDBPomodoro, {}), o.jsx(DDBGantt, {}), o.jsx(DDBFeedbackLog, {}), o.jsx(DDBMemoPopup, {}), o.jsx(DDBReceiptTool, {}), o.jsx(DDBCountrySetup, {}), o.jsx(DDBAnnivBanner, {}), o.jsx(DDBTimerClock, {}), o.jsx(DDBRecoverBanner, {}), o.jsx(DDBStorageGuard, {}), o.jsx(DDBQuickEdge, {}), o.jsx(DDBAiFlusher, {}), o.jsx(DDBAiDigest, {}), o.jsx(DDBCaptureSettings, {}), o.jsx(DDBPrintPreview, {}), o.jsx(DDBThemeStyle, {}), o.jsx(DDBDesignEditor, {}), o.jsx(DDBCalBtnMenu, {}), o.jsx(DDBHotkeys, {}), o.jsx(DDBPaintBanner, {})]
+            }), o.jsx(DDBTeamModal, {}), o.jsx(DDBAnnounceModal, {}), o.jsx(DDBMemoOverview, {}), o.jsx(DDBDdList, {}), o.jsx(DDBImageEditor, {}), o.jsx(DDBTableWindow, {}), o.jsx(DDBWorkForm, {}), o.jsx(DDBTableDropZones, {}), o.jsx(DDBPomodoro, {}), o.jsx(DDBGantt, {}), o.jsx(DDBFeedbackLog, {}), o.jsx(DDBMemoPopup, {}), o.jsx(DDBReceiptTool, {}), o.jsx(DDBCountrySetup, {}), o.jsx(DDBAnnivBanner, {}), o.jsx(DDBTimerClock, {}), o.jsx(DDBRecoverBanner, {}), o.jsx(DDBStorageGuard, {}), o.jsx(DDBQuickEdge, {}), o.jsx(DDBAiFlusher, {}), o.jsx(DDBAiDigest, {}), o.jsx(DDBCaptureSettings, {}), o.jsx(DDBPrintPreview, {}), o.jsx(DDBThemeStyle, {}), o.jsx(DDBDesignEditor, {}), o.jsx(DDBCalBtnMenu, {}), o.jsx(DDBHotkeys, {}), o.jsx(DDBPaintBanner, {})]
         })
     })
 }

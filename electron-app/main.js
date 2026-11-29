@@ -99,6 +99,8 @@ async function createWindow() {
   win.loadURL(`http://127.0.0.1:${port}/`);
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
   // 렌더러가 직접 요청하는 외부 링크 열기 (window.open 우회 — 주소 유실 방지)
+  // v565: 업무 양식 — 파일을 실행하지 않고 탐색기에서 그 파일 위치(폴더)만 보여 줌. 파일이 없으면 상위 폴더라도 엶
+  ipcMain.handle('ddb-show-in-folder', (_e, p) => { try { const fs = require('fs'), path = require('path'); p = String(p || ''); if (!p) return false; if (fs.existsSync(p)) { shell.showItemInFolder(p); return true; } let d = path.dirname(p); for (let i = 0; i < 6 && d && !fs.existsSync(d); i++) d = path.dirname(d); if (d && fs.existsSync(d)) { shell.openPath(d); return 'dir'; } } catch (e) {} return false; });
   ipcMain.handle('ddb-open-external', (_e, url) => { try { if (url && /^(https?:|mailto:)/i.test(url)) { shell.openExternal(url); return true; } } catch (e) {} return false; });
   // 앱 안에서 업데이트 설치파일을 직접 받아 실행 (브라우저 다운로드가 아니라 SmartScreen '인터넷에서 받은 파일' 표시가 붙지 않음)
   ipcMain.handle('ddb-update-install', async (e, url) => {
