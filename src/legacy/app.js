@@ -1704,7 +1704,7 @@ function ddbBuildPrint(sh, pgIn, opt) {
     // 인쇄할 범위
     let R = null;
     if (opt.range) R = opt.range; else if (pg.area && !opt.ignoreArea) { const a = ddbParseRef(pg.area); if (a && a.r1 != null && a.c1 != null) R = a; }
-    if (!R) { let mr2 = -1, mc2 = -1; data.forEach((row, r) => (row || []).forEach((cell, c) => { if (cell != null && (ddbCellText(cell) !== "" || (typeof cell === "object" && (cell.bg || cell.mc)))) { if (r > mr2) mr2 = r; if (c > mc2) mc2 = c; } })); Object.keys(bmap).forEach(k => { const [r, c] = k.split("_").map(Number); if (r > mr2) mr2 = r; if (c > mc2) mc2 = c; }); Object.values(cfg.merge || {}).forEach(m => { if (m) { mr2 = Math.max(mr2, m.r + m.rs - 1); mc2 = Math.max(mc2, m.c + m.cs - 1); } }); if (mr2 < 0) { if (!opt.breaksOnly) return { pages: [], pw, ph, paper: P, empty: true }; mr2 = 0; mc2 = 0; } R = { r1: 0, c1: 0, r2: mr2, c2: mc2 }; R.auto = true; }
+    if (!R) { let mr2 = -1, mc2 = -1; data.forEach((row, r) => (row || []).forEach((cell, c) => { if (cell != null && (ddbCellText(cell) !== "" || (typeof cell === "object" && (cell.bg || cell.mc)))) { if (r > mr2) mr2 = r; if (c > mc2) mc2 = c; } })); Object.keys(bmap).forEach(k => { const [r, c] = k.split("_").map(Number); if (r > mr2) mr2 = r; if (c > mc2) mc2 = c; }); Object.values(cfg.merge || {}).forEach(m => { if (m) { mr2 = Math.max(mr2, m.r + m.rs - 1); mc2 = Math.max(mc2, m.c + m.cs - 1); } }); /* v575: 그림·도형이 있는 곳까지 인쇄 범위에 포함 */ ((sh && sh.images) || []).forEach(im => { const endIdx = (v, sz, hid) => { let acc = 0; for (let i = 0; i < 20000; i++) { if (hid[i]) continue; acc += sz(i) + 1; if (v <= acc) return i; } return 0; }; mc2 = Math.max(mc2, endIdx((im.left || 0) + (im.width || 0), colW, ch)); mr2 = Math.max(mr2, endIdx((im.top || 0) + (im.height || 0), rowH, rh)); }); if (mr2 < 0) { if (!opt.breaksOnly) return { pages: [], pw, ph, paper: P, empty: true }; mr2 = 0; mc2 = 0; } R = { r1: 0, c1: 0, r2: mr2, c2: mc2 }; R.auto = true; }
     const rows = [], cols = []; for (let r = R.r1; r <= R.r2; r++) if (!rh[r]) rows.push(r); for (let c = R.c1; c <= R.c2; c++) if (!ch[c]) cols.push(c);
     const tr = ddbParseRef(pg.titleRows), tc = ddbParseRef(pg.titleCols);
     const tRows = tr && tr.r1 != null ? Array.from({ length: tr.r2 - tr.r1 + 1 }, (_, i) => tr.r1 + i).filter(r => !rh[r]) : [];
@@ -1788,7 +1788,9 @@ function ddbBuildPrint(sh, pgIn, opt) {
             h += "</tr>";
         });
         h += "</table>";
-        pages.push("<div class='pg' style='width:" + pw + "px;height:" + ph + "px'><div style='position:absolute;left:" + left.toFixed(1) + "px;top:" + top.toFixed(1) + "px'>" + h + "</div>@@HF@@</div>");
+        /* v575: 표 안 그림·도형도 인쇄 — 시트 좌표(칸마다 격자선 1px 포함) → 인쇄 좌표로 바꿔 그 페이지 범위만 잘라 보여 줌 */
+        let imgH = ""; try { const imgs = (sh && sh.images) || []; if (imgs.length) { const locate = (v, sz, hid) => { let acc = 0, g = 0; for (let i = 0; i < 20000; i++) { if (hid[i]) continue; const s2 = sz(i); if (v < acc + s2 + 1) return g + Math.min(s2, v - acc); acc += s2 + 1; g += s2; } return g; }; const gStart = (k, sz, hid) => { let g = 0; for (let i = 0; i < k; i++) if (!hid[i]) g += sz(i); return g; }; const cRef = pc.find(c => !tCols.includes(c)); const rRef = pr.find(r => !tRows.includes(r)); if (cRef != null && rRef != null) { let xs = HW * S; for (const c of pc) { if (c === cRef) break; xs += colW(c) * S; } let ys = HH * S; for (const r of pr) { if (r === rRef) break; ys += rowH(r) * S; } const gc0 = gStart(cRef, colW, ch), gr0 = gStart(rRef, rowH, rh); imgs.forEach(im => { const x = xs + (locate(im.left || 0, colW, ch) - gc0) * S, y = ys + (locate(im.top || 0, rowH, rh) - gr0) * S, w = (im.width || 0) * S, hh = (im.height || 0) * S; if (x + w <= 0 || y + hh <= 0 || x >= tw || y >= th) return; imgH += "<img src=\"" + String(im.src || "").replace(/"/g, "&quot;") + "\" style='position:absolute;left:" + x.toFixed(1) + "px;top:" + y.toFixed(1) + "px;width:" + w.toFixed(1) + "px;height:" + hh.toFixed(1) + "px'>"; }); } } } catch (e) {}
+        pages.push("<div class='pg' style='width:" + pw + "px;height:" + ph + "px'><div style='position:absolute;left:" + left.toFixed(1) + "px;top:" + top.toFixed(1) + "px" + (imgH ? ";width:" + tw.toFixed(1) + "px;height:" + th.toFixed(1) + "px;overflow:hidden" : "") + "'>" + h + imgH + "</div>@@HF@@</div>");
     });
     const hfOn = ["l", "c", "r"].some(k => pg.header[k] || pg.footer[k]);
     const hfY = 0.76 * cm;
@@ -2802,6 +2804,35 @@ function ddbXlsxToFortune(buf, isCsv) {
     });
 }
 // 표(시트 목록) → 엑셀 통합문서
+/* v575: 엑셀(xlsx) 내보내기에 표 안 그림·도형 넣기 — SheetJS(무료판)는 그림을 못 써서, 만든 xlsx(압축 없이 저장)를 풀어 그림 파일·배치 정보(drawing)를 직접 넣고 다시 묶음 */
+function ddbUnzipStored(u8) { const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength); let eo = -1; for (let i = u8.length - 22; i >= 0; i--) if (dv.getUint32(i, true) === 0x06054b50) { eo = i; break; } if (eo < 0) return null; const cnt = dv.getUint16(eo + 10, true); let p = dv.getUint32(eo + 16, true); const dec = new TextDecoder("utf-8"); const out = []; for (let k = 0; k < cnt; k++) { if (dv.getUint32(p, true) !== 0x02014b50) return null; const meth = dv.getUint16(p + 10, true), csz = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true); const name = dec.decode(u8.subarray(p + 46, p + 46 + nl)); if (meth !== 0) return null; const lnl = dv.getUint16(lo + 26, true), lel = dv.getUint16(lo + 28, true); out.push({ name, data: u8.slice(lo + 30 + lnl + lel, lo + 30 + lnl + lel + csz) }); p += 46 + nl + el + cl; } return out; }
+function ddbImgToPng(src, w, h) { return new Promise(res => { try { if (/^data:image\/(png|jpe?g);/i.test(src)) { res({ url: src, ext: /jpe?g/i.test(src.slice(5, 16)) ? "jpeg" : "png" }); return; } const im = new Image(); im.onload = () => { try { const sc = 2; const cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round((w || im.width) * sc)); cv.height = Math.max(1, Math.round((h || im.height) * sc)); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); res({ url: cv.toDataURL("image/png"), ext: "png" }); } catch (e) { res(null); } }; im.onerror = () => res(null); im.src = src; } catch (e) { res(null); } }); }
+async function ddbXlsxWithImages(wbX, sheets) {
+    const raw = XLSX.write(wbX, { type: "array", bookType: "xlsx", compression: false }); const u8 = new Uint8Array(raw);
+    if (!(sheets || []).some(sh => (sh.images || []).length)) return new Blob([u8], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const ents = ddbUnzipStored(u8); if (!ents) return new Blob([u8]);
+    const enc = new TextEncoder(), dec = new TextDecoder("utf-8"); const get = n => ents.find(e => e.name === n); const setT = (n, t) => { const e = get(n); if (e) e.data = enc.encode(t); else ents.push({ name: n, data: enc.encode(t) }); };
+    let ct = dec.decode(get("[Content_Types].xml").data); let imgNo = 0; const exts = {};
+    for (let si = 0; si < sheets.length; si++) { const sh = sheets[si]; const imgs = sh.images || []; if (!imgs.length) continue; const sheetPath = "xl/worksheets/sheet" + (si + 1) + ".xml"; if (!get(sheetPath)) continue;
+        const cfg = sh.config || {}; const dW = sh.defaultColWidth || DDB_COLW, dH = sh.defaultRowHeight || DDB_ROWH; const colW = c => (cfg.columnlen && cfg.columnlen[c] != null ? Number(cfg.columnlen[c]) : dW), rowH = r => (cfg.rowlen && cfg.rowlen[r] != null ? Number(cfg.rowlen[r]) : dH);
+        const locate = (v, sz, hid) => { let acc = 0; for (let i = 0; i < 20000; i++) { if (hid && hid[i] != null) continue; const s = sz(i) + 1; if (v < acc + s) return [i, Math.max(0, Math.round(v - acc))]; acc += s; } return [0, 0]; };
+        let dr = "", rels = ""; let n = 0;
+        for (const im of imgs) { const W = Math.round(im.width || 100), H = Math.round(im.height || 80); const pic = await ddbImgToPng(im.src, W, H); if (!pic) continue; n++; imgNo++; exts[pic.ext] = 1; const media = "image" + imgNo + "." + pic.ext; ents.push({ name: "xl/media/" + media, data: ddbUrlToU8(pic.url) }); rels += '<Relationship Id="rIdImg' + n + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/' + media + '"/>';
+            const [c, cOff] = locate(im.left || 0, colW, cfg.colhidden), [r, rOff] = locate(im.top || 0, rowH, cfg.rowhidden); const E = 9525;
+            dr += '<xdr:oneCellAnchor><xdr:from><xdr:col>' + c + '</xdr:col><xdr:colOff>' + cOff * E + '</xdr:colOff><xdr:row>' + r + '</xdr:row><xdr:rowOff>' + rOff * E + '</xdr:rowOff></xdr:from><xdr:ext cx="' + W * E + '" cy="' + H * E + '"/><xdr:pic><xdr:nvPicPr><xdr:cNvPr id="' + (n + 1) + '" name="' + (im.ddbShape ? "도형 " : "그림 ") + n + '"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rIdImg' + n + '"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + W * E + '" cy="' + H * E + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>'; }
+        if (!n) continue;
+        const dn = "drawing" + (si + 1) + ".xml";
+        setT("xl/drawings/" + dn, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' + dr + '</xdr:wsDr>');
+        setT("xl/drawings/_rels/" + dn + ".rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + rels + '</Relationships>');
+        const srp = "xl/worksheets/_rels/sheet" + (si + 1) + ".xml.rels"; const relLine = '<Relationship Id="rIdDdbDr" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/' + dn + '"/>';
+        if (get(srp)) setT(srp, dec.decode(get(srp).data).replace("</Relationships>", relLine + "</Relationships>")); else setT(srp, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + relLine + '</Relationships>');
+        let sx = dec.decode(get(sheetPath).data); if (!/xmlns:r=/.test(sx.slice(0, 600))) sx = sx.replace("<worksheet ", '<worksheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '); const tag = '<drawing r:id="rIdDdbDr"/>'; const m = sx.match(/<(legacyDrawing|legacyDrawingHF|picture|oleObjects|controls|webPublishItems|tableParts|extLst)[\s>\/]/); sx = m ? sx.replace(m[0], tag + m[0]) : sx.replace("</worksheet>", tag + "</worksheet>"); setT(sheetPath, sx);
+        ct = ct.replace("</Types>", '<Override PartName="/xl/drawings/' + dn + '" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>'); }
+    Object.keys(exts).forEach(x => { if (!new RegExp('Extension="' + x + '"', "i").test(ct)) ct = ct.replace("<Types ", "<Types ").replace(/(<Types[^>]*>)/, '$1<Default Extension="' + x + '" ContentType="image/' + x + '"/>'); });
+    setT("[Content_Types].xml", ct);
+    const ordered = ents.filter(e => e.name === "[Content_Types].xml").concat(ents.filter(e => e.name !== "[Content_Types].xml"));
+    return new Blob([ddbMakeZip(ordered.map(e => ({ name: e.name, data: e.data })))], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
 function ddbFortuneToXlsx(sheets) {
     const wbX = XLSX.utils.book_new(); const used = {};
     (sheets || []).forEach((sh, si) => { const mat = ddbSheetMatrix(sh) || []; const ws = {}; let mr = 0, mc = 0;
@@ -2810,7 +2841,7 @@ function ddbFortuneToXlsx(sheets) {
             if (typeof o2.v === "number") { x.t = "n"; x.v = o2.v; } else if (o2.v != null && o2.v !== "" && !isNaN(Number(o2.v)) && o2.ct && o2.ct.t === "n") { x.t = "n"; x.v = Number(o2.v); } else if (o2.v != null && o2.v !== "") { x.t = "s"; x.v = String(o2.v); } else if (o2.f) { x.t = "n"; x.v = 0; } else return;
             if (fa && fa !== "General") x.z = fa; ws[XLSX.utils.encode_cell({ r, c })] = x; if (r > mr) mr = r; if (c > mc) mc = c; }));
         ws["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: mr, c: mc } });
-        const cl = (sh.config && sh.config.columnlen) || {}; const cols = []; for (let c = 0; c <= mc; c++) cols.push(cl[c] != null ? { wpx: Number(cl[c]) } : { wpx: DDB_COLW }); ws["!cols"] = cols;
+        const cl = (sh.config && sh.config.columnlen) || {}; const cols = []; for (let c = 0; c <= mc; c++) cols.push(cl[c] != null ? { wpx: Number(cl[c]) } : { wpx: DDB_COLW }); ws["!cols"] = cols; { const rlx = (sh.config && sh.config.rowlen) || {}; let mr2 = mr; (sh.images || []).forEach(im => { const rr = Math.ceil(((im.top || 0) + (im.height || 0)) / (DDB_ROWH + 1)) + 1; if (rr > mr2) mr2 = rr; }); const rws = []; for (let r = 0; r <= mr2; r++) rws.push({ hpx: rlx[r] != null ? Number(rlx[r]) : ((sh.defaultRowHeight) || DDB_ROWH) }); ws["!rows"] = rws; }
         const mg = Object.values((sh.config && sh.config.merge) || {}).filter(Boolean).map(m => ({ s: { r: m.r, c: m.c }, e: { r: m.r + m.rs - 1, c: m.c + m.cs - 1 } })); if (mg.length) ws["!merges"] = mg;
         let nm = String(sh.name || ("시트" + (si + 1))).replace(/[\\/?*\[\]:]/g, " ").slice(0, 31) || ("시트" + (si + 1)); while (used[nm]) nm = nm.slice(0, 28) + "_" + si; used[nm] = 1;
         XLSX.utils.book_append_sheet(wbX, ws, nm); });
@@ -3101,7 +3132,7 @@ function DDBLibGrid({ content, onCommit, onSaveNew, page, onPage, title }) {
     // v551: [파일] 탭 — CSV·엑셀 불러오기(새 탭으로) / 엑셀·CSV로 내보내기
     const [fileMsg, setFileMsg] = O.useState("");
     const importFile = async () => { const f = await ddbPickFile(".xlsx,.xls,.xlsm,.csv"); if (!f) return; try { const buf = await f.arrayBuffer(); const sheets = ddbXlsxToFortune(buf, /\.csv$/i.test(f.name)); if (!sheets.length) { setFileMsg("시트가 없는 파일이에요"); return; } if (onSaveNew) onSaveNew("DDBFS:" + JSON.stringify(sheets), f.name.replace(/\.(xlsx|xls|xlsm|csv)$/i, "")); setFileMsg("✅ '" + f.name + "' 불러옴 → 새 탭 (시트 " + sheets.length + "개)"); } catch (e) { setFileMsg("❌ 불러오지 못했어요: " + (e && e.message || e)); } };
-    const exportXlsx = () => { try { try { const ae = document.activeElement; if (ae && ae.blur) ae.blur(); } catch (e) {} const sheets = wbRef.current.getAllSheets(); XLSX.writeFile(ddbFortuneToXlsx(sheets), (title || "표") + ".xlsx"); setFileMsg("✅ " + (title || "표") + ".xlsx 로 저장했어요 (다운로드 폴더)"); } catch (e) { setFileMsg("❌ 저장 실패: " + (e && e.message || e)); } };
+    const exportXlsx = () => { try { try { const ae = document.activeElement; if (ae && ae.blur) ae.blur(); } catch (e) {} const sheets = wbRef.current.getAllSheets(); const nImg = sheets.reduce((a, x) => a + ((x && x.images) || []).length, 0); if (!nImg) { XLSX.writeFile(ddbFortuneToXlsx(sheets), (title || "표") + ".xlsx"); setFileMsg("✅ " + (title || "표") + ".xlsx 로 저장했어요 (다운로드 폴더)"); } else { setFileMsg("⏳ 그림·도형 " + nImg + "개를 넣는 중…"); ddbXlsxWithImages(ddbFortuneToXlsx(sheets), sheets).then(b => { ddbDownloadBlob(b, (title || "표") + ".xlsx"); setFileMsg("✅ " + (title || "표") + ".xlsx 로 저장했어요 (그림·도형 " + nImg + "개 포함)"); }).catch(e => setFileMsg("❌ 저장 실패: " + (e && e.message || e))); } } catch (e) { setFileMsg("❌ 저장 실패: " + (e && e.message || e)); } };
     const exportCsv = () => { try { try { const ae = document.activeElement; if (ae && ae.blur) ae.blur(); } catch (e) {} const sh = curSheet(); const wbX = ddbFortuneToXlsx([sh]); const csv = XLSX.utils.sheet_to_csv(wbX.Sheets[wbX.SheetNames[0]]); const b = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = (title || "표") + ".csv"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); setFileMsg("✅ " + (title || "표") + ".csv 로 저장했어요 (지금 보이는 시트, 값만)"); } catch (e) { setFileMsg("❌ 저장 실패: " + (e && e.message || e)); } };
     const fIco = (t, col) => o.jsxs("svg", { width: 28, height: 28, viewBox: "0 0 28 28", fill: "none", children: [o.jsx("path", { d: "M7 3h10l5 5v17H7z", stroke: col, strokeWidth: 1.6, fill: "#fff" }), o.jsx("text", { x: 14.5, y: 20, fontSize: 7, textAnchor: "middle", fill: col, fontWeight: 700, children: t })] });
     const fileRibbon = o.jsxs("div", { "data-ddb-fileribbon": "1", style: { display: "flex", alignItems: "stretch", background: "#f3f2f1", borderBottom: "1px solid #c8c6c4", padding: "3px 2px", flexShrink: 0, minHeight: 86 }, children: [GrpL("불러오기", [LBig(fIco("열기", "#217346"), "파일 열기", importFile, null, "엑셀(.xlsx/.xls)·CSV 파일을 새 탭으로 불러오기")]), GrpL("내보내기", [LBig(fIco("XLSX", "#217346"), "엑셀로 저장", exportXlsx, null, "모든 시트를 .xlsx 파일로 (값·수식·숫자 서식·열 너비·병합)"), LBig(fIco("CSV", "#2563eb"), "CSV로 저장", exportCsv, null, "지금 시트를 .csv 로 (값만, 엑셀에서 한글 안 깨지게)")]), fileMsg ? o.jsx("div", { style: { alignSelf: "center", marginLeft: 10, fontSize: 12.5, color: "#201f1e" }, children: fileMsg }) : null] });
@@ -5947,7 +5978,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.137";
+const DDB_VERSION = "1.00.138";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -7500,7 +7531,7 @@ function um({
                 })]
             }), o.jsx(DDBTileBar, {}), o.jsx("span", {
                 className: "text-white/40 text-[10px] px-2 select-none font-mono flex-shrink-0",
-                children: "v574"
+                children: "v575"
             }), (() => {
                 const S = [{
                     k: "cal",
