@@ -1,11 +1,11 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { loadEvents, loadDdays, addEvent, deleteEvent, addDday, deleteDday, importFromPcBackup, getAll, setAll, loadMemos, setMemo, loadFeedback, loadPcMemos, loadTimers, loadAlarms, loadTSound, COLORS } from './data.js';
+import { loadEvents, loadDdays, addEvent, deleteEvent, addDday, deleteDday, importFromPcBackup, getAll, setAll, loadMemos, setMemo, loadFeedback, loadPcMemos, loadWfJobs, loadTimers, loadAlarms, loadTSound, COLORS } from './data.js';
 import { Browser } from '@capacitor/browser';
 import { checkUpdate, applyWebNow, installApk, noteApplied, isNative, WEB_VERSION } from './update.js';
 import { buildReminders, scheduleReminders, scheduleTimers, scheduleBriefFallback, webNotifyToday, askWebPermission, isNativeApp } from './remind.js';
 import { loadBriefCfg, saveBriefCfg, pushBriefCfg, setRemCache, fetchBrief, fetchNews, briefStatus, fmtN, IDX_ALL, FX_ALL, NEWS_ALL, FX_SYM, newsCatsOf } from './brief.js';
 import { scheduleEventAlarm } from './notify.js';
-import { currentUser, signIn, signUp, signOut, pull, push, subscribe, onAuth } from './sync.js';
+import { currentUser, signIn, signUp, signOut, pull, push, subscribe, onAuth, sb } from './sync.js';
 import { lunarText, lunarShort, holidayName } from './kcal.js';
 import { ddayInfo, ddayLabel, ddayKindText } from './dday.js';
 
@@ -26,6 +26,7 @@ export default function App() {
   const [memos, setMemos] = useState(loadMemos());
   const [feedback, setFeedback] = useState(loadFeedback());
   const [pcMemos, setPcMemos] = useState(loadPcMemos());
+  const [wfJobs, setWfJobs] = useState(loadWfJobs());
   const [timers, setTimers] = useState(loadTimers());
   const [alarms, setAlarms] = useState(loadAlarms());
   const [tsound, setTsound] = useState(loadTSound());
@@ -36,7 +37,7 @@ export default function App() {
   const [showAuth, setShowAuth] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [syncMsg, setSyncMsg] = useState('');
-  const refresh = () => { setEvents(loadEvents()); setDdays(loadDdays()); setMemos(loadMemos()); setFeedback(loadFeedback()); setPcMemos(loadPcMemos()); setTimers(loadTimers()); setAlarms(loadAlarms()); setTsound(loadTSound()); };
+  const refresh = () => { setEvents(loadEvents()); setDdays(loadDdays()); setMemos(loadMemos()); setFeedback(loadFeedback()); setPcMemos(loadPcMemos()); setWfJobs(loadWfJobs()); setTimers(loadTimers()); setAlarms(loadAlarms()); setTsound(loadTSound()); };
   const reminders = useMemo(() => buildReminders(ddays, events, feedback, 30), [ddays, events, feedback]);
   const [briefTick, setBriefTick] = useState(0);
   useEffect(() => { const h = () => setBriefTick(t => t + 1); window.addEventListener('mp-brief-cfg', h); return () => window.removeEventListener('mp-brief-cfg', h); }, []);
@@ -106,10 +107,11 @@ export default function App() {
         {tab === 'add' && <AddEvent initialDate={addDate} onAdd={(ev, time) => { const it = addEvent(ev); if (time) scheduleEventAlarm(it, time); refresh(); pushCloud(); setTab('month'); }} onImport={txt => { if (importFromPcBackup(txt)) { refresh(); pushCloud(); } }} />}
         {tab === 'dday' && <Dday ddays={ddays} onAdd={dd => { addDday(dd); refresh(); pushCloud(); }} onDel={id => { deleteDday(id); refresh(); pushCloud(); }} />}
         {tab === 'ledger' && <Ledger events={events} user={user} onLogin={() => setShowAuth(true)} />}
+        {tab === 'work' && <WorkList jobs={wfJobs} />}
       </main>
 
       <nav style={{ display: 'flex', borderTop: '1px solid rgba(255,255,255,0.1)', background: '#111827', paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        {[['today', '오늘', '📌'], ['month', '달력', '🗓'], ['ledger', '가계부', '💰'], ['dday', 'D-Day', '⏳'], ['add', '추가', '➕']].map(t => (
+        {[['today', '오늘', '📌'], ['month', '달력', '🗓'], ['work', '업무', '📋'], ['ledger', '가계부', '💰'], ['dday', 'D-Day', '⏳'], ['add', '추가', '➕']].map(t => (
           <button key={t[0]} onClick={() => setTab(t[0])} style={{
             flex: 1, padding: '10px 0 12px', background: 'transparent', border: 'none',
             color: tab === t[0] ? '#60a5fa' : 'rgba(255,255,255,0.5)', fontSize: 12, cursor: 'pointer'
@@ -297,8 +299,8 @@ function Month({ cur, setCur, evByDate, memos, pcMemos, feedback, reminders, onD
         {(pcByDate[sel] || []).length ? <>
           <div style={{ fontSize: 13, color: '#c4b5fd', fontWeight: 700, margin: '10px 0 6px' }}>PC에서 쓴 메모 ({pcByDate[sel].length})</div>
           {pcByDate[sel].map(x => <details key={x.id} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: 10, marginBottom: 6, padding: '8px 12px', borderLeft: '3px solid ' + (x.color && x.color[0] === '#' ? x.color : '#a78bfa'), opacity: x.done ? 0.55 : 1 }}>
-            <summary style={{ fontSize: 14, cursor: 'pointer', listStyle: 'none' }}><span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.7)', marginRight: 6 }}>{x.fb ? '💬 피드백' : '📝 ' + x.tab}</span>{String(x.text || '').split('\n')[0].slice(0, 60) || '(빈 메모)'}</summary>
-            <div style={{ whiteSpace: 'pre-wrap', fontSize: 13, color: 'rgba(255,255,255,0.88)', marginTop: 6, lineHeight: 1.55 }}>{String(x.text || '').split('\n').slice(1).join('\n')}</div>
+            <summary style={{ fontSize: 14, cursor: 'pointer', listStyle: 'none' }}><span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.7)', marginRight: 6 }}>{x.fb ? '💬 피드백' : '📝 ' + x.tab}</span>{(IMG_RE.test(String(x.text || '').split('\n')[0]) ? '🖼 그림' : String(x.text || '').split('\n')[0].slice(0, 60)) || '(빈 메모)'}</summary>
+            <MemoBody text={IMG_RE.test(String(x.text || '').split('\n')[0]) ? String(x.text || '') : String(x.text || '').split('\n').slice(1).join('\n')} />
           </details>)}
         </> : null}
 
@@ -781,4 +783,45 @@ function UpdateBanner() {
 async function openInApp(url) {
   try { if (isNative()) { await Browser.open({ url, toolbarColor: '#111827', presentationStyle: 'popover' }); return; } } catch {}
   try { window.open(url, '_blank', 'noopener'); } catch {}
+}
+
+
+/* v573: PC 메모의 그림 줄(![이미지](ddbimg:날짜|지문)) → 클라우드 사진 보관함에서 받아 그림으로 */
+const IMG_RE = /^\s*!\[[^\]]*\]\(ddbimg:([^)\s]+)\)\s*$/;
+const _imgCache = {};
+function PhoneImg({ k }) {
+  const [url, setUrl] = useState(_imgCache[k] || null); const [err, setErr] = useState(false); const [big, setBig] = useState(false);
+  useEffect(() => { let on = true; if (_imgCache[k]) { setUrl(_imgCache[k]); return; } (async () => { try { const u = await currentUser(); if (!u) { setErr(true); return; } const i = k.indexOf('|'); const path = u.id + '/' + k.slice(0, i) + '/' + k.slice(i + 1).replace(/[^a-z0-9_]/gi, '_') + '.webp'; const { data, error } = await sb.storage.from('photos').download(path); if (error || !data) { if (on) setErr(true); return; } const ou = URL.createObjectURL(data); _imgCache[k] = ou; if (on) setUrl(ou); } catch (e) { if (on) setErr(true); } })(); return () => { on = false; }; }, [k]);
+  if (!url) return <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', padding: '8px 0' }}>{err ? '🖼 그림을 아직 못 받았어요 (PC가 클라우드에 올린 뒤 보여요)' : '🖼 그림 불러오는 중…'}</div>;
+  return <>
+    <img src={url} onClick={() => setBig(true)} style={{ display: 'block', width: '100%', height: 'auto', borderRadius: 8, margin: '6px 0' }} />
+    {big ? <div onClick={() => setBig(false)} style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><img src={url} style={{ maxWidth: '96vw', maxHeight: '90vh', objectFit: 'contain' }} /></div> : null}
+  </>;
+}
+function MemoBody({ text }) {
+  const out = []; let buf = [];
+  const flush = () => { if (buf.length) { const t = buf.join('\n'); if (t.trim()) out.push(<div key={'t' + out.length} style={{ whiteSpace: 'pre-wrap' }}>{t}</div>); buf = []; } };
+  String(text || '').split('\n').forEach(l => { const m = l.match(IMG_RE); if (m) { flush(); out.push(<PhoneImg key={'i' + out.length} k={m[1]} />); } else buf.push(l); });
+  flush();
+  return <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.88)', marginTop: 6, lineHeight: 1.55 }}>{out}</div>;
+}
+
+/* v573: PC 업무 양식(건) 보기 — 진행 중/마감, 단계별 완료·체크한 것·해결 안 된 문제 */
+function WorkList({ jobs }) {
+  const [f, setF] = useState('open'); const [q, setQ] = useState('');
+  const list = (jobs || []).filter(j => (f === 'all' || (f === 'open' ? !j.closed : !!j.closed)) && (!q.trim() || (j.name + ' ' + j.no + ' ' + j.tpl).toLowerCase().includes(q.trim().toLowerCase())));
+  const chip = (k, l) => <button key={k} onClick={() => setF(k)} style={{ flex: 1, padding: '8px 0', borderRadius: 8, border: '1px solid ' + (f === k ? '#60a5fa' : 'rgba(255,255,255,0.2)'), background: f === k ? 'rgba(96,165,250,0.22)' : 'transparent', color: '#fff', fontSize: 13 }}>{l}</button>;
+  return <div style={{ padding: '12px 12px 80px' }}>
+    <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 8 }}>📋 업무 양식 <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', fontWeight: 400 }}>PC에서 기록 · 폰은 보기</span></div>
+    <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>{chip('open', '진행 중 ' + (jobs || []).filter(j => !j.closed).length)}{chip('closed', '마감 ' + (jobs || []).filter(j => j.closed).length)}{chip('all', '전체')}</div>
+    <input value={q} onChange={e => setQ(e.target.value)} placeholder="🔍 건 이름·도면번호" style={{ width: '100%', boxSizing: 'border-box', padding: '9px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.06)', color: '#fff', fontSize: 14, marginBottom: 10 }} />
+    {list.length ? list.map(j => { const dn = j.steps.filter(s => s.done).length; const open = j.steps.reduce((a, s) => a + s.issues.filter(x => !x.solved).length, 0); return <details key={j.id} style={{ background: 'rgba(255,255,255,0.05)', borderRadius: 10, marginBottom: 8, padding: '10px 12px', borderLeft: '3px solid ' + (j.closed ? '#22c55e' : '#60a5fa') }}>
+      <summary style={{ listStyle: 'none', cursor: 'pointer' }}><div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><b style={{ flex: 1, fontSize: 15 }}>{j.name || '(이름 없음)'}</b><span style={{ fontSize: 12, color: j.closed ? '#bbf7d0' : 'rgba(255,255,255,0.8)' }}>{j.closed ? '마감' : dn + '/' + j.steps.length}</span></div><div style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', marginTop: 2 }}>{j.tpl}{j.no ? ' · ' + j.no : ''} · {String(j.created).slice(0, 10)}{open ? <span style={{ color: '#fca5a5' }}> · 미해결 문제 {open}</span> : null}</div></summary>
+      <div style={{ marginTop: 8 }}>{j.steps.map((s, i) => <div key={i} style={{ padding: '6px 0', borderTop: '1px solid rgba(255,255,255,0.07)' }}>
+        <div style={{ fontSize: 14, color: s.done ? '#bbf7d0' : '#fff' }}>{s.done ? '☑' : '☐'} {i + 1}. {s.name} {s.done ? <span style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.7)' }}>({String(s.done).slice(5)})</span> : null}</div>
+        {s.info.length ? <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 2, paddingLeft: 18 }}>{s.info.join(' · ')}</div> : null}
+        {s.issues.map((x, k) => <div key={k} style={{ fontSize: 12, color: x.solved ? '#bbf7d0' : '#fecaca', marginTop: 2, paddingLeft: 18 }}>▲ {x.types || '문제'} — {x.text || '(내용 없음)'} {x.solved ? '(해결)' : '(미해결)'}</div>)}
+      </div>)}</div>
+    </details>; }) : <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.75)', padding: 20, textAlign: 'center' }}>{(jobs || []).length ? '조건에 맞는 건이 없어요' : 'PC의 업무 양식에서 만든 건이 여기에 보여요'}</div>}
+  </div>;
 }

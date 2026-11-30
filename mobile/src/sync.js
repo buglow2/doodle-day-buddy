@@ -39,7 +39,9 @@ function pcExtras(d) {
   const st = d.settings || {}; const tc = st.timerClock || {};
   const timers = tc.phone ? (st.timers || []).filter(t => t && !t.done && t.at > now).map(t => ({ id: t.id, label: String(t.label || '타이머').slice(0, 120), at: t.at })) : [];
   const alarms = tc.phone ? (st.alarms || []).filter(a => a && a.on && /^\d{1,2}:\d{2}$/.test(a.hm || '') && (a.days || []).length).map(a => ({ id: a.id, label: String(a.label || '알람').slice(0, 120), hm: a.hm, days: a.days })) : [];
-  return { pcMemos: pcMemos.slice(0, 800), feedback, timers, alarms, tsound: tc.phoneSound !== false };
+  // v573: PC 업무 양식(건) 요약 — 폰은 보기 전용
+  const wfJobs = []; try { const wf = st.wf || {}; (wf.jobs || []).slice(0, 80).forEach(j => { if (!j) return; const steps = (j.steps || []).map(s => { const d = (j.data || {})[s.id] || {}; const b = d.b || {}; const info = []; const issues = []; Object.values(b).forEach(v => { if (Array.isArray(v)) { v.forEach(x => { if (x && x.at && (x.types || x.text !== undefined)) issues.push({ at: x.at, types: Object.keys(x.types || {}).filter(k => x.types[k]).join('·'), text: String(x.text || '').slice(0, 120), solved: x.solved || null }); }); const nf = v.filter(x => x && x.name && x.added).length; if (nf) info.push('파일 ' + nf + '개'); } else if (v && typeof v === 'object') { if (typeof v.v === 'number') info.push('진행 ' + v.v + '%'); else Object.keys(v).forEach(k => { if (v[k]) info.push(k); }); } }); return { name: s.name || '', done: d.done || null, info: info.slice(0, 12), issues }; }); wfJobs.push({ id: j.id, name: j.name || '', no: j.no || '', tpl: j.tplName || '', created: j.created || '', closed: j.closed || null, steps }); }); } catch (e) {}
+  return { pcMemos: pcMemos.slice(0, 800), feedback, timers, alarms, tsound: tc.phoneSound !== false, wfJobs };
 }
 
 
