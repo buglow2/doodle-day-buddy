@@ -114,7 +114,8 @@ async function createWindow() {
       const { spawn } = require('child_process');
       const child = spawn(dest, ['--updated', '/S', '--force-run'], { detached: true, stdio: 'ignore' });
       child.unref();
-      setTimeout(() => { try { app.quit(); } catch (er) {} }, 700);
+      // v576: 설치 프로그램이 파일을 바꿀 수 있게 앱을 확실히 끝냄(quit은 창·단축키 등 때문에 늦거나 멈출 수 있음 → 잠시 뒤 강제 종료)
+      setTimeout(() => { try { globalShortcut.unregisterAll(); } catch (er) {} try { app.quit(); } catch (er) {} setTimeout(() => { try { app.exit(0); } catch (er) {} }, 1200); }, 400);
       return { ok: true };
     } catch (err) { return { ok: false, error: String((err && err.message) || err) }; }
   });
