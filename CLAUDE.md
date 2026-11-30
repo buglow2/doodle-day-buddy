@@ -76,6 +76,7 @@
 - Electron 기본 메뉴줄이 Alt를 가로챔 → main.js `Menu.setApplicationMenu(null)` 유지(지우지 말 것).
 - 표 단축키는 FortuneSheet가 document 단계에서 먼저 받음 → **window 캡처 단계**에서 가로채고 Alt 단독 keydown도 막기. 편집 중 판정 = `.luckysheet-input-box` zIndex "19".
 - 표 기본 우클릭 메뉴는 `cellContextMenu:[]`,`headerContextMenu:[]`로 끄고 커스텀 메뉴.
+- DDBFloatWin 안에 띄우는 메뉴·확인창은 Esc를 먼저 처리해야 함 → 창 Esc는 `defaultPrevented`/`[data-ddb-escfirst]`면 무시(v572). 새 떠 있는 메뉴엔 `data-ddb-escfirst` 붙이기.
 - 리본 아이콘은 엑셀 그림 복제 금지 → 직접 그린 SVG(`ddbIco`).
 - 상단 툴바·TileBar는 사용자가 순서 바꿈 → 고정 구분선·강제 정렬 금지.
 - 폰 플러그인은 반드시 `import`로 사용(`window.Capacitor.Plugins.X`로 찾으면 비어 있음 → 알림 0건이었던 치명 버그).
