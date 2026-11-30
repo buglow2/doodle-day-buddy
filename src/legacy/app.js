@@ -2149,6 +2149,90 @@ async function ddbRarList(file) {
         return { list: out };
     } catch (e) { return null; }
 }
+/* v574: 7z 안쪽 파일 이름만 읽기 — 압축 해제 없이 목차(헤더)만 읽음. 목차가 LZMA/LZMA2로 압축돼 있으면 목차만 풀어 읽음(파일 내용은 안 풂). 목차 암호(AES)면 못 읽음 */
+function ddbLzmaDec(lc, lp, pb, out, outPos0) {
+    const self = { out, pos: outPos0 || 0, lc, lp, pb };
+    const reset = () => { self.probs = { isMatch: new Uint16Array(192).fill(1024), isRep: new Uint16Array(12).fill(1024), isRepG0: new Uint16Array(12).fill(1024), isRepG1: new Uint16Array(12).fill(1024), isRepG2: new Uint16Array(12).fill(1024), isRep0Long: new Uint16Array(192).fill(1024), lit: new Uint16Array(0x300 << (self.lc + self.lp)).fill(1024), posSlot: new Uint16Array(256).fill(1024), posDec: new Uint16Array(115).fill(1024), align: new Uint16Array(16).fill(1024), len: mkLen(), repLen: mkLen() }; self.state = 0; self.reps = [0, 0, 0, 0]; };
+    function mkLen() { return { choice: new Uint16Array(2).fill(1024), low: new Uint16Array(16 << 3).fill(1024), mid: new Uint16Array(16 << 3).fill(1024), high: new Uint16Array(256).fill(1024) }; }
+    self.reset = reset; reset();
+    self.setProps = (a, b, c) => { self.lc = a; self.lp = b; self.pb = c; };
+    /* 범위 해독기 */
+    self.decode = (inp, ip, ipEnd, outEnd) => {
+        let range = 0xFFFFFFFF >>> 0, code = 0; ip++; for (let i = 0; i < 4; i++) code = ((code << 8) | inp[ip++]) >>> 0;
+        const norm = () => { if (range < 0x1000000) { range = (range << 8) >>> 0; code = ((code << 8) | (ip < ipEnd ? inp[ip++] : 0)) >>> 0; } };
+        const bit = (arr, i) => { const p = arr[i]; const bound = ((range >>> 11) * p) >>> 0; let b; if (code < bound) { range = bound; arr[i] = p + ((2048 - p) >>> 5); b = 0; } else { range = (range - bound) >>> 0; code = (code - bound) >>> 0; arr[i] = p - (p >>> 5); b = 1; } norm(); return b; };
+        const tree = (arr, off, n) => { let m = 1; for (let i = 0; i < n; i++) m = (m << 1) + bit(arr, off + m); return m - (1 << n); };
+        const rtree = (arr, off, n) => { let m = 1, s = 0; for (let i = 0; i < n; i++) { const b = bit(arr, off + m); m = (m << 1) + b; s |= b << i; } return s; };
+        const direct = n => { let r = 0; for (let i = 0; i < n; i++) { range = range >>> 1; let t = 0; if (code >= range) { code = (code - range) >>> 0; t = 1; } r = ((r << 1) | t) >>> 0; norm(); } return r; };
+        const lenDec = (L, ps) => { if (bit(L.choice, 0) === 0) return tree(L.low, ps << 3, 3); if (bit(L.choice, 1) === 0) return 8 + tree(L.mid, ps << 3, 3); return 16 + tree(L.high, 0, 8); };
+        const P = self.probs, out = self.out; const pbMask = (1 << self.pb) - 1, lpMask = (1 << self.lp) - 1; let st = self.state; const R = self.reps;
+        while (self.pos < outEnd) {
+            const ps = self.pos & pbMask;
+            if (bit(P.isMatch, (st << 4) + ps) === 0) {
+                const prev = self.pos > 0 ? out[self.pos - 1] : 0; const base = 0x300 * (((self.pos & lpMask) << self.lc) + (prev >>> (8 - self.lc))); let sym = 1;
+                if (st >= 7) { let mb = out[self.pos - R[0] - 1]; do { const mbit = (mb >>> 7) & 1; mb = (mb << 1) & 0xff; const b = bit(P.lit, base + ((1 + mbit) << 8) + sym); sym = (sym << 1) | b; if (mbit !== b) break; } while (sym < 0x100); }
+                while (sym < 0x100) sym = (sym << 1) | bit(P.lit, base + sym);
+                out[self.pos++] = sym - 0x100; st = st < 4 ? 0 : st < 10 ? st - 3 : st - 6; continue;
+            }
+            let len;
+            if (bit(P.isRep, st) === 0) { R[3] = R[2]; R[2] = R[1]; R[1] = R[0]; len = lenDec(P.len, ps); st = st < 7 ? 7 : 10; const ls = Math.min(len, 3); const slot = tree(P.posSlot, ls << 6, 6); let dist; if (slot < 4) dist = slot; else { const nb = (slot >>> 1) - 1; dist = ((2 | (slot & 1)) << nb) >>> 0; if (slot < 14) dist = (dist + rtree(P.posDec, dist - slot, nb)) >>> 0; else { dist = (dist + ((direct(nb - 4) << 4) >>> 0)) >>> 0; dist = (dist + rtree(P.align, 0, 4)) >>> 0; } } if (dist === 0xFFFFFFFF) break; R[0] = dist; }
+            else {
+                if (bit(P.isRepG0, st) === 0) { if (bit(P.isRep0Long, (st << 4) + ps) === 0) { st = st < 7 ? 9 : 11; out[self.pos] = out[self.pos - R[0] - 1]; self.pos++; continue; } }
+                else { let d; if (bit(P.isRepG1, st) === 0) d = R[1]; else { if (bit(P.isRepG2, st) === 0) d = R[2]; else { d = R[3]; R[3] = R[2]; } R[2] = R[1]; } R[1] = R[0]; R[0] = d; }
+                len = lenDec(P.repLen, ps); st = st < 7 ? 8 : 11;
+            }
+            len += 2; const src = self.pos - R[0] - 1; if (src < 0) throw new Error("bad dist");
+            for (let i = 0; i < len && self.pos < outEnd; i++) { out[self.pos] = out[src + i]; self.pos++; }
+        }
+        self.state = st;
+    };
+    return self;
+}
+function ddbLzmaDecode(props, inp, outSize) { const d = props[0]; const lc = d % 9, lp = Math.floor(d / 9) % 5, pb = Math.floor(d / 45); const out = new Uint8Array(outSize); const dec = ddbLzmaDec(lc, lp, pb, out, 0); dec.decode(inp, 0, inp.length, outSize); return out; }
+function ddbLzma2Decode(inp, outSize) {
+    const out = new Uint8Array(outSize); let ip = 0; let dec = null;
+    while (ip < inp.length) {
+        const c = inp[ip++]; if (c === 0) break;
+        if (c === 1 || c === 2) { const sz = ((inp[ip] << 8) | inp[ip + 1]) + 1; ip += 2; const pos = dec ? dec.pos : 0; out.set(inp.subarray(ip, ip + sz), pos); ip += sz; if (dec) dec.pos = pos + sz; else { dec = ddbLzmaDec(0, 0, 0, out, pos + sz); } continue; }
+        if (c < 0x80) throw new Error("lzma2 ctrl");
+        const usz = ((c & 0x1F) << 16) + (inp[ip] << 8) + inp[ip + 1] + 1; const psz = (inp[ip + 2] << 8) + inp[ip + 3] + 1; ip += 4; const mode = (c >>> 5) & 3;
+        if (mode >= 2) { const pr = inp[ip++]; const lc = pr % 9, lp = Math.floor(pr / 9) % 5, pb = Math.floor(pr / 45); const pos = dec ? dec.pos : 0; if (!dec) dec = ddbLzmaDec(lc, lp, pb, out, pos); else dec.setProps(lc, lp, pb); }
+        if (mode >= 1) dec.reset();
+        dec.decode(inp, ip, ip + psz, Math.min(outSize, dec.pos + usz)); ip += psz;
+    }
+    return out;
+}
+async function ddb7zList(file) {
+    try {
+        const rd = async (p, n) => new Uint8Array(await file.slice(p, p + n).arrayBuffer());
+        const sh = await rd(0, 32); if (!(sh[0] === 0x37 && sh[1] === 0x7A && sh[2] === 0xBC && sh[3] === 0xAF && sh[4] === 0x27 && sh[5] === 0x1C)) return null;
+        const dv = new DataView(sh.buffer); const nOff = dv.getUint32(12, true) + dv.getUint32(16, true) * 4294967296, nSize = dv.getUint32(20, true) + dv.getUint32(24, true) * 4294967296;
+        if (!nSize || 32 + nOff + nSize > file.size) return null;
+        let buf = await rd(32 + nOff, nSize);
+        const R = b => { let p = 0; const byte = () => b[p++]; const num = () => { const f = b[p++]; let mask = 0x80, v = 0; for (let i = 0; i < 8; i++) { if ((f & mask) === 0) { const hi = f & (mask - 1); v += hi * Math.pow(2, 8 * i); return v; } v += b[p++] * Math.pow(2, 8 * i); mask >>>= 1; } return v; }; const bits = n => { const r = []; let m = 0, cur = 0; for (let i = 0; i < n; i++) { if (m === 0) { cur = b[p++]; m = 0x80; } r.push(!!(cur & m)); m >>>= 1; } return r; }; const defs = n => { const all = b[p++]; return all ? new Array(n).fill(true) : bits(n); }; return { byte, num, bits, defs, skip: n => { p += n; }, get p() { return p; }, set p(v) { p = v; }, b }; };
+        /* StreamsInfo 읽기(PackInfo·UnPackInfo·SubStreamsInfo) */
+        const readStreams = r => { const si = { packPos: 0, packSizes: [], folders: [], unpack: [], fcrc: [] }; for (;;) { const id = r.num(); if (id === 0) break;
+            if (id === 6) { si.packPos = r.num(); const n = r.num(); for (;;) { const t = r.num(); if (t === 0) break; if (t === 9) for (let i = 0; i < n; i++) si.packSizes.push(r.num()); else if (t === 10) { const d = r.defs(n); d.forEach(x => { if (x) r.skip(4); }); } else r.skip(r.num()); } }
+            else if (id === 7) { if (r.num() !== 11) throw new Error("folder"); const nf = r.num(); if (r.byte() !== 0) throw new Error("ext"); for (let f = 0; f < nf; f++) { const nc = r.num(); const coders = []; let tin = 0, tout = 0; for (let c = 0; c < nc; c++) { const fl = r.byte(); const idl = fl & 0x0F; const idb = []; for (let k = 0; k < idl; k++) idb.push(r.byte()); let ni = 1, no = 1; if (fl & 0x10) { ni = r.num(); no = r.num(); } let props = null; if (fl & 0x20) { const ps = r.num(); props = r.b.slice(r.p, r.p + ps); r.skip(ps); } tin += ni; tout += no; coders.push({ id: idb.map(x => x.toString(16).padStart(2, "0")).join(""), props }); } for (let k = 0; k < tout - 1; k++) { r.num(); r.num(); } const npk = tin - (tout - 1); if (npk > 1) for (let k = 0; k < npk; k++) r.num(); si.folders.push({ coders, nOut: tout }); }
+                if (r.num() !== 12) throw new Error("cus"); si.folders.forEach(f => { const us = []; for (let k = 0; k < f.nOut; k++) us.push(r.num()); f.unpackSize = us[us.length - 1]; f.unpackSizes = us; });
+                for (;;) { const t = r.num(); if (t === 0) break; if (t === 10) { const d = r.defs(si.folders.length); si.fcrc = d; d.forEach(x => { if (x) r.skip(4); }); } else r.skip(r.num()); } }
+            else if (id === 8) { const nus = si.folders.map(() => 1); let t = r.num(); if (t === 13) { for (let i = 0; i < nus.length; i++) nus[i] = r.num(); t = r.num(); } if (t === 9) { nus.forEach(n => { for (let k = 0; k < n - 1; k++) r.num(); }); t = r.num(); } let nd = 0; nus.forEach((n, i) => { if (!(n === 1 && si.fcrc[i])) nd += n; }); while (t !== 0) { if (t === 10) { const d = r.defs(nd); d.forEach(x => { if (x) r.skip(4); }); } else r.skip(r.num()); t = r.num(); } }
+            else throw new Error("si " + id); } return si; };
+        let r = R(buf); let id = r.num();
+        if (id === 0x17) { const si = readStreams(r); const f = si.folders[0]; if (!f) return null; const c0 = f.coders[f.coders.length - 1]; if (f.coders.some(c => c.id === "06f10701")) return { enc: 1, list: [] }; const packed = await rd(32 + si.packPos, si.packSizes[0]); let dec; if (c0.id === "030101") dec = ddbLzmaDecode(c0.props, packed, f.unpackSize); else if (c0.id === "21") dec = ddbLzma2Decode(packed, f.unpackSize); else if (c0.id === "00") dec = packed; else return null; buf = dec; r = R(buf); id = r.num(); }
+        if (id !== 1) return null;
+        const out = [];
+        for (;;) { const t = r.num(); if (t === 0) break;
+            if (t === 2) { for (;;) { const a = r.num(); if (a === 0) break; r.skip(r.num()); } }
+            else if (t === 3 || t === 4) readStreams(r);
+            else if (t === 5) { const nfiles = r.num(); let empty = new Array(nfiles).fill(false), emptyFile = null, names = []; for (;;) { const pt = r.num(); if (pt === 0) break; const sz = r.num(); const start = r.p;
+                    if (pt === 14) empty = r.bits(nfiles); else if (pt === 15) emptyFile = r.bits(empty.filter(Boolean).length); else if (pt === 17) { r.byte(); let s = "", end = start + sz; for (let q = r.p; q + 1 < end; q += 2) { const cc = buf[q] | (buf[q + 1] << 8); if (cc === 0) { names.push(s); s = ""; } else s += String.fromCharCode(cc); } }
+                    r.p = start + sz; }
+                let ei = 0; for (let i = 0; i < nfiles; i++) { let isDir = false; if (empty[i]) { isDir = !(emptyFile && emptyFile[ei]); ei++; } if (!isDir && names[i]) out.push({ n: names[i].replace(/\\/g, "/"), s: 0 }); } }
+            else r.skip(r.num()); }
+        return { list: out };
+    } catch (e) { return null; }
+}
 /* ===== v565~567: 업무 양식 (상단 기능 버튼 '업무 양식' → 창) =====
    양식(tpls) = 틀: 단계(steps) + 단계마다 고른 '칸 블록'(blocks). 블록 8종 = 고르기 체크/할 일 체크/진행률/전달처/거래처/파일·압축 기록/문제 기록/메모.
    건(jobs) = 양식 복제본. 체크하면 날짜·시간 자동, 단계마다 걸린 시간, 건 전체 타임라인(log).
@@ -2268,7 +2352,8 @@ async function ddbWfFileEntry(f) {
     const ent = { id: ddbWfId("f"), name: f.name, path, size: f.size, mtime: f.lastModified || 0, added: ddbWfNow(), flag: false, zip: null };
     if (/\.zip$/i.test(f.name)) { const z = await ddbZipList(f); ent.zip = z ? z.map(x => ({ n: x.n, s: x.s, flag: false })) : []; if (!z) ent.zipErr = 1; }
     else if (/\.rar$/i.test(f.name)) { const r = await ddbRarList(f); if (r && r.list) { ent.zip = r.list.map(x => ({ n: x.n, s: x.s, flag: false })); if (r.enc) ent.zipErr = 3; } else { ent.zip = []; ent.zipErr = 1; } }
-    else if (/\.(7z|alz|egg|tar|gz|tgz)$/i.test(f.name)) ent.zipErr = 2;
+    else if (/\.7z$/i.test(f.name)) { const r = await ddb7zList(f); if (r && r.list) { ent.zip = r.list.map(x => ({ n: x.n, s: x.s, flag: false })); if (r.enc) ent.zipErr = 3; } else { ent.zip = []; ent.zipErr = 1; } }
+    else if (/\.(alz|egg|tar|gz|tgz)$/i.test(f.name)) ent.zipErr = 2;
     return ent;
 }
 function DDBWorkForm() {
@@ -2368,14 +2453,14 @@ function DDBWorkForm() {
     const filesBlock = (j, s, si, bk, v) => { const addFiles = async fl => { const fs = Array.prototype.slice.call(fl || []); if (!fs.length) return; const ents = []; for (const f of fs) ents.push(await ddbWfFileEntry(f)); setBlock(j.id, s.id, bk.id, old => (old || []).concat(ents), "파일 " + ents.length + "개 기록 (" + ents.map(e => e.name).join(", ") + ")"); flash(ents.length + "개 파일을 기록했어요 (파일은 열지 않음)"); }; const upd = (fid, fn) => setBlock(j.id, s.id, bk.id, old => (old || []).map(x => x.id === fid ? fn(x) : x));
         const prevNames = {}; (j.steps || []).slice(0, si).forEach(ps => (ps.blocks || []).forEach(pb => { if (pb.type === "files") ((((j.data || {})[ps.id] || {}).b || {})[pb.id] || []).forEach(f => (f.zip || [{ n: f.name }]).forEach(z => { prevNames[z.n.split("/").pop()] = 1; })); }));
         return o.jsxs("div", { "data-ddb-wffiles": bk.label, onDragOver: e => { try { if (Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0) { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = "copy"; } } catch (er) {} }, onDrop: e => { e.preventDefault(); e.stopPropagation(); addFiles(e.dataTransfer.files); }, style: { marginTop: 7 }, children: [
-            o.jsxs("div", { style: { display: "flex", gap: 6, alignItems: "center", border: "1px dashed rgba(255,255,255,.3)", borderRadius: 6, padding: "6px 8px", fontSize: 12, color: C.sub }, children: [o.jsx("b", { style: { color: C.tx, fontSize: 12 }, children: "📎 " + bk.label }), o.jsx("span", { style: { flex: 1 }, children: "— 실행 없이 파일과 압축파일(zip·rar) 안의 파일 이름들의 이름·경로·날짜 기록 · 끌어 놓기" }), o.jsxs("label", { style: { fontSize: 11.5, padding: "2px 8px", borderRadius: 5, border: "1px solid rgba(255,255,255,.25)", background: "#2d3544", color: C.tx, cursor: "pointer", whiteSpace: "nowrap" }, children: ["파일 찾아 넣기", o.jsx("input", { type: "file", multiple: true, style: { display: "none" }, onChange: e => { addFiles(e.target.files); e.target.value = ""; } })] })] }),
+            o.jsxs("div", { style: { display: "flex", gap: 6, alignItems: "center", border: "1px dashed rgba(255,255,255,.3)", borderRadius: 6, padding: "6px 8px", fontSize: 12, color: C.sub }, children: [o.jsx("b", { style: { color: C.tx, fontSize: 12 }, children: "📎 " + bk.label }), o.jsx("span", { style: { flex: 1 }, children: "— 실행 없이 파일과 압축파일(zip·rar·7z) 안의 파일 이름들의 이름·경로·날짜 기록 · 끌어 놓기" }), o.jsxs("label", { style: { fontSize: 11.5, padding: "2px 8px", borderRadius: 5, border: "1px solid rgba(255,255,255,.25)", background: "#2d3544", color: C.tx, cursor: "pointer", whiteSpace: "nowrap" }, children: ["파일 찾아 넣기", o.jsx("input", { type: "file", multiple: true, style: { display: "none" }, onChange: e => { addFiles(e.target.files); e.target.value = ""; } })] })] }),
             (v || []).length > 1 ? (() => { const sk = j.id + bk.id; const sel = fSel[sk] || {}; const ids = (v || []).map(f => f.id); const nSel = ids.filter(id => sel[id]).length; const allOn = nSel === ids.length; const delSel = list => setAsk({ msg: list.length + "개 파일 기록을 지울까요? (실제 파일은 그대로)", ok: () => { setBlock(j.id, s.id, bk.id, old => (old || []).filter(x => !list.includes(x.id)), "파일 기록 " + list.length + "개 삭제"); setFSel(m => ({ ...m, [sk]: {} })); } }); return o.jsxs("div", { "data-ddb-wfselbar": "1", style: { display: "flex", gap: 8, alignItems: "center", marginTop: 5, fontSize: 12, color: C.sub, flexWrap: "wrap" }, children: [o.jsxs("label", { style: { display: "flex", alignItems: "center", gap: 4, cursor: "pointer", color: C.tx }, children: [o.jsx("input", { type: "checkbox", "data-ddb-wfselall": "1", checked: allOn, onChange: e => { const on = e.target.checked; setFSel(m => ({ ...m, [sk]: on ? Object.fromEntries(ids.map(id => [id, true])) : {} })); } }), "전체 선택"] }), o.jsx("span", { children: nSel ? nSel + "개 선택됨" : "파일 " + ids.length + "개 · 체크(Shift+클릭으로 범위)해서 한 번에 지우기" }), nSel ? btn("🗑 선택 " + nSel + "개 삭제", () => delSel(ids.filter(id => sel[id])), { fontSize: 11.5, borderColor: "rgba(248,113,113,.6)" }, "선택한 파일 기록 지우기 (Delete 키도 돼요)", { "data-ddb-wfseldel": "1" }) : null, nSel ? btn("선택 풀기", () => setFSel(m => ({ ...m, [sk]: {} })), { fontSize: 11.5 }) : null] }); })() : null,
             ...(v || []).map(f => { const key = f.id; const zOpen = !!openZip[key]; const zs = (f.zip || []).slice().sort((a, b) => sortDesc ? b.n.localeCompare(a.n, "ko") : a.n.localeCompare(b.n, "ko")); const flagN = (f.zip || []).filter(z => z.flag).length; const same = si > 0 && f.zip ? f.zip.filter(z => prevNames[z.n.split("/").pop()]).length : 0;
                 return o.jsxs("div", { "data-ddb-wffile": f.name, style: { border: "1px solid " + (f.flag ? "rgba(248,113,113,.7)" : "rgba(255,255,255,.14)"), background: f.flag ? "rgba(248,113,113,.12)" : "rgba(255,255,255,.03)", borderRadius: 6, padding: "5px 7px", marginTop: 4 }, children: [
                     o.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }, children: [(v || []).length > 1 ? o.jsx("input", { type: "checkbox", "data-ddb-wffsel": f.name, title: "선택 (Shift+클릭: 범위 선택)", checked: !!((fSel[j.id + bk.id] || {})[f.id]), onClick: e => { const sk = j.id + bk.id; const ids = (v || []).map(x => x.id); const on = e.currentTarget.checked; if (e.shiftKey && fLast.current && fLast.current.sk === sk) { const a = ids.indexOf(fLast.current.id), b = ids.indexOf(f.id); const [lo, hi] = a < b ? [a, b] : [b, a]; setFSel(m => { const nm = { ...(m[sk] || {}) }; ids.slice(lo, hi + 1).forEach(id => { nm[id] = on; }); return { ...m, [sk]: nm }; }); } else setFSel(m => ({ ...m, [sk]: { ...(m[sk] || {}), [f.id]: on } })); fLast.current = { sk, id: f.id }; }, onChange: () => {}, style: { width: 15, height: 15, cursor: "pointer", accentColor: "#60a5fa" } }) : null, o.jsxs("label", { title: "문제·누락 표시", style: { display: "flex", alignItems: "center", cursor: "pointer", color: f.flag ? "#fca5a5" : C.sub, fontSize: 12 }, children: [o.jsx("input", { type: "checkbox", checked: !!f.flag, onChange: e => upd(f.id, x => ({ ...x, flag: e.target.checked })), style: { marginRight: 3, accentColor: "#f87171" } }), "⚑"] }), o.jsx("b", { style: { fontSize: 12.5, color: C.tx, wordBreak: "break-all" }, children: (f.zip ? "🗜 " : "📄 ") + f.name }), o.jsx("span", { style: { fontSize: 11, color: C.sub }, children: ddbWfSize(f.size) + " · 넣은 날 " + f.added + (same ? " · 앞 단계에 보낸 도면과 같은 이름 " + same + "개" : "") }), o.jsx("span", { style: { flex: 1 } }), btn(showPath[key] ? "경로 숨기기" : "경로 보기", () => setShowPath(m => ({ ...m, [key]: !m[key] })), { fontSize: 11, padding: "2px 7px" }), btn("📂 폴더 열기", () => openFolder(f.path), { fontSize: 11, padding: "2px 7px" }, "파일은 실행하지 않고, 파일이 있는 폴더만 탐색기로 엶"), btn(f.note ? "📝 메모 ✓" : "📝 메모", () => setFNote(m => ({ ...m, [key]: !m[key] })), { fontSize: 11, padding: "2px 7px", borderColor: f.note ? "rgba(252,211,77,.6)" : void 0 }, "이 파일 특이사항 적기", { "data-ddb-wfnotebtn": f.name }), btn("✕", () => setAsk({ msg: "'" + f.name + "' 기록을 지울까요? (실제 파일은 그대로)", ok: () => setBlock(j.id, s.id, bk.id, old => (old || []).filter(x => x.id !== f.id), "파일 기록 삭제 " + f.name) }), { fontSize: 11, padding: "2px 7px" })] }),
                     (fNote[key] || f.note) ? (fNote[key] ? o.jsx("input", { autoFocus: true, "data-ddb-wfnotein": f.name, defaultValue: f.note || "", placeholder: "특이사항 (Enter 저장 · Esc 닫기)", onKeyDown: e => { if (e.key === "Enter") { e.preventDefault(); const nv = e.currentTarget.value.trim(); upd(f.id, x => ({ ...x, note: nv })); setFNote(m => ({ ...m, [key]: false })); } if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setFNote(m => ({ ...m, [key]: false })); } }, onBlur: e => { const nv = e.currentTarget.value.trim(); if (nv !== (f.note || "")) upd(f.id, x => ({ ...x, note: nv })); setFNote(m => ({ ...m, [key]: false })); }, style: { marginTop: 4, width: "100%", boxSizing: "border-box", fontSize: 12, padding: "4px 7px", borderRadius: 5, border: "1px solid rgba(252,211,77,.5)", background: "#151a22", color: C.tx } }) : o.jsx("div", { onClick: () => setFNote(m => ({ ...m, [key]: true })), title: "눌러서 고치기", style: { marginTop: 4, fontSize: 12, color: "#fde68a", cursor: "text", wordBreak: "break-all" }, children: "📝 " + f.note })) : null,
                     showPath[key] ? o.jsxs("div", { style: { display: "flex", gap: 6, alignItems: "center", marginTop: 4, fontSize: 11.5, color: C.sub }, children: [o.jsx("code", { style: { flex: 1, wordBreak: "break-all", background: "#151a22", padding: "3px 6px", borderRadius: 4, color: "#cbd5e1" }, children: f.path || "(경로 없음 — PC 설치 앱에서 끌어 놓으면 기록돼요)" }), f.path ? btn("복사", () => copyText(f.path), { fontSize: 11, padding: "2px 7px" }) : null] }) : null,
-                    f.zipErr ? o.jsx("div", { style: { fontSize: 11, color: "#fcd34d", marginTop: 3 }, children: f.zipErr === 2 ? "이 압축 형식(7z 등)은 아직 안의 목록을 못 읽어요 — zip·rar은 읽어요" : f.zipErr === 3 ? "암호가 걸린 압축이라 안의 이름 일부/전부를 못 읽었어요" : "압축 목록을 읽지 못했어요(손상·분할·특수 형식)" }) : null,
+                    f.zipErr ? o.jsx("div", { style: { fontSize: 11, color: "#fcd34d", marginTop: 3 }, children: f.zipErr === 2 ? "이 압축 형식(alz·egg·tar 등)은 아직 안의 목록을 못 읽어요 — zip·rar·7z는 읽어요" : f.zipErr === 3 ? "암호가 걸린 압축이라 안의 이름 일부/전부를 못 읽었어요" : "압축 목록을 읽지 못했어요(손상·분할·특수 형식)" }) : null,
                     f.zip && f.zip.length ? o.jsxs("div", { style: { marginTop: 4 }, children: [o.jsxs("div", { style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }, children: [btn((zOpen ? "▾ 접기" : "▸ 펼치기") + " — 안의 파일 " + f.zip.length + "개" + (flagN ? " · ⚑" + flagN : ""), () => setOpenZip(m => ({ ...m, [key]: !m[key] })), { fontSize: 11.5, padding: "2px 8px" }), zOpen ? btn(sortDesc ? "이름 ↓ (내림차순)" : "이름 ↑ (오름차순)", () => setSortDesc(x => !x), { fontSize: 11, padding: "2px 7px" }) : null, zOpen && flagN ? btn(onlyFlag[key] ? "전체 보기" : "⚑ 표시한 것만", () => setOnlyFlag(m => ({ ...m, [key]: !m[key] })), { fontSize: 11, padding: "2px 7px" }) : null, zOpen ? btn("이름 목록 복사", () => copyText(zs.map(z => (z.flag ? "⚑ " : "") + z.n).join("\n")), { fontSize: 11, padding: "2px 7px" }) : null] }),
                         zOpen ? o.jsx("div", { "data-ddb-wfzip": "1", className: "thin-scroll", style: { marginTop: 4, maxHeight: 260, overflowY: "auto", background: "#151a22", borderRadius: 5, padding: "3px 4px" }, children: zs.filter(z => !onlyFlag[key] || z.flag).map(z => o.jsxs("label", { style: { display: "flex", alignItems: "center", gap: 6, padding: "2px 4px", fontSize: 12, color: z.flag ? "#fecaca" : C.tx, background: z.flag ? "rgba(248,113,113,.18)" : "transparent", borderRadius: 3, cursor: "pointer" }, children: [o.jsx("input", { type: "checkbox", checked: !!z.flag, title: "문제·누락 표시", onChange: e => upd(f.id, x => ({ ...x, zip: (x.zip || []).map(y => y.n === z.n ? { ...y, flag: e.target.checked } : y) })) }), o.jsx("span", { style: { wordBreak: "break-all" }, children: z.n })] }, z.n)) }) : null] }) : null
                 ] }, f.id); })
@@ -5862,7 +5947,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.136";
+const DDB_VERSION = "1.00.137";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -7415,7 +7500,7 @@ function um({
                 })]
             }), o.jsx(DDBTileBar, {}), o.jsx("span", {
                 className: "text-white/40 text-[10px] px-2 select-none font-mono flex-shrink-0",
-                children: "v573"
+                children: "v574"
             }), (() => {
                 const S = [{
                     k: "cal",
