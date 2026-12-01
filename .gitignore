@@ -25,3 +25,10 @@ src/legacy/app_v*.js
 # 옛 빌드 찌꺼기 폴더
 /assets/
 _recover/
+
+# 회사 도면(사용자 시험용) — 절대 올리지 않음
+*.dwg
+*.DWG
+*.dxf
+*.DXF
+MX100 판금/
