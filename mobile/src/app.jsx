@@ -299,7 +299,7 @@ function Month({ cur, setCur, evByDate, memos, pcMemos, feedback, reminders, onD
         {(pcByDate[sel] || []).length ? <>
           <div style={{ fontSize: 13, color: '#c4b5fd', fontWeight: 700, margin: '10px 0 6px' }}>PC에서 쓴 메모 ({pcByDate[sel].length})</div>
           {pcByDate[sel].map(x => <details key={x.id} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: 10, marginBottom: 6, padding: '8px 12px', borderLeft: '3px solid ' + (x.color && x.color[0] === '#' ? x.color : '#a78bfa'), opacity: x.done ? 0.55 : 1 }}>
-            <summary style={{ fontSize: 14, cursor: 'pointer', listStyle: 'none' }}><span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.7)', marginRight: 6 }}>{x.fb ? '💬 피드백' : '📝 ' + x.tab}</span>{(IMG_RE.test(String(x.text || '').split('\n')[0]) ? '🖼 그림' : String(x.text || '').split('\n')[0].slice(0, 60)) || '(빈 메모)'}</summary>
+            <summary style={{ fontSize: 14, cursor: 'pointer', listStyle: 'none' }}><span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.7)', marginRight: 6 }}>{x.fb ? '💬 피드백' : '📝 ' + x.tab}</span>{(IMG_RE.test(String(x.text || '').split('\n')[0]) ? '🖼 그림' : linePlain(String(x.text || '').split('\n')[0]).slice(0, 60)) || '(빈 메모)'}</summary>
             <MemoBody text={IMG_RE.test(String(x.text || '').split('\n')[0]) ? String(x.text || '') : String(x.text || '').split('\n').slice(1).join('\n')} />
           </details>)}
         </> : null}
@@ -798,9 +798,15 @@ function PhoneImg({ k }) {
     {big ? <div onClick={() => setBig(false)} style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><img src={url} style={{ maxWidth: '96vw', maxHeight: '90vh', objectFit: 'contain' }} /></div> : null}
   </>;
 }
+/* v582: PC 메모 서식 줄(<p style="text-align:…">굵게·색…</p>) — 허용된 태그·스타일만 남겨서 보여 줌 */
+const FMT_RE = /^<p(?: style="([^"]*)")?>([\s\S]*)<\/p>$/;
+const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function sanNode(n) { if (n.nodeType === 3) return escH(n.nodeValue); if (n.nodeType !== 1) return ''; const inner = Array.prototype.map.call(n.childNodes, sanNode).join(''); const tg = n.tagName; if (tg === 'B' || tg === 'STRONG') return '<b>' + inner + '</b>'; if (tg === 'I' || tg === 'EM') return '<i>' + inner + '</i>'; if (tg === 'U') return '<u>' + inner + '</u>'; if (tg === 'S') return '<s>' + inner + '</s>'; if (tg === 'SPAN') { const st = String(n.getAttribute('style') || ''); const ok = []; const g = re => { const m = st.match(re); return m ? m[1].trim() : ''; }; const c = g(/(?:^|;)\s*color\s*:\s*([^;]+)/i); if (/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,]+\)|[a-z]+)$/i.test(c)) ok.push('color:' + c); const b = g(/background-color\s*:\s*([^;]+)/i); if (/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,]+\)|[a-z]+)$/i.test(b)) ok.push('background-color:' + b); const f = g(/font-size\s*:\s*([^;]+)/i); if (/^\d+(\.\d+)?(em|px|%)$/.test(f)) ok.push('font-size:' + f); if (/bold/.test(g(/font-weight\s*:\s*([^;]+)/i))) ok.push('font-weight:bold'); return ok.length ? '<span style="' + ok.join(';') + '">' + inner + '</span>' : inner; } return inner; }
+function fmtLineHtml(l) { const m = String(l || '').match(FMT_RE); if (!m) return null; const al = ((m[1] || '').match(/text-align\s*:\s*(center|right|justify)/i) || [])[1] || ''; let h = ''; try { const t = document.createElement('template'); t.innerHTML = m[2]; h = Array.prototype.map.call(t.content.childNodes, sanNode).join(''); } catch (e) { h = escH(m[2].replace(/<[^>]*>/g, '')); } return '<div' + (al ? ' style="text-align:' + al + '"' : '') + '>' + (h || '<br>') + '</div>'; }
+const linePlain = l => { const m = String(l || '').match(FMT_RE); return m ? m[2].replace(/<[^>]*>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&') : String(l || ''); };
 function MemoBody({ text }) {
   const out = []; let buf = [];
-  const flush = () => { if (buf.length) { const t = buf.join('\n'); if (t.trim()) out.push(<div key={'t' + out.length} style={{ whiteSpace: 'pre-wrap' }}>{t}</div>); buf = []; } };
+  const flush = () => { if (buf.length) { const t = buf.join('\n'); if (t.trim()) out.push(buf.some(l => FMT_RE.test(l)) ? <div key={'t' + out.length} style={{ whiteSpace: 'pre-wrap' }} dangerouslySetInnerHTML={{ __html: buf.map(l => fmtLineHtml(l) || '<div>' + (l ? escH(l) : '<br>') + '</div>').join('') }} /> : <div key={'t' + out.length} style={{ whiteSpace: 'pre-wrap' }}>{t}</div>); buf = []; } };
   String(text || '').split('\n').forEach(l => { const m = l.match(IMG_RE); if (m) { flush(); out.push(<PhoneImg key={'i' + out.length} k={m[1]} />); } else buf.push(l); });
   flush();
   return <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.88)', marginTop: 6, lineHeight: 1.55 }}>{out}</div>;
