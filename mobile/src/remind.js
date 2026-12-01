@@ -8,6 +8,8 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const REMIND_OFFSETS = [7, 3, 1, 0];
+/* v588: 설정에서 D-Day 미리 알림 날짜를 고를 수 있게 (기본 7·3·1일 전·당일) */
+export function remOffsets() { try { const a = JSON.parse(localStorage.getItem('mp_rem_offs') || 'null'); if (Array.isArray(a)) return a.filter(x => [0, 1, 2, 3, 5, 7, 14, 30].includes(x)); } catch {} return REMIND_OFFSETS; }
 const offTxt = o => o === 0 ? '오늘' : o === 1 ? '내일' : o + '일 전';
 
 // 날짜별 알림 목록: { 'YYYY-MM-DD': [{icon, text, kind}] }
@@ -18,7 +20,7 @@ export function buildReminders(ddays, events, feedback, days = 30) {
     if (!dd || dd.hidden) return; let info; try { info = ddayInfo(dd); } catch { return; }
     if (!info || !info.next || info.left < 0) return;
     const occ = new Date(info.next + 'T00:00:00');
-    REMIND_OFFSETS.forEach(o => { const when = new Date(occ); when.setDate(occ.getDate() - o); const diff = Math.round((when - t0) / 864e5); if (diff < 0 || diff > days) return;
+    remOffsets().forEach(o => { const when = new Date(occ); when.setDate(occ.getDate() - o); const diff = Math.round((when - t0) / 864e5); if (diff < 0 || diff > days) return;
       const what = dd.countUp && info.milestone ? dd.title + ' ' + info.milestone + '일' : dd.title + (info.nthLabel && /번째/.test(info.nthLabel) ? ' (' + info.nthLabel + ')' : '');
       add(ymd(when), { icon: o === 0 ? '🎉' : '⏰', kind: 'dday', text: (o === 0 ? '오늘은 ' + what : what + ' ' + offTxt(o)) + (dd.isLunar ? ' · 음력' : '') }); });
   });

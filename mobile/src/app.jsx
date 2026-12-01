@@ -2,14 +2,18 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { loadEvents, loadDdays, addEvent, deleteEvent, addDday, deleteDday, importFromPcBackup, getAll, setAll, loadMemos, setMemo, loadFeedback, loadPcMemos, loadWfJobs, loadTimers, loadAlarms, loadTSound, COLORS } from './data.js';
 import { Browser } from '@capacitor/browser';
 import { checkUpdate, applyWebNow, installApk, noteApplied, isNative, WEB_VERSION } from './update.js';
-import { buildReminders, scheduleReminders, scheduleTimers, scheduleBriefFallback, webNotifyToday, askWebPermission, isNativeApp } from './remind.js';
-import { loadBriefCfg, saveBriefCfg, pushBriefCfg, setRemCache, fetchBrief, fetchNews, briefStatus, fmtN, IDX_ALL, FX_ALL, NEWS_ALL, FX_SYM, newsCatsOf } from './brief.js';
+import { buildReminders, scheduleReminders, scheduleTimers, scheduleBriefFallback, webNotifyToday, askWebPermission, isNativeApp, remOffsets } from './remind.js';
+import { loadBriefCfg, saveBriefCfg, pushBriefCfg, setRemCache, fetchBrief, fetchNews, fetchArticle, newsSrcOf, NEWS_SRC, briefStatus, fmtN, IDX_ALL, FX_ALL, NEWS_ALL, FX_SYM, newsCatsOf } from './brief.js';
 import { scheduleEventAlarm } from './notify.js';
 import { currentUser, signIn, signUp, signOut, pull, push, subscribe, onAuth, sb } from './sync.js';
 import { lunarText, lunarShort, holidayName } from './kcal.js';
 import { ddayInfo, ddayLabel, ddayKindText } from './dday.js';
 
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
+/* v588: 언어 — 설정에서 한국어/English. 아직 주요 화면(아래 탭·머리·설정·뉴스)만 바뀜 */
+let LANG = (() => { try { return localStorage.getItem('mp_lang') || 'ko'; } catch { return 'ko'; } })();
+const EN = { '오늘': 'Today', '달력': 'Calendar', '업무': 'Work', '가계부': 'Budget', '추가': 'Add', '📤 공유': '📤 Share', '☁ 로그인': '☁ Sign in', '⚙ 설정': '⚙ Settings', '🔍 화면 크기 (글씨·단추 모두)': '🔍 Screen size (text & buttons)', '앱 전체가 같은 비율로 커지고 작아져요. 이 폰에만 기억돼요.': 'The whole app scales together. Saved on this phone only.', '🌐 언어': '🌐 Language', '아직 아래 탭·머리·설정·뉴스 화면만 바뀌어요. 나머지는 차례로 바꿀게요.': 'Tabs, header, settings and news are translated so far; the rest will follow.', '🔔 알림': '🔔 Notifications', '아침 브리핑 알림': 'Morning briefing', '켜짐': 'On', '꺼짐': 'Off', '알림 시간': 'Time', 'D-Day 미리 알림': 'D-Day reminders', '당일': 'Same day', '일 전': ' days before', 'PC 타이머·알람을 폰으로도 알림': 'PC timers & alarms on this phone', '☁ 동기화': '☁ Sync', '로그인됨': 'Signed in', '로그인 안 됨 — 위 ☁ 로그인': 'Not signed in — tap ☁ Sign in', '지금 새로 받기': 'Refresh now', '받는 중…': 'Loading…', '받았어요 ✓': 'Done ✓', '📰 뉴스': '📰 News', '언론사': 'Source', '연합뉴스': 'Yonhap', '구글 뉴스': 'Google News', '분야·기사 수·관심 키워드는 오늘 탭 브리핑 카드의 ⚙에서 바꿔요.': 'Categories, count and keywords: ⚙ on the briefing card in Today.', 'ℹ 앱 정보': 'ℹ About', '업데이트 확인': 'Check for updates', '📖 본문 펼치기': '📖 Read article', '📖 본문 접기': '📖 Collapse', '불러오는 중…': 'Loading…', '원문 열기 ↗': 'Open original ↗', '요약이 없는 기사예요 — 본문 펼치기를 눌러 보세요': 'No summary — tap Read article', '본문을 가져오지 못했어요 — 원문 열기로 보세요': 'Could not load the article — open the original', '출처': 'Source', '원문 열기로 전체 기사·사진 보기': 'Open original for full article & photos' };
+const tr = s => LANG === 'en' ? (EN[s] || s) : s;
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const todayStr = () => ymd(new Date());
@@ -30,20 +34,23 @@ export default function App() {
   const [timers, setTimers] = useState(loadTimers());
   const [alarms, setAlarms] = useState(loadAlarms());
   const [tsound, setTsound] = useState(loadTSound());
-  useEffect(() => { scheduleTimers(timers, alarms, tsound); }, [JSON.stringify(timers), JSON.stringify(alarms), tsound]);
+  useEffect(() => { try { if (localStorage.getItem('mp_timer_on') === '0') { scheduleTimers([], [], tsound); return; } } catch {} scheduleTimers(timers, alarms, tsound); }, [JSON.stringify(timers), JSON.stringify(alarms), tsound, localStorage.getItem('mp_timer_on')]);
   const [cur, setCur] = useState(new Date());
   const [addDate, setAddDate] = useState(todayStr());
   const [user, setUser] = useState(null);
   const [showAuth, setShowAuth] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [showSet, setShowSet] = useState(false);
+  const [lang, setLang0] = useState(LANG); const setLang = v => { LANG = v; try { localStorage.setItem('mp_lang', v); } catch {} setLang0(v); };
+  const [timerOn, setTimerOn0] = useState(() => { try { return localStorage.getItem('mp_timer_on') !== '0'; } catch { return true; } }); const setTimerOn = v => { try { localStorage.setItem('mp_timer_on', v ? '1' : '0'); } catch {} setTimerOn0(v); };
   /* v587: 화면 크기(확대·축소) — 설정 ⚙에서. 앱 전체를 같은 비율로 키움 */
   const [zoom, setZoom0] = useState(() => { try { return Number(localStorage.getItem('mp_zoom')) || 100; } catch { return 100; } });
   const setZoom = z => { z = Math.max(80, Math.min(170, Math.round(z))); setZoom0(z); try { localStorage.setItem('mp_zoom', String(z)); } catch {} };
   useEffect(() => { try { document.documentElement.style.zoom = zoom === 100 ? '' : String(zoom / 100); } catch {} }, [zoom]);
   const [syncMsg, setSyncMsg] = useState('');
   const refresh = () => { setEvents(loadEvents()); setDdays(loadDdays()); setMemos(loadMemos()); setFeedback(loadFeedback()); setPcMemos(loadPcMemos()); setWfJobs(loadWfJobs()); setTimers(loadTimers()); setAlarms(loadAlarms()); setTsound(loadTSound()); };
-  const reminders = useMemo(() => buildReminders(ddays, events, feedback, 30), [ddays, events, feedback]);
+  const [remTick, setRemTick] = useState(0); useEffect(() => { const h = () => setRemTick(t => t + 1); window.addEventListener('mp-rem-cfg', h); return () => window.removeEventListener('mp-rem-cfg', h); }, []);
+  const reminders = useMemo(() => buildReminders(ddays, events, feedback, 30), [ddays, events, feedback, remTick]);
   const [briefTick, setBriefTick] = useState(0);
   useEffect(() => { const h = () => setBriefTick(t => t + 1); window.addEventListener('mp-brief-cfg', h); return () => window.removeEventListener('mp-brief-cfg', h); }, []);
   // 알림은 아침 브리핑 시간(기본 6:30) 한 번으로 합침: 브리핑 켜짐 → 브리핑 알림 안에 D-Day·일정·피드백을 함께 / 꺼짐 → 같은 시간에 따로 예약
@@ -94,16 +101,16 @@ export default function App() {
           <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12 }}>{todayStr()} ({WD[new Date().getDay()]}){syncMsg ? ' · ' + syncMsg : ''} · <span onClick={() => window.dispatchEvent(new Event('mp-check-update'))} title="눌러서 업데이트 확인" style={{ textDecoration: 'underline', cursor: 'pointer' }}>v{WEB_VERSION}</span></div>
         </div>
         <button onClick={() => setShowSet(true)} title="설정 (화면 크기 등)" style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#e5e7eb', borderRadius: 999, padding: '6px 10px', fontSize: 13, cursor: 'pointer' }}>⚙</button>
-        <button onClick={() => setShowShare(true)} title="일정 공유" style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#e5e7eb', borderRadius: 999, padding: '6px 11px', fontSize: 12, cursor: 'pointer' }}>📤 공유</button>
+        <button onClick={() => setShowShare(true)} title="일정 공유" style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#e5e7eb', borderRadius: 999, padding: '6px 11px', fontSize: 12, cursor: 'pointer' }}>{tr('📤 공유')}</button>
         <button onClick={() => user ? (window.confirm('로그아웃할까요? (로그아웃하면 다음에 다시 로그인해야 해요)') && onSignOut()) : setShowAuth(true)} style={{
           background: user ? 'rgba(34,197,94,0.2)' : 'rgba(255,255,255,0.1)', border: '1px solid ' + (user ? 'rgba(34,197,94,0.5)' : 'rgba(255,255,255,0.2)'),
           color: user ? '#86efac' : '#e5e7eb', borderRadius: 999, padding: '6px 12px', fontSize: 12, cursor: 'pointer'
-        }}>{user ? '☁' : '☁ 로그인'}</button>
+        }}>{user ? '☁' : tr('☁ 로그인')}</button>
       </header>
       <UpdateBanner />
       {showAuth && <AuthPanel onClose={() => setShowAuth(false)} onAuthed={onAuthed} />}
       {showShare && <SharePanel evByDate={evByDate} onClose={() => setShowShare(false)} />}
-      {showSet && <SettingsPanel zoom={zoom} setZoom={setZoom} onClose={() => setShowSet(false)} />}
+      {showSet && <SettingsPanel zoom={zoom} setZoom={setZoom} lang={lang} setLang={setLang} timerOn={timerOn} setTimerOn={setTimerOn} user={user} onPull={async () => { const cloud = await pull(); if (cloud) { setAll(cloud); refresh(); } return !!cloud; }} onClose={() => setShowSet(false)} />}
 
       <main style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
         {tab === 'today' && <Today evByDate={evByDate} ddays={ddays} reminders={reminders} feedback={feedback} timers={timers} alarms={alarms} tsound={tsound} onDel={id => { deleteEvent(id); refresh(); pushCloud(); }} />}
@@ -118,7 +125,7 @@ export default function App() {
       </main>
 
       <nav style={{ display: 'flex', borderTop: '1px solid rgba(255,255,255,0.1)', background: '#111827', paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        {[['today', '오늘', '📌'], ['month', '달력', '🗓'], ['work', '업무', '📋'], ['ledger', '가계부', '💰'], ['dday', 'D-Day', '⏳'], ['add', '추가', '➕']].map(t => (
+        {[['today', tr('오늘'), '📌'], ['month', tr('달력'), '🗓'], ['work', tr('업무'), '📋'], ['ledger', tr('가계부'), '💰'], ['dday', 'D-Day', '⏳'], ['add', tr('추가'), '➕']].map(t => (
           <button key={t[0]} onClick={() => setTab(t[0])} style={{
             flex: 1, padding: '10px 0 12px', background: 'transparent', border: 'none',
             color: tab === t[0] ? '#60a5fa' : 'rgba(255,255,255,0.5)', fontSize: 12, cursor: 'pointer'
@@ -722,7 +729,7 @@ function BriefCard() {
   const [cat, setCat] = useState(() => { try { return localStorage.getItem('mp_brief_view') || newsCatsOf(loadBriefCfg())[0] || '경제'; } catch { return '경제'; } });
   const [ncache, setNcache] = useState({}); const [nbusy, setNbusy] = useState(false);
   useEffect(() => { if (data && data.news) setNcache(c => { const n = { ...c }; data.news.forEach(g => { n[g.cat] = g.list; }); return n; }); }, [data]);
-  const pickCat = async (c, force) => { setCat(c); try { localStorage.setItem('mp_brief_view', c); } catch {} if (ncache[c] && !force) return; setNbusy(true); try { const l = await fetchNews(c, cfg.newsN || 10); setNcache(x => ({ ...x, [c]: l })); } catch { setNcache(x => ({ ...x, [c]: null })); } setNbusy(false); };
+  const pickCat = async (c, force) => { setCat(c); try { localStorage.setItem('mp_brief_view', c); } catch {} if (ncache[c] && !force) return; setNbusy(true); try { const l = await fetchNews(c, cfg.newsN || 10, newsSrcOf(cfg)); setNcache(x => ({ ...x, [c]: l })); } catch { setNcache(x => ({ ...x, [c]: null })); } setNbusy(false); };
   const allCats = NEWS_ALL.concat(String(cfg.keywords || '').split(/[,，]/).map(x => x.trim()).filter(Boolean).map(x => '#' + x));
   const inNoti = c => c[0] === '#' ? true : (cfg.newsCats || []).includes(c);
   const togNoti = c => { if (c[0] === '#') return; upd({ news: undefined, newsCats: inNoti(c) ? cfg.newsCats.filter(y => y !== c) : (cfg.newsCats || []).concat([c]) }); };
@@ -752,8 +759,8 @@ function BriefCard() {
         {data.idx.length ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 12px' }}>{data.idx.map(x => <span key={x.name}>{x.name} <b>{fmtN(x.p)}</b> <span style={{ color: x.ch == null ? '#cbd5e1' : x.ch >= 0 ? '#f87171' : '#60a5fa' }}>{x.ch == null ? '' : (x.ch >= 0 ? '▲' : '▼') + Math.abs(x.ch).toFixed(2) + '%'}</span></span>)}</div> : null}
         {data.fx ? <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 12px', marginTop: 4 }}>{data.fx.list.map(x => <span key={x.c}>{FX_SYM[x.c]} <b>{fmtN(x.v)}</b>원</span>)}</div> : null}
         <div style={{ display: 'flex', gap: 5, overflowX: 'auto', margin: '8px 0 6px', paddingBottom: 2 }}>{allCats.map(c => <button key={c} onClick={() => pickCat(c)} style={{ flexShrink: 0, padding: '5px 10px', borderRadius: 999, fontSize: 12.5, border: '1px solid ' + (cat === c ? '#38bdf8' : 'rgba(255,255,255,0.25)'), background: cat === c ? 'rgba(56,189,248,0.3)' : 'transparent', color: '#fff', fontWeight: cat === c ? 700 : 400 }}>{c.replace(/^#/, '🔎 ')}{inNoti(c) ? ' 🔔' : ''}</button>)}</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, marginBottom: 2 }}><b style={{ flex: 1, color: '#7dd3fc' }}>📰 {cat.replace(/^#/, '🔎 ')}</b>{cat[0] !== '#' ? <button onClick={() => togNoti(cat)} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.3)', color: '#fff', borderRadius: 999, padding: '2px 8px', fontSize: 11 }}>{inNoti(cat) ? '🔔 아침 알림에 포함됨' : '🔕 아침 알림에 넣기'}</button> : null}<button onClick={() => pickCat(cat, true)} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.3)', color: '#fff', borderRadius: 8, padding: '2px 7px', fontSize: 11 }}>{nbusy ? '…' : '↻'}</button></div>
-        {nbusy && !ncache[cat] ? <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)' }}>불러오는 중…</div> : ncache[cat] ? <ol style={{ margin: '4px 0 0', paddingLeft: 20 }}>{ncache[cat].map((n, i) => <li key={i} style={{ marginBottom: 3 }}><a href={n.u} onClick={e => { e.preventDefault(); openInApp(n.u); }} rel="noreferrer" style={{ color: '#e2e8f0', textDecoration: 'none' }}>{n.t}</a></li>)}</ol> : ncache[cat] === null ? <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)' }}>{native ? '뉴스를 못 가져왔어요 (인터넷 확인 후 ↻)' : '뉴스는 설치형 앱에서 보여요.'}</div> : <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)' }}>위에서 분야를 누르면 바로 보여요.</div>}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, marginBottom: 2 }}><b style={{ flex: 1, color: '#7dd3fc' }}>📰 {cat.replace(/^#/, '🔎 ')}<span style={{ fontWeight: 400, fontSize: 11, color: 'rgba(255,255,255,0.7)' }}> · {cat[0] === '#' ? tr('구글 뉴스') : tr(NEWS_SRC[newsSrcOf(cfg)])}</span></b>{cat[0] !== '#' ? <button onClick={() => togNoti(cat)} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.3)', color: '#fff', borderRadius: 999, padding: '2px 8px', fontSize: 11 }}>{inNoti(cat) ? '🔔 아침 알림에 포함됨' : '🔕 아침 알림에 넣기'}</button> : null}<button onClick={() => pickCat(cat, true)} style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.3)', color: '#fff', borderRadius: 8, padding: '2px 7px', fontSize: 11 }}>{nbusy ? '…' : '↻'}</button></div>
+        {nbusy && !ncache[cat] ? <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)' }}>불러오는 중…</div> : ncache[cat] ? <ol style={{ margin: '4px 0 0', paddingLeft: 20 }}>{ncache[cat].map((n, i) => <NewsItem key={cat + i + n.u} n={n} />)}</ol> : ncache[cat] === null ? <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)' }}>{native ? '뉴스를 못 가져왔어요 (인터넷 확인 후 ↻)' : '뉴스는 설치형 앱에서 보여요.'}</div> : <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)' }}>위에서 분야를 누르면 바로 보여요.</div>}
         {data.errs.length ? <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)', marginTop: 4 }}>{native ? '가져오지 못함: ' + data.errs.join(', ') + ' (인터넷 확인)' : (data.errs.filter(e => e !== '환율').length ? '지수·뉴스는 설치형 앱에서 보여요.' : '')}</div> : null}
       </div> : <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)' }}>{busy ? '불러오는 중…' : '↻ 를 누르면 오늘 자료를 가져와요.'}</div>}
     </div>
@@ -786,6 +793,24 @@ function UpdateBanner() {
       {err ? <div style={{ width: '100%', fontSize: 12, color: '#fecaca' }}>{err}</div> : null}</div>);
 }
 
+/* v588: 뉴스 한 줄 — 제목 누르면 그 자리에서 요약 펼침/접힘, '본문 펼치기'로 기사 본문만 추려 같은 화면에 (저장 안 함) */
+function NewsItem({ n }) {
+  const [open, setOpen] = useState(false); const [body, setBody] = useState(null);
+  const p2 = x => String(x).padStart(2, '0'); const tm = n.at && !isNaN(n.at) ? (n.at.getMonth() + 1) + '.' + n.at.getDate() + ' ' + p2(n.at.getHours()) + ':' + p2(n.at.getMinutes()) : '';
+  const loadBody = async () => { if (body && body.paras) { setBody(b => ({ ...b, hide: !b.hide })); return; } if (body && body.loading) return; setBody({ loading: true }); try { setBody(await fetchArticle(n.u)); } catch (e) { setBody({ err: 1 }); } };
+  const bs = { padding: '6px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.3)', background: 'rgba(255,255,255,0.08)', color: '#fff', fontSize: 12.5 };
+  return <li style={{ marginBottom: 6 }}>
+    <div onClick={() => setOpen(o => !o)} style={{ cursor: 'pointer', color: open ? '#fff' : '#e2e8f0', fontWeight: open ? 700 : 400, lineHeight: 1.45 }}>{n.t} <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)' }}>{open ? '▴' : '▾'}</span></div>
+    {open ? <div style={{ margin: '6px 0 8px', padding: '9px 11px', background: 'rgba(255,255,255,0.06)', borderRadius: 9, fontSize: 13.5, lineHeight: 1.65 }}>
+      {(n.src || tm) ? <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.75)', marginBottom: 4 }}>{[n.src, tm].filter(Boolean).join(' · ')}</div> : null}
+      {n.img && !(body && body.paras && !body.hide) ? <img src={n.img} style={{ display: 'block', maxWidth: '100%', borderRadius: 6, marginBottom: 6 }} /> : null}
+      {n.d ? <div style={{ color: 'rgba(255,255,255,0.92)' }}>{n.d}</div> : <div style={{ color: 'rgba(255,255,255,0.75)' }}>{tr('요약이 없는 기사예요 — 본문 펼치기를 눌러 보세요')}</div>}
+      <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}><button onClick={loadBody} style={bs}>{body && body.loading ? tr('불러오는 중…') : (body && body.paras && !body.hide) ? tr('📖 본문 접기') : tr('📖 본문 펼치기')}</button><button onClick={() => openInApp(n.u)} style={bs}>{tr('원문 열기 ↗')}</button></div>
+      {body && body.err ? <div style={{ marginTop: 6, color: '#fcd34d', fontSize: 12.5 }}>{tr('본문을 가져오지 못했어요 — 원문 열기로 보세요')}</div> : null}
+      {body && body.paras && !body.hide ? <div style={{ marginTop: 10, fontSize: 15, lineHeight: 1.8, color: '#f1f5f9' }}>{body.img ? <img src={body.img} style={{ display: 'block', maxWidth: '100%', borderRadius: 6, marginBottom: 8 }} /> : null}{body.paras.map((p, k) => <p key={k} style={{ margin: '0 0 10px' }}>{p}</p>)}<div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.7)' }}>{tr('출처')}: {n.src || '원문'} — {tr('원문 열기로 전체 기사·사진 보기')}</div><button onClick={() => setBody(b => ({ ...b, hide: true }))} style={{ ...bs, marginTop: 8 }}>{tr('📖 본문 접기')}</button></div> : null}
+    </div> : null}
+  </li>;
+}
 // 뉴스·링크를 앱 안에서 열기: 설치형 앱은 앱 위에 겹쳐 뜨는 브라우저 창(크롬 맞춤 탭) → 닫기(✕)/뒤로가기 하면 바로 앱으로 돌아옴
 async function openInApp(url) {
   try { if (isNative()) { await Browser.open({ url, toolbarColor: '#111827', presentationStyle: 'popover' }); return; } } catch {}
@@ -794,25 +819,46 @@ async function openInApp(url) {
 
 
 /* v587: 설정 창 — 1단계: 화면 크기(확대·축소). 알림·뉴스 등은 다음 단계 */
-function SettingsPanel({ zoom, setZoom, onClose }) {
-  const b = (t, fn, on) => <button onClick={fn} style={{ minWidth: 48, padding: '9px 12px', borderRadius: 10, border: '1px solid ' + (on ? '#38bdf8' : 'rgba(255,255,255,0.25)'), background: on ? 'rgba(56,189,248,0.25)' : 'rgba(255,255,255,0.06)', color: '#fff', fontSize: 15, fontWeight: on ? 700 : 400 }}>{t}</button>;
+function SettingsPanel({ zoom, setZoom, lang, setLang, timerOn, setTimerOn, user, onPull, onClose }) {
+  const b = (t, fn, on, k) => <button key={k || t} onClick={fn} style={{ minWidth: 44, padding: '8px 11px', borderRadius: 10, border: '1px solid ' + (on ? '#38bdf8' : 'rgba(255,255,255,0.25)'), background: on ? 'rgba(56,189,248,0.25)' : 'rgba(255,255,255,0.06)', color: '#fff', fontSize: 14, fontWeight: on ? 700 : 400 }}>{t}</button>;
+  const sec = (title, kids) => <div style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: 14 }}><div style={{ fontSize: 14.5, fontWeight: 700, marginBottom: 9 }}>{tr(title)}</div>{kids}</div>;
+  const row = (lab, kids) => <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '6px 0' }}><span style={{ minWidth: 110, fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>{tr(lab)}</span>{kids}</div>;
+  const [bc, setBc] = useState(loadBriefCfg()); const updBc = p => { const n = { ...bc, ...p }; setBc(n); saveBriefCfg(n); };
+  const [offs, setOffs] = useState(remOffsets()); const togOff = o => { const n = offs.includes(o) ? offs.filter(x => x !== o) : offs.concat([o]).sort((a, c) => c - a); setOffs(n); try { localStorage.setItem('mp_rem_offs', JSON.stringify(n)); } catch {} window.dispatchEvent(new Event('mp-rem-cfg')); };
+  const [pm, setPm] = useState('');
+  const src = newsSrcOf(bc);
   return (
     <div style={{ position: 'fixed', inset: 0, background: '#0b0e16', zIndex: 90, display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px', paddingTop: 'max(12px, env(safe-area-inset-top))', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-        <b style={{ flex: 1, fontSize: 16 }}>⚙ 설정</b>
+        <b style={{ flex: 1, fontSize: 16 }}>{tr('⚙ 설정')}</b>
         <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.8)', fontSize: 20 }}>✕</button>
       </div>
-      <div style={{ flex: 1, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div>
-          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>🔍 화면 크기 (글씨·단추 모두)</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{b('－', () => setZoom(zoom - 10))}<b style={{ minWidth: 64, textAlign: 'center', fontSize: 18 }}>{zoom}%</b>{b('＋', () => setZoom(zoom + 10))}</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>{[90, 100, 115, 130, 150].map(z => <span key={z}>{b(z + '%', () => setZoom(z), zoom === z)}</span>)}</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 8, lineHeight: 1.5 }}>앱 전체가 같은 비율로 커지고 작아져요. 이 폰에만 기억돼요.</div>
-        </div>
-        <div>
-          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>ℹ 앱 정보</div>
-          <button onClick={() => { onClose(); window.dispatchEvent(new Event('mp-check-update')); }} style={{ padding: '9px 12px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.06)', color: '#fff', fontSize: 14 }}>업데이트 확인</button>
-        </div>
+      <div style={{ flex: 1, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {sec('🔍 화면 크기 (글씨·단추 모두)', <>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{b('－', () => setZoom(zoom - 10), false, 'zm')}<b style={{ minWidth: 64, textAlign: 'center', fontSize: 18 }}>{zoom}%</b>{b('＋', () => setZoom(zoom + 10), false, 'zp')}</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>{[90, 100, 115, 130, 150].map(z => b(z + '%', () => setZoom(z), zoom === z, 'z' + z))}</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 8, lineHeight: 1.5 }}>{tr('앱 전체가 같은 비율로 커지고 작아져요. 이 폰에만 기억돼요.')}</div>
+        </>)}
+        {sec('🌐 언어', <>
+          <div style={{ display: 'flex', gap: 6 }}>{b('한국어', () => setLang('ko'), lang === 'ko', 'ko')}{b('English', () => setLang('en'), lang === 'en', 'en')}</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 8, lineHeight: 1.5 }}>{tr('아직 아래 탭·머리·설정·뉴스 화면만 바뀌어요. 나머지는 차례로 바꿀게요.')}</div>
+        </>)}
+        {sec('🔔 알림', <>
+          {row('아침 브리핑 알림', <>{b(tr('켜짐'), () => updBc({ on: true }), !!bc.on, 'bon')}{b(tr('꺼짐'), () => updBc({ on: false }), !bc.on, 'boff')}</>)}
+          {row('알림 시간', <input type="time" value={bc.time || '06:30'} onChange={e => updBc({ time: e.target.value })} style={{ fontSize: 15, padding: '6px 8px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.3)', background: '#151a22', color: '#fff' }} />)}
+          {row('D-Day 미리 알림', <>{[30, 14, 7, 3, 1, 0].map(o => b(o === 0 ? tr('당일') : o + tr('일 전'), () => togOff(o), offs.includes(o), 'o' + o))}</>)}
+          {row('PC 타이머·알람을 폰으로도 알림', <>{b(tr('켜짐'), () => setTimerOn(true), timerOn, 'ton')}{b(tr('꺼짐'), () => setTimerOn(false), !timerOn, 'toff')}</>)}
+        </>)}
+        {sec('☁ 동기화', <>
+          <div style={{ fontSize: 13, marginBottom: 8, color: user ? '#86efac' : '#fcd34d' }}>{user ? tr('로그인됨') + (user.email ? ' · ' + String(user.email).replace(/^(.{2}).*(@.*)$/, '$1***$2') : '') : tr('로그인 안 됨 — 위 ☁ 로그인')}</div>
+          {user ? b(pm || tr('지금 새로 받기'), async () => { setPm(tr('받는 중…')); const ok = await onPull(); setPm(ok ? tr('받았어요 ✓') : '실패'); setTimeout(() => setPm(''), 2000); }, false, 'pull') : null}
+        </>)}
+        {sec('📰 뉴스', <>
+          {row('언론사', <>{Object.keys(NEWS_SRC).map(k => b(tr(NEWS_SRC[k]) + (k === 'yna' ? ' (추천)' : ''), () => updBc({ newsSrc: k }), src === k, 'src' + k))}</>)}
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', lineHeight: 1.6 }}>연합뉴스는 국가 기간 뉴스통신사라 해설·주장보다 사실을 짧게 전하는 기사가 대부분이에요(완전히 중립인 언론사는 없어요). 기사마다 요약이 있고 앱 안에서 본문을 펼쳐 읽을 수 있어요. 과학·관심 키워드는 구글 뉴스로 찾아요.</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 6 }}>{tr('분야·기사 수·관심 키워드는 오늘 탭 브리핑 카드의 ⚙에서 바꿔요.')}</div>
+        </>)}
+        {sec('ℹ 앱 정보', <button onClick={() => { onClose(); window.dispatchEvent(new Event('mp-check-update')); }} style={{ padding: '9px 12px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.06)', color: '#fff', fontSize: 14 }}>{tr('업데이트 확인')}</button>)}
       </div>
     </div>
   );

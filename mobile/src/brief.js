@@ -24,13 +24,51 @@ function remCache() { try { return JSON.parse(localStorage.getItem('mp_rem_cache
 export async function pushBriefCfg(c) { const br = getBR(); if (!br) return false; c = { ...c, rem: remCache() }; try { try { if (c && c.on && br.requestPermissions) await br.requestPermissions({ apis: ['notifications'] }); } catch {} await br.dispatchEvent({ label: 'com.momentplan.brief', event: 'config', details: c }); return true; } catch { return false; } }
 export async function fetchIdx(name) { const r = await fetch('https://query1.finance.yahoo.com/v8/finance/chart/' + encodeURIComponent(IDX[name]) + '?range=5d&interval=1d'); const j = await r.json(); const R0 = j.chart.result[0], m = R0.meta; const cl = ((((R0.indicators || {}).quote || [])[0] || {}).close || []).filter(x => x != null); const p = m.regularMarketPrice != null ? m.regularMarketPrice : cl[cl.length - 1]; const pc = cl.length >= 2 ? (Math.abs(cl[cl.length - 1] - p) < 1e-9 ? cl[cl.length - 2] : cl[cl.length - 1]) : (m.previousClose || m.chartPreviousClose); return { name, p, ch: pc ? (p - pc) / pc * 100 : null, t: m.regularMarketTime ? new Date(m.regularMarketTime * 1000) : null }; }
 export async function fetchFx(list) { const r = await fetch('https://open.er-api.com/v6/latest/USD'); const j = await r.json(); const k = j.rates.KRW; const map = { USD: k, JPY: k / j.rates.JPY * 100, EUR: k / j.rates.EUR, CNY: k / j.rates.CNY }; return { at: j.time_last_update_utc, list: list.map(c => ({ c, v: map[c] })) }; }
-export async function fetchNews(cat, n) { n = n || 10; const r = await fetch(newsUrl(cat)); const t = await r.text(); const out = []; const re = /<item>[\s\S]*?<title>([\s\S]*?)<\/title>[\s\S]*?<link>([\s\S]*?)<\/link>/g; let m; while ((m = re.exec(t)) && out.length < n) out.push({ t: m[1].replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'"), u: m[2].trim() }); return out; }
+// v588: 뉴스 출처 — 기본은 연합뉴스(국가 기간 통신사, 사실 위주 단신) RSS: 요약·직접 기사 주소가 들어 있어 앱 안에서 펼쳐 읽기 좋음
+//        분야가 없거나 못 가져오면 구글 뉴스로 자동 대체. 관심 키워드(#)는 구글 뉴스 검색.
+export const NEWS_SRC = { yna: '연합뉴스', google: '구글 뉴스' };
+const YNA = { '종합': 'news', '국내': 'society', '경제': 'economy', 'IT': 'industry', '세계': 'international', '건강': 'health', '연예': 'entertainment', '스포츠': 'sports' };
+export const newsSrcOf = c => (c && NEWS_SRC[c.newsSrc]) ? c.newsSrc : 'yna';
+const decodeEnt = s => String(s || '').replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, ' ').replace(/&#(\d+);/g, (m, d) => String.fromCharCode(+d)).replace(/&amp;/g, '&');
+const stripTags = s => decodeEnt(String(s || '').replace(/<!\[CDATA\[|\]\]>/g, '')).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+function parseRss(t, n, srcName) {
+  const out = []; const items = String(t).split(/<item[\s>]/i).slice(1);
+  for (const raw of items) { if (out.length >= n) break; const it = raw.split(/<\/item>/i)[0];
+    const g = tag => { const m = it.match(new RegExp('<' + tag + '(?:\\s[^>]*)?>([\\s\\S]*?)<\\/' + tag + '>', 'i')); return m ? m[1] : ''; };
+    const title = stripTags(g('title')); let link = decodeEnt(g('link')).trim(); if (!link) { const m = it.match(/<link[^>]*href="([^"]+)"/i); if (m) link = m[1]; }
+    const img = ((it.match(/<(?:media:content|media:thumbnail|enclosure)[^>]*url="([^"]+)"/i) || [])[1]) || '';
+    const at = g('pubDate') || g('dc:date'); const src = stripTags(g('source')) || srcName || '';
+    let d = stripTags(g('description')); if (d && title && d.indexOf(title) === 0 && d.length - title.length < 40) d = '';
+    if (title) out.push({ t: title, u: link, d, img: decodeEnt(img), at: at ? new Date(at) : null, src });
+  }
+  return out;
+}
+export async function fetchNews(cat, n, src) {
+  n = n || 10; src = src || 'yna';
+  if (src === 'yna' && YNA[cat]) { try { const r = await fetch('https://www.yna.co.kr/rss/' + YNA[cat] + '.xml'); const l = parseRss(await r.text(), n, '연합뉴스'); if (l.length) return l; } catch (e) {} }
+  const r = await fetch(newsUrl(cat)); return parseRss(await r.text(), n, '');
+}
+// 기사 본문만 추리기(광고·메뉴 빼고 문단만). 볼 때만 가져오고 저장하지 않음.
+export async function fetchArticle(url) {
+  const r = await fetch(url); const html = await r.text(); const doc = new DOMParser().parseFromString(html, 'text/html');
+  doc.querySelectorAll('script,style,noscript,iframe,nav,header,footer,aside,form,button,figure figcaption,.ad,.ads,[class*="banner"],[class*="share"],[class*="related"],[id*="comment"]').forEach(e => e.remove());
+  const SEL = ['[itemprop="articleBody"]', 'article.story-news', '.story-news', '#articleBodyContents', '#dic_area', '#articleWrap', '#article-view-content-div', '.article_body', '.article-body', '#article_body', '.news_body', '#newsct_article', 'article'];
+  let el = null; for (const s of SEL) { const e = doc.querySelector(s); if (e && (e.textContent || '').trim().length > 80) { el = e; break; } }
+  if (!el) { let best = null, bs = 0; doc.querySelectorAll('div,section,article').forEach(e => { let sc = 0; e.querySelectorAll(':scope > p').forEach(p => { sc += (p.textContent || '').trim().length; }); if (sc > bs) { bs = sc; best = e; } }); if (bs > 80) el = best; }
+  if (!el) throw new Error('본문을 찾지 못했어요');
+  let paras = Array.from(el.querySelectorAll('p')).map(p => (p.textContent || '').replace(/\s+/g, ' ').trim()).filter(x => x.length > 1);
+  if (paras.length < 2) paras = String(el.innerText || el.textContent || '').split(/\n+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(x => x.length > 1);
+  paras = paras.filter(x => !/무단\s*전재|재배포\s*금지|Copyright|ⓒ|저작권자/.test(x)).slice(0, 80);
+  if (!paras.join('').length) throw new Error('본문을 찾지 못했어요');
+  const img = (el.querySelector('img[src^="http"]') || {}).src || '';
+  return { paras, img };
+}
 export async function fetchBrief(cfg) {
   const res = { idx: [], fx: null, news: [], errs: [] };
   await Promise.all([
     Promise.all((cfg.idx || []).map(n => fetchIdx(n).catch(() => null))).then(a => { res.idx = a.filter(Boolean); if ((cfg.idx || []).length && !res.idx.length) res.errs.push('지수'); }),
     (cfg.fx || []).length ? fetchFx(cfg.fx).then(f => { res.fx = f; }).catch(() => res.errs.push('환율')) : null,
-    Promise.all(newsCatsOf(cfg).map(c => fetchNews(c, cfg.newsN || 10).then(list => ({ cat: c, list })).catch(() => null))).then(a => { res.news = a.filter(Boolean); if (newsCatsOf(cfg).length && !res.news.length) res.errs.push('뉴스'); })
+    Promise.all(newsCatsOf(cfg).map(c => fetchNews(c, cfg.newsN || 10, newsSrcOf(cfg)).then(list => ({ cat: c, list })).catch(() => null))).then(a => { res.news = a.filter(Boolean); if (newsCatsOf(cfg).length && !res.news.length) res.errs.push('뉴스'); })
   ]);
   return res;
 }
