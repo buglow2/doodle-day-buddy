@@ -77,6 +77,7 @@
 - Electron 기본 메뉴줄이 Alt를 가로챔 → main.js `Menu.setApplicationMenu(null)` 유지(지우지 말 것).
 - 표 단축키는 FortuneSheet가 document 단계에서 먼저 받음 → **window 캡처 단계**에서 가로채고 Alt 단독 keydown도 막기. 편집 중 판정 = `.luckysheet-input-box` zIndex "19".
 - 표 기본 우클릭 메뉴는 `cellContextMenu:[]`,`headerContextMenu:[]`로 끄고 커스텀 메뉴.
+- DDBFloatWin z-index는 2147483500~590 → 창 위에 띄우는 포털 메뉴는 2147483600 이상(v579 메뉴가 창 밑에 숨었음).
 - DDBFloatWin 안에 띄우는 메뉴·확인창은 Esc를 먼저 처리해야 함 → 창 Esc는 `defaultPrevented`/`[data-ddb-escfirst]`면 무시(v572). 새 떠 있는 메뉴엔 `data-ddb-escfirst` 붙이기.
 - 리본 아이콘은 엑셀 그림 복제 금지 → 직접 그린 SVG(`ddbIco`).
 - 상단 툴바·TileBar는 사용자가 순서 바꿈 → 고정 구분선·강제 정렬 금지.
@@ -95,6 +96,7 @@
 - **실기 확인 필요 — 폰(v573)**: 메모 그림 표시(로그인 후 클라우드 사진), '업무' 탭 → `mobile/deploy.bat` 필요.
 - **업무 양식(v569)**: 사용자 사용 후 피드백 대기. 경로 기록·폴더 열기는 새 설치본(main.js·preload.js v565~)에서만. zip·rar·7z 안쪽 목록 됨(v574, alz·egg·tar 미지원). 폰은 보기 전용(v573). 공용 양식은 내 계정+파일 전달까지 — 팀 자동 공유는 팀 기능 단계에서.
 - **실기 확인 필요(v578)**: 업데이트 무한 반복(v576~577 설치파일이 자기 자신을 종료) 수정 + 오류 2 우회 — push·CI 빌드 후 확인. v577이 깔린 적 없으면 고정 링크로 수동 설치 1회.
+- **확인 대기(v579)**: 업무 양식 파일 오른쪽 클릭 분류·정렬·문제 필터, 메모 창 누른 뒤 Ctrl+V. 도면(DWG/DXF) 미리보기는 방식 답변 대기.
 - **실기 확인 필요(v575)**: 표 엑셀 내보내기 그림·도형을 실제 Excel로 열어 확인.
 - **점검 후보**: 1342xxx `vm` 호버 목록(bottom-full 애니메이션형) 포털 전환.
 - **알려진 한계**: PC는 user_data 실시간 구독 없음(두 PC 동시 켜면 알람 둘 다 울림) · 폰 실시간 푸시는 FCM 필요.
