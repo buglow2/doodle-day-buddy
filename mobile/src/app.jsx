@@ -36,6 +36,11 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [showAuth, setShowAuth] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [showSet, setShowSet] = useState(false);
+  /* v587: 화면 크기(확대·축소) — 설정 ⚙에서. 앱 전체를 같은 비율로 키움 */
+  const [zoom, setZoom0] = useState(() => { try { return Number(localStorage.getItem('mp_zoom')) || 100; } catch { return 100; } });
+  const setZoom = z => { z = Math.max(80, Math.min(170, Math.round(z))); setZoom0(z); try { localStorage.setItem('mp_zoom', String(z)); } catch {} };
+  useEffect(() => { try { document.documentElement.style.zoom = zoom === 100 ? '' : String(zoom / 100); } catch {} }, [zoom]);
   const [syncMsg, setSyncMsg] = useState('');
   const refresh = () => { setEvents(loadEvents()); setDdays(loadDdays()); setMemos(loadMemos()); setFeedback(loadFeedback()); setPcMemos(loadPcMemos()); setWfJobs(loadWfJobs()); setTimers(loadTimers()); setAlarms(loadAlarms()); setTsound(loadTSound()); };
   const reminders = useMemo(() => buildReminders(ddays, events, feedback, 30), [ddays, events, feedback]);
@@ -88,6 +93,7 @@ export default function App() {
           <div style={{ fontWeight: 800, fontSize: 20 }}>📅 MomentPlan</div>
           <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12 }}>{todayStr()} ({WD[new Date().getDay()]}){syncMsg ? ' · ' + syncMsg : ''} · <span onClick={() => window.dispatchEvent(new Event('mp-check-update'))} title="눌러서 업데이트 확인" style={{ textDecoration: 'underline', cursor: 'pointer' }}>v{WEB_VERSION}</span></div>
         </div>
+        <button onClick={() => setShowSet(true)} title="설정 (화면 크기 등)" style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#e5e7eb', borderRadius: 999, padding: '6px 10px', fontSize: 13, cursor: 'pointer' }}>⚙</button>
         <button onClick={() => setShowShare(true)} title="일정 공유" style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#e5e7eb', borderRadius: 999, padding: '6px 11px', fontSize: 12, cursor: 'pointer' }}>📤 공유</button>
         <button onClick={() => user ? (window.confirm('로그아웃할까요? (로그아웃하면 다음에 다시 로그인해야 해요)') && onSignOut()) : setShowAuth(true)} style={{
           background: user ? 'rgba(34,197,94,0.2)' : 'rgba(255,255,255,0.1)', border: '1px solid ' + (user ? 'rgba(34,197,94,0.5)' : 'rgba(255,255,255,0.2)'),
@@ -97,6 +103,7 @@ export default function App() {
       <UpdateBanner />
       {showAuth && <AuthPanel onClose={() => setShowAuth(false)} onAuthed={onAuthed} />}
       {showShare && <SharePanel evByDate={evByDate} onClose={() => setShowShare(false)} />}
+      {showSet && <SettingsPanel zoom={zoom} setZoom={setZoom} onClose={() => setShowSet(false)} />}
 
       <main style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
         {tab === 'today' && <Today evByDate={evByDate} ddays={ddays} reminders={reminders} feedback={feedback} timers={timers} alarms={alarms} tsound={tsound} onDel={id => { deleteEvent(id); refresh(); pushCloud(); }} />}
@@ -785,6 +792,31 @@ async function openInApp(url) {
   try { window.open(url, '_blank', 'noopener'); } catch {}
 }
 
+
+/* v587: 설정 창 — 1단계: 화면 크기(확대·축소). 알림·뉴스 등은 다음 단계 */
+function SettingsPanel({ zoom, setZoom, onClose }) {
+  const b = (t, fn, on) => <button onClick={fn} style={{ minWidth: 48, padding: '9px 12px', borderRadius: 10, border: '1px solid ' + (on ? '#38bdf8' : 'rgba(255,255,255,0.25)'), background: on ? 'rgba(56,189,248,0.25)' : 'rgba(255,255,255,0.06)', color: '#fff', fontSize: 15, fontWeight: on ? 700 : 400 }}>{t}</button>;
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: '#0b0e16', zIndex: 90, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px', paddingTop: 'max(12px, env(safe-area-inset-top))', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
+        <b style={{ flex: 1, fontSize: 16 }}>⚙ 설정</b>
+        <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.8)', fontSize: 20 }}>✕</button>
+      </div>
+      <div style={{ flex: 1, overflowY: 'auto', padding: 14, display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div>
+          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>🔍 화면 크기 (글씨·단추 모두)</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>{b('－', () => setZoom(zoom - 10))}<b style={{ minWidth: 64, textAlign: 'center', fontSize: 18 }}>{zoom}%</b>{b('＋', () => setZoom(zoom + 10))}</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>{[90, 100, 115, 130, 150].map(z => <span key={z}>{b(z + '%', () => setZoom(z), zoom === z)}</span>)}</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 8, lineHeight: 1.5 }}>앱 전체가 같은 비율로 커지고 작아져요. 이 폰에만 기억돼요.</div>
+        </div>
+        <div>
+          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 8 }}>ℹ 앱 정보</div>
+          <button onClick={() => { onClose(); window.dispatchEvent(new Event('mp-check-update')); }} style={{ padding: '9px 12px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.06)', color: '#fff', fontSize: 14 }}>업데이트 확인</button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 /* v573: PC 메모의 그림 줄(![이미지](ddbimg:날짜|지문)) → 클라우드 사진 보관함에서 받아 그림으로 */
 const IMG_RE = /^\s*!\[[^\]]*\]\(ddbimg:([^)\s]+)\)\s*$/;
