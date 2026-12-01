@@ -8,6 +8,23 @@ const http = require('http');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
+// v584: DWG 미리보기 도우미(별도 프로그램) — 한 번 켜 두고 줄 단위로 요청/응답
+let ddbDwgProc = null, ddbDwgQ = {}, ddbDwgSeq = 0, ddbDwgBuf = '';
+function ddbDwgDir() { try { const a = path.join(process.resourcesPath || '', 'dwghelper'); if (fs.existsSync(path.join(a, 'helper.mjs'))) return a; } catch (e) {} return path.join(__dirname, 'dwghelper'); }
+function ddbDwgStart() {
+  if (ddbDwgProc) return ddbDwgProc;
+  try {
+    const h = path.join(ddbDwgDir(), 'helper.mjs'); if (!fs.existsSync(h)) return null;
+    const { spawn } = require('child_process');
+    const p = spawn(process.execPath, [h], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
+    ddbDwgProc = p; ddbDwgBuf = '';
+    p.stdout.setEncoding('utf8');
+    p.stdout.on('data', d => { ddbDwgBuf += d; let i; while ((i = ddbDwgBuf.indexOf('\n')) >= 0) { const line = ddbDwgBuf.slice(0, i); ddbDwgBuf = ddbDwgBuf.slice(i + 1); try { const m = JSON.parse(line); const cb = ddbDwgQ[m.id]; if (cb) { delete ddbDwgQ[m.id]; cb(m); } } catch (e) {} } });
+    p.on('exit', () => { if (ddbDwgProc === p) ddbDwgProc = null; const q = ddbDwgQ; ddbDwgQ = {}; Object.keys(q).forEach(k => { try { q[k]({ ok: false, err: 'exit' }); } catch (e) {} }); });
+    p.on('error', () => { if (ddbDwgProc === p) ddbDwgProc = null; });
+    return p;
+  } catch (e) { ddbDwgProc = null; return null; }
+}
 
 // 업데이트 파일 다운로드: GitHub 릴리스 → githubusercontent 로 리다이렉트를 따라가며 저장
 function ddbDownloadFile(url, dest, onProg, depth) {
@@ -101,6 +118,22 @@ async function createWindow() {
   // 렌더러가 직접 요청하는 외부 링크 열기 (window.open 우회 — 주소 유실 방지)
   // v565: 업무 양식 — 파일을 실행하지 않고 탐색기에서 그 파일 위치(폴더)만 보여 줌. 파일이 없으면 상위 폴더라도 엶
   ipcMain.handle('ddb-show-in-folder', (_e, p) => { try { const fs = require('fs'), path = require('path'); p = String(p || ''); if (!p) return false; if (fs.existsSync(p)) { shell.showItemInFolder(p); return true; } let d = path.dirname(p); for (let i = 0; i < 6 && d && !fs.existsSync(d); i++) d = path.dirname(d); if (d && fs.existsSync(d)) { shell.openPath(d); return 'dir'; } } catch (e) {} return false; });
+  // v584: DWG 선명 미리보기 — 별도 도우미 프로그램(dwghelper, GPL-3.0 libredwg-web)을 따로 실행. 파일 경로만 주고 선·글자 목록(JSON)만 받음
+  ipcMain.handle('ddb-dwg-render', async (_e, data) => {
+    try {
+      const p = ddbDwgStart(); if (!p) return { ok: false, err: 'nohelper' };
+      const u8 = Buffer.from(data instanceof ArrayBuffer ? new Uint8Array(data) : data);
+      if (!u8.length || u8.length > 80 * 1048576) return { ok: false, err: 'size' };
+      const id = ++ddbDwgSeq; const tmp = path.join(app.getPath('temp'), 'ddb_dwg_' + process.pid + '_' + id + '.dwg');
+      fs.writeFileSync(tmp, u8);
+      return await new Promise(res => {
+        const done = m => { try { fs.unlinkSync(tmp); } catch (er) {} res(m); };
+        const to = setTimeout(() => { if (ddbDwgQ[id]) { delete ddbDwgQ[id]; try { ddbDwgProc && ddbDwgProc.kill(); } catch (er) {} done({ ok: false, err: 'timeout' }); } }, 45000);
+        ddbDwgQ[id] = m => { clearTimeout(to); done(m); };
+        try { p.stdin.write(JSON.stringify({ id, file: tmp }) + '\n'); } catch (er) { delete ddbDwgQ[id]; clearTimeout(to); done({ ok: false, err: 'write' }); }
+      });
+    } catch (err) { return { ok: false, err: String((err && err.message) || err) }; }
+  });
   ipcMain.handle('ddb-open-external', (_e, url) => { try { if (url && /^(https?:|mailto:)/i.test(url)) { shell.openExternal(url); return true; } } catch (e) {} return false; });
   // 앱 안에서 업데이트 설치파일을 직접 받아 실행 (브라우저 다운로드가 아니라 SmartScreen '인터넷에서 받은 파일' 표시가 붙지 않음)
   ipcMain.handle('ddb-update-install', async (e, url) => {
@@ -326,5 +359,5 @@ else {
   app.on('second-instance', () => { if (win) { win.isMinimized() && win.restore(); win.focus(); } });
   app.whenReady().then(createWindow);
   app.on('window-all-closed', () => app.quit());
-  app.on('will-quit', () => { try { globalShortcut.unregisterAll(); } catch (e) {} });
+  app.on('will-quit', () => { try { globalShortcut.unregisterAll(); } catch (e) {} try { ddbDwgProc && ddbDwgProc.kill(); } catch (e) {} });
 }

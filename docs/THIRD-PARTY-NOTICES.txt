@@ -10,3 +10,4 @@ Full license texts: https://opensource.org/licenses
 - korean-lunar-calendar (MIT License)
 - Electron (MIT License) — Copyright (c) Electron contributors, GitHub Inc.
 - Vite (MIT License) — Copyright (c) VoidZero Inc. and Vite contributors
+- libredwg-web 0.9.7 / GNU LibreDWG (GNU GPL v3.0) — DWG 미리보기 도우미(dwghelper)에서 별도 프로그램으로 실행. 소스: https://github.com/mlightcad/libredwg-web , https://www.gnu.org/software/libredwg/ (요청 시 같은 버전 소스 제공). 라이선스 전문: resources/dwghelper/COPYING-GPL-3.0.txt

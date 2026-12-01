@@ -77,6 +77,7 @@
 - Electron 기본 메뉴줄이 Alt를 가로챔 → main.js `Menu.setApplicationMenu(null)` 유지(지우지 말 것).
 - 표 단축키는 FortuneSheet가 document 단계에서 먼저 받음 → **window 캡처 단계**에서 가로채고 Alt 단독 keydown도 막기. 편집 중 판정 = `.luckysheet-input-box` zIndex "19".
 - 표 기본 우클릭 메뉴는 `cellContextMenu:[]`,`headerContextMenu:[]`로 끄고 커스텀 메뉴.
+- dwghelper(GPL-3.0 libredwg-web)는 반드시 별도 프로세스로만 사용 — 렌더러/메인 코드에 import·번들 금지(앱 전체 GPL 의무). COPYING·README(소스 위치) 같이 배포.
 - 사용자 회사 도면(DWG/DXF) 파일은 저장소에 절대 커밋 금지(.gitignore 등록됨). 시험용 HTML에 넣었으면 끝나고 지울 것.
 - 메모 서식 줄 형식 `<p style="text-align:…">허용 태그</p>`(한 줄 통째) — 제목·미리보기·검색에 쓸 땐 `ddbLinePlain`/`ddbTextPlain`으로 글만. 화면에 넣을 땐 반드시 `ddbSanHtml`(허용 목록) 거칠 것.
 - 메모 그림 줄 형식 `![이미지|폭](ddbimg:키)` — 폭은 선택. 그림 줄을 파싱할 땐 `DDB_IMG_RE`(폭 포함 허용) + `ddbImgW`로 폭.
@@ -100,7 +101,7 @@
 - **업무 양식(v569)**: 사용자 사용 후 피드백 대기. 경로 기록·폴더 열기는 새 설치본(main.js·preload.js v565~)에서만. zip·rar·7z 안쪽 목록 됨(v574, alz·egg·tar 미지원). 폰은 보기 전용(v573). 공용 양식은 내 계정+파일 전달까지 — 팀 자동 공유는 팀 기능 단계에서.
 - **실기 확인 필요(v578)**: 업데이트 무한 반복(v576~577 설치파일이 자기 자신을 종료) 수정 + 오류 2 우회 — push·CI 빌드 후 확인. v577이 깔린 적 없으면 고정 링크로 수동 설치 1회.
 - **확인 대기(v579~582)**: 메모 서식 줄(굵게·색·크기·정렬·목록), 메모·표 메모 글·그림 섞어 쓰기(DDBRichText)·그림 크기 조절·✏ 수정 단추, 업무 양식 분류·정렬·필터·BOM·한눈에 보기, 미리보기 2배·넘겨 보기. BOM 양식은 사용자가 나중에 올림.
-- **결정 대기**: DWG 선명하게 보기 — LibreDWG(GPL)로 시험 성공(0.16초, 선·치수·글자). 별도 도우미 프로그램 방식(새 설치본·+8MB) 진행 여부 사용자 답 대기. 사용자 도면은 이미 2004 형식(AC1018).
+- **실기 확인 필요(v584)**: DWG 선명 미리보기(dwghelper 별도 프로그램) — 새 설치본(main.js·preload.js·resources/dwghelper)에서만. 크게 보기 확대·축소·회전.
 - **화면 확인 대기(v583)**: D-Day 목록 기념일(매년) 한 탭(미리보기 창이 가려져 확인 못 함).
 - **배포 필요(v582)**: 폰 메모 서식 표시 → `mobile/deploy.bat`.
 - **실기 확인 필요(v575)**: 표 엑셀 내보내기 그림·도형을 실제 Excel로 열어 확인.

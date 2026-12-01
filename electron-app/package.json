@@ -1,7 +1,7 @@
 {
   "name": "momentplan",
   "productName": "MomentPlan",
-  "version": "1.0.146",
+  "version": "1.0.147",
   "private": true,
   "main": "main.js",
   "scripts": { "start": "electron .", "dist": "electron-builder --win" },
@@ -17,7 +17,8 @@
     "extraResources": [
       { "from": "../docs/EULA.txt", "to": "docs/EULA.txt" },
       { "from": "../docs/개인정보처리방침.txt", "to": "docs/개인정보처리방침.txt" },
-      { "from": "../docs/THIRD-PARTY-NOTICES.txt", "to": "docs/THIRD-PARTY-NOTICES.txt" }
+      { "from": "../docs/THIRD-PARTY-NOTICES.txt", "to": "docs/THIRD-PARTY-NOTICES.txt" },
+      { "from": "dwghelper", "to": "dwghelper" }
     ],
     "directories": { "output": "release" }
   }

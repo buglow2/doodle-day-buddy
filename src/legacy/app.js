@@ -2439,7 +2439,7 @@ async function ddbZipEntryData(file, e) { try { if (!e || e._e || e._c > 60 * 10
 async function ddbThumbFrom(name, size, rd, all) {
     try { const ext = (String(name).match(/\.([a-z0-9]+)$/i) || [0, ""])[1].toLowerCase();
         if (/^(png|jpe?g|gif|webp|bmp|svg)$/.test(ext)) { if (size > 60 * 1048576) return null; const u8 = await all(); return await ddbBlobToThumbUrl(new Blob([u8], { type: ext === "svg" ? "image/svg+xml" : "image/" + (ext === "jpg" ? "jpeg" : ext) }), 720); }
-        if (ext === "dwg") { const b = await ddbDwgThumbBlob(rd, size); return b ? await ddbBlobToThumbUrl(b, 720, true) : null; } /* v582: DWG 속 작은 미리보기(180px)는 흐리지 않게 정수배로 키워 PNG(손실 없음)로 */
+        if (ext === "dwg") { /* v584: 새 설치본이면 도우미가 실제 선·글자를 읽어 선명하게, 안 되면 DWG 속 작은 미리보기 */ try { if (window.ddbNative && window.ddbNative.dwgRender && size <= 80 * 1048576) { const r = await window.ddbNative.dwgRender(await all()); if (r && r.ok && r.bb) return ddbDwgPrimsToUrl(r); } } catch (e) {} const b = await ddbDwgThumbBlob(rd, size); return b ? await ddbBlobToThumbUrl(b, 720, true) : null; } /* v582: DWG 속 작은 미리보기(180px)는 흐리지 않게 정수배로 키워 PNG(손실 없음)로 */
         if (ext === "dxf") { if (size > 10 * 1048576) return null; const u8 = await all(); let t; try { t = new TextDecoder("utf-8", { fatal: true }).decode(u8); } catch (e) { t = new TextDecoder("latin1").decode(u8); } return ddbDxfThumbUrl(t); }
         if (ext === "stl") { if (size > 30 * 1048576) return null; return ddbStlThumbUrl(await all()); }
         return null; } catch (e) { return null; }
@@ -2456,7 +2456,33 @@ async function ddbWfMakeThumbs(file, onPart) {
     if (DDB_THUMB_RE.test(name)) out.thumb = await ddbSaveThumbUrl(await ddbThumbFrom(name, size, rdF, allF));
     return out;
 }
-function DDBThumbBig({ k }) { const [u, setU] = O.useState(_ddbMemoImgCache[k] || null); O.useEffect(() => { let on = true; if (!_ddbMemoImgCache[k]) ddbLoadMemoImg(k).then(x => { if (on) setU(x || ""); }); return () => { on = false; }; }, [k]); return u ? o.jsx("img", { src: u, style: { maxWidth: "86vw", maxHeight: "84vh", width: "min(86vw, 900px)", height: "auto", objectFit: "contain", background: "#fff", borderRadius: 4, imageRendering: "auto" } }) : o.jsx("div", { style: { color: "#fff" }, children: u === "" ? "미리보기를 찾지 못했어요" : "불러오는 중…" }); }
+/* v584: 크게 보기 — 휠·＋/−로 확대·축소, 끌어서 옮기기, ⟲⟳ 90° 회전, 0/맞춤으로 처음대로 (보기만 바뀌고 파일은 그대로) */
+function DDBThumbBig({ k }) {
+    const [u, setU] = O.useState(_ddbMemoImgCache[k] || null); O.useEffect(() => { let on = true; if (!_ddbMemoImgCache[k]) ddbLoadMemoImg(k).then(x => { if (on) setU(x || ""); }); return () => { on = false; }; }, [k]);
+    const [z, setZ] = O.useState(1), [rot, setRot] = O.useState(0), [pan, setPan] = O.useState([0, 0]); const box = O.useRef(null), drag = O.useRef(null);
+    const zoomAt = (f, cx, cy) => { setZ(z0 => { const z1 = Math.max(0.2, Math.min(30, z0 * f)); const r = box.current && box.current.getBoundingClientRect(); if (r && cx != null) { const mx = cx - (r.left + r.width / 2), my = cy - (r.top + r.height / 2); const k2 = z1 / z0; setPan(p => [mx - (mx - p[0]) * k2, my - (my - p[1]) * k2]); } return z1; }); };
+    const reset = () => { setZ(1); setRot(0); setPan([0, 0]); };
+    O.useEffect(() => { const kh = e => { const t = e.target; if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return; if (e.key === "+" || e.key === "=") { e.preventDefault(); zoomAt(1.25); } else if (e.key === "-" || e.key === "_") { e.preventDefault(); zoomAt(1 / 1.25); } else if (e.key === "0") { e.preventDefault(); reset(); } else if (e.key === "r" || e.key === "R" || e.key === "ㄱ") { e.preventDefault(); setRot(v => (v + 90) % 360); } }; window.addEventListener("keydown", kh, true); return () => window.removeEventListener("keydown", kh, true); }, []);
+    if (!u) return o.jsx("div", { style: { color: "#fff" }, children: u === "" ? "미리보기를 찾지 못했어요" : "불러오는 중…" });
+    const b = (lab, fn, tip, k2) => o.jsx("button", { "data-ddb-zv": k2, title: tip, onClick: e => { e.stopPropagation(); fn(); }, style: { minWidth: 34, height: 30, padding: "0 9px", borderRadius: 6, border: "1px solid rgba(255,255,255,.35)", background: "rgba(255,255,255,.12)", color: "#fff", cursor: "pointer", fontSize: 14 }, children: lab }, k2);
+    return o.jsxs("div", { style: { display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }, children: [
+        o.jsx("div", { ref: box, "data-ddb-zoombox": "1", onWheel: e => zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX, e.clientY), onMouseDown: e => { if (e.button !== 0) return; e.preventDefault(); drag.current = { x: e.clientX, y: e.clientY, p: pan }; const mv = ev => { const d = drag.current; if (d) setPan([d.p[0] + ev.clientX - d.x, d.p[1] + ev.clientY - d.y]); }; const up = () => { drag.current = null; window.removeEventListener("mousemove", mv, true); window.removeEventListener("mouseup", up, true); }; window.addEventListener("mousemove", mv, true); window.addEventListener("mouseup", up, true); }, onDoubleClick: reset, title: "휠: 확대·축소 · 끌기: 옮기기 · 두 번 클릭: 처음대로", style: { width: "78vw", height: "76vh", overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center", cursor: drag.current ? "grabbing" : "grab", borderRadius: 6 }, children: o.jsx("img", { src: u, draggable: false, style: { maxWidth: "78vw", maxHeight: "76vh", objectFit: "contain", background: "#fff", borderRadius: 4, transform: "translate(" + pan[0] + "px," + pan[1] + "px) rotate(" + rot + "deg) scale(" + z + ")", transformOrigin: "center center", userSelect: "none", pointerEvents: "none" } }) }),
+        o.jsxs("div", { onClick: e => e.stopPropagation(), style: { display: "flex", gap: 6, alignItems: "center", color: "#fff", fontSize: 13 }, children: [b("−", () => zoomAt(1 / 1.25), "축소 (−)", "zo"), o.jsx("span", { style: { minWidth: 52, textAlign: "center" }, children: Math.round(z * 100) + "%" }), b("+", () => zoomAt(1.25), "확대 (+)", "zi"), b("맞춤", reset, "처음 크기·방향 (0)", "fit"), b("⟲", () => setRot(v => (v + 270) % 360), "왼쪽으로 90° 돌리기", "rl"), b("⟳", () => setRot(v => (v + 90) % 360), "오른쪽으로 90° 돌리기 (R)", "rr")] })
+    ] });
+}
+/* v584: DWG 선·글자 목록(도우미 결과) → 선명한 그림 */
+function ddbDwgPrimsToUrl(r, MAX) {
+    MAX = MAX || 2800; const bb = r.bb; const bw = Math.max(1e-6, bb[2] - bb[0]), bh = Math.max(1e-6, bb[3] - bb[1]); const pad = 24;
+    let sc = (MAX - pad * 2) / Math.max(bw, bh); const W = Math.round(bw * sc + pad * 2), H = Math.round(bh * sc + pad * 2);
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+    const X = x => pad + (x - bb[0]) * sc, Y = y => H - pad - (y - bb[1]) * sc;
+    (r.fills || []).forEach(f => { g.fillStyle = f.c; g.beginPath(); for (let i = 0; i < f.p.length; i += 2) { if (i) g.lineTo(X(f.p[i]), Y(f.p[i + 1])); else g.moveTo(X(f.p[i]), Y(f.p[i + 1])); } g.closePath(); g.fill(); });
+    g.lineWidth = Math.max(1, MAX / 2000); g.lineJoin = "round"; g.lineCap = "round";
+    const byC = {}; (r.segs || []).forEach(s => { (byC[s.c] = byC[s.c] || []).push(s.p); });
+    Object.keys(byC).forEach(c => { g.strokeStyle = c; g.beginPath(); byC[c].forEach(p => { for (let i = 0; i < p.length; i += 2) { if (i) g.lineTo(X(p[i]), Y(p[i + 1])); else g.moveTo(X(p[i]), Y(p[i + 1])); } }); g.stroke(); });
+    (r.texts || []).forEach(t => { const px = t.h * sc; if (px < 2.5) return; g.save(); g.translate(X(t.x), Y(t.y)); g.rotate(-(t.r || 0)); if (t.wf && t.wf !== 1) g.scale(t.wf, 1); g.font = px.toFixed(1) + 'px "Malgun Gothic","맑은 고딕","Noto Sans KR",sans-serif'; g.fillStyle = t.c || "#111"; g.textAlign = t.ha === 1 || t.ha === 4 ? "center" : t.ha === 2 ? "right" : "left"; g.textBaseline = t.va === 3 ? "top" : t.va === 2 ? "middle" : t.va === 1 ? "bottom" : "alphabetic"; const ls = String(t.s).split("\n"); ls.forEach((l, i) => g.fillText(l, 0, i * px * 1.35)); g.restore(); });
+    return cv.toDataURL("image/webp", 0.9);
+}
 function DDBThumb({ k, size, onClick, title, fit }) { const [u, setU] = O.useState(_ddbMemoImgCache[k] || null); O.useEffect(() => { let on = true; if (k && !_ddbMemoImgCache[k]) ddbLoadMemoImg(k).then(x => { if (on) setU(x || ""); }); else setU(_ddbMemoImgCache[k] || null); return () => { on = false; }; }, [k]); const S = size || 56; return o.jsx("div", { "data-ddb-thumb": k || "", title: title || "누르면 크게 보기", onMouseDown: e => e.stopPropagation(), onClick: e => { e.stopPropagation(); if (onClick && u) onClick(u); }, style: { width: S, height: fit ? S * 0.72 : S, flexShrink: 0, borderRadius: 5, background: u ? "#fff url(" + JSON.stringify(u) + ") center/contain no-repeat" : "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.2)", cursor: u ? "zoom-in" : "default", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, color: "rgba(255,255,255,.8)" }, children: u ? null : (u === "" ? "없음" : "…") }); }
 function DDBWorkForm() {
     const { state: t, dispatch: dp } = vt();
@@ -2744,7 +2770,7 @@ function DDBWorkForm() {
                 o.jsxs("div", { style: { display: "flex", gap: 6, marginTop: 6 }, children: [o.jsx("button", { "data-ddb-wffclear": "1", onClick: () => { apply(x => ({ ...x, tags: [], flag: false }), "문제 표시·분류 지움 — " + nm); setFMenu(null); }, style: { ...it, width: "auto", fontSize: 12, border: "1px solid #e5e7eb", color: "#b91c1c" }, children: "표시·분류 모두 지우기" }), o.jsx("span", { style: { flex: 1 } }), o.jsx("button", { "data-ddb-esc": "1", onClick: () => setFMenu(null), style: { ...it, width: "auto", fontSize: 12, border: "1px solid #e5e7eb" }, children: "닫기 · Esc" })] })
             ] })] }), document.body); })() : null;
     const tvEl = tv && tv.list.length ? (() => { const it = tv.list[tv.i] || tv.list[0]; return Rr.createPortal(o.jsxs("div", { "data-ddb-wfviewer": "1", "data-ddb-escfirst": "1", onClick: () => setTv(null), style: { position: "fixed", inset: 0, zIndex: 2147483646, background: "rgba(0,0,0,.9)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 10 }, children: [
-        o.jsxs("div", { onClick: e => e.stopPropagation(), style: { display: "flex", alignItems: "center", gap: 14, maxWidth: "98vw" }, children: [tv.list.length > 1 ? o.jsx("button", { "data-ddb-tvprev": "1", title: "이전 (←)", onClick: () => setTv(t => ({ ...t, i: (t.i - 1 + t.list.length) % t.list.length })), style: { width: 48, height: 96, borderRadius: 10, border: "1px solid rgba(255,255,255,.35)", background: "rgba(255,255,255,.12)", color: "#fff", fontSize: 30, cursor: "pointer", flexShrink: 0 }, children: "‹" }) : null, o.jsx("div", { style: { maxWidth: "86vw", maxHeight: "84vh" }, children: o.jsx(DDBThumbBig, { k: it.k }, it.k) }), tv.list.length > 1 ? o.jsx("button", { "data-ddb-tvnext": "1", title: "다음 (→)", onClick: () => setTv(t => ({ ...t, i: (t.i + 1) % t.list.length })), style: { width: 48, height: 96, borderRadius: 10, border: "1px solid rgba(255,255,255,.35)", background: "rgba(255,255,255,.12)", color: "#fff", fontSize: 30, cursor: "pointer", flexShrink: 0 }, children: "›" }) : null] }),
+        o.jsxs("div", { onClick: e => e.stopPropagation(), style: { display: "flex", alignItems: "center", gap: 14, maxWidth: "98vw" }, children: [tv.list.length > 1 ? o.jsx("button", { "data-ddb-tvprev": "1", title: "이전 (←)", onClick: () => setTv(t => ({ ...t, i: (t.i - 1 + t.list.length) % t.list.length })), style: { width: 48, height: 96, borderRadius: 10, border: "1px solid rgba(255,255,255,.35)", background: "rgba(255,255,255,.12)", color: "#fff", fontSize: 30, cursor: "pointer", flexShrink: 0 }, children: "‹" }) : null, o.jsx("div", { children: o.jsx(DDBThumbBig, { k: it.k }, it.k) }), tv.list.length > 1 ? o.jsx("button", { "data-ddb-tvnext": "1", title: "다음 (→)", onClick: () => setTv(t => ({ ...t, i: (t.i + 1) % t.list.length })), style: { width: 48, height: 96, borderRadius: 10, border: "1px solid rgba(255,255,255,.35)", background: "rgba(255,255,255,.12)", color: "#fff", fontSize: 30, cursor: "pointer", flexShrink: 0 }, children: "›" }) : null] }),
         o.jsxs("div", { onClick: e => e.stopPropagation(), style: { display: "flex", gap: 10, alignItems: "center", color: "#fff", fontSize: 13 }, children: [tv.list.length > 1 ? o.jsx("button", { onClick: () => setTv(t => ({ ...t, i: (t.i - 1 + t.list.length) % t.list.length })), style: { padding: "4px 12px", borderRadius: 6, border: "1px solid rgba(255,255,255,.35)", background: "rgba(255,255,255,.12)", color: "#fff", cursor: "pointer" }, children: "← 이전" }) : null, o.jsx("span", { children: it.n + (tv.list.length > 1 ? "   (" + (tv.i + 1) + " / " + tv.list.length + ")" : "") }), tv.list.length > 1 ? o.jsx("button", { onClick: () => setTv(t => ({ ...t, i: (t.i + 1) % t.list.length })), style: { padding: "4px 12px", borderRadius: 6, border: "1px solid rgba(255,255,255,.35)", background: "rgba(255,255,255,.12)", color: "#fff", cursor: "pointer" }, children: "다음 →" }) : null, o.jsx("button", { "data-ddb-esc": "1", onClick: () => setTv(null), style: { padding: "4px 12px", borderRadius: 6, border: "1px solid rgba(255,255,255,.35)", background: "rgba(255,255,255,.12)", color: "#fff", cursor: "pointer" }, children: "닫기 · Esc" })] })
     ] }), document.body); })() : null;
     const issViewEl = issView ? (() => {
@@ -6297,7 +6323,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.146";
+const DDB_VERSION = "1.00.147";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -7850,7 +7876,7 @@ function um({
                 })]
             }), o.jsx(DDBTileBar, {}), o.jsx("span", {
                 className: "text-white/40 text-[10px] px-2 select-none font-mono flex-shrink-0",
-                children: "v583"
+                children: "v584"
             }), (() => {
                 const S = [{
                     k: "cal",
