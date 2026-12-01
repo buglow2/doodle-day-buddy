@@ -4813,12 +4813,12 @@ function ddbRepeatNext(dateStr, unit) {
     const fmt = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     return { daysLeft: Math.round((nx - today) / 864e5), dateStr: fmt(nx) };
 }
-const DDB_DDL_CATS = [["all", "전체"], ["yearly", "🎂 매년"], ["lunar", "🌙 음력"], ["once", "📌 한 번"], ["c100", "💯 100일"], ["repeat", "🔁 반복"]];
+/* v583: 기념일(매년)은 양력·음력 한 탭에 — 음력은 줄에 "음력" 표시 */ const DDB_DDL_CATS = [["all", "전체"], ["yearly", "🎂 기념일(매년)"], ["once", "📌 한 번"], ["c100", "💯 100일"], ["repeat", "🔁 반복"]];
 function ddbDdListItems(state) {
     const out = []; const UN = { daily: "매일", weekly: "매주", monthly: "매월", yearly: "매년" };
     (state.ddays || []).forEach(d => { if (!d || !d.date) return; let cat, r, sub = "";
         if (d.type === "repeat") { r = ddbRepeatNext(d.date, d.repeatUnit || "monthly"); cat = "repeat"; sub = UN[d.repeatUnit || "monthly"]; }
-        else { r = ddbDdInfo(d); cat = d.countUp ? "c100" : d.isYearly ? (d.isLunar ? "lunar" : "yearly") : "once"; if (d.countUp) sub = (r.milestone || 0) + "일 되는 날"; else if (d.isYearly) sub = (d.isLunar ? "음력 " : "") + (r.nth > 0 ? r.nth + "번째" : "매년"); }
+        else { r = ddbDdInfo(d); cat = d.countUp ? "c100" : d.isYearly ? "yearly" : "once"; if (d.countUp) sub = (r.milestone || 0) + "일 되는 날"; else if (d.isYearly) sub = (d.isLunar ? "음력 " : "") + (r.nth > 0 ? r.nth + "번째" : "매년"); }
         if (!r) return; out.push({ id: "d" + d.id, title: ddbTT(d.title || ""), color: qt[d.color] || d.color || "#f59e0b", days: r.daysLeft, date: r.dateStr, cat, sub, lunar: !!d.isLunar }); });
     (state.events || []).forEach(e => { const u = e && e.repeat && e.repeat.type; if (!u || !e.date || e.amount != null) return; const r = ddbRepeatNext(String(e.date).slice(0, 10), u); if (!r) return; out.push({ id: "e" + e.id, title: e.title || "", color: qt[e.color] || e.color || "#38bdf8", days: r.daysLeft, date: r.dateStr, cat: "repeat", sub: "일정 · " + (UN[u] || "반복") }); });
     return out;
@@ -4826,7 +4826,7 @@ function ddbDdListItems(state) {
 function DDBDdList() {
     const { state } = vt();
     const [st, setSt] = O.useState(null); // { rect, pin }
-    const [cat, setCat] = O.useState(() => { try { return localStorage.getItem("ddb_ddlist_cat") || "all"; } catch (e) { return "all"; } });
+    const [cat, setCat] = O.useState(() => { try { const v = localStorage.getItem("ddb_ddlist_cat") || "all"; return v === "lunar" ? "yearly" : v; } catch (e) { return "all"; } });
     const [anim, setAnim] = O.useState(0);
     const hideT = O.useRef(null); const popRef = O.useRef(null); const stRef = O.useRef(st); stRef.current = st;
     O.useEffect(() => { const h = e => { const d = (e && e.detail) || {}; clearTimeout(hideT.current);
@@ -6297,7 +6297,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.145";
+const DDB_VERSION = "1.00.146";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -7850,7 +7850,7 @@ function um({
                 })]
             }), o.jsx(DDBTileBar, {}), o.jsx("span", {
                 className: "text-white/40 text-[10px] px-2 select-none font-mono flex-shrink-0",
-                children: "v582"
+                children: "v583"
             }), (() => {
                 const S = [{
                     k: "cal",
