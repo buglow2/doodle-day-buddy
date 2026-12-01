@@ -9,11 +9,9 @@ import { currentUser, signIn, signUp, signOut, pull, push, subscribe, onAuth, sb
 import { lunarText, lunarShort, holidayName } from './kcal.js';
 import { ddayInfo, ddayLabel, ddayKindText } from './dday.js';
 
-const WD = ['일', '월', '화', '수', '목', '금', '토'];
-/* v588: 언어 — 설정에서 한국어/English. 아직 주요 화면(아래 탭·머리·설정·뉴스)만 바뀜 */
-let LANG = (() => { try { return localStorage.getItem('mp_lang') || 'ko'; } catch { return 'ko'; } })();
-const EN = { '오늘': 'Today', '달력': 'Calendar', '업무': 'Work', '가계부': 'Budget', '추가': 'Add', '📤 공유': '📤 Share', '☁ 로그인': '☁ Sign in', '⚙ 설정': '⚙ Settings', '🔍 화면 크기 (글씨·단추 모두)': '🔍 Screen size (text & buttons)', '앱 전체가 같은 비율로 커지고 작아져요. 이 폰에만 기억돼요.': 'The whole app scales together. Saved on this phone only.', '🌐 언어': '🌐 Language', '아직 아래 탭·머리·설정·뉴스 화면만 바뀌어요. 나머지는 차례로 바꿀게요.': 'Tabs, header, settings and news are translated so far; the rest will follow.', '🔔 알림': '🔔 Notifications', '아침 브리핑 알림': 'Morning briefing', '켜짐': 'On', '꺼짐': 'Off', '알림 시간': 'Time', 'D-Day 미리 알림': 'D-Day reminders', '당일': 'Same day', '일 전': ' days before', 'PC 타이머·알람을 폰으로도 알림': 'PC timers & alarms on this phone', '☁ 동기화': '☁ Sync', '로그인됨': 'Signed in', '로그인 안 됨 — 위 ☁ 로그인': 'Not signed in — tap ☁ Sign in', '지금 새로 받기': 'Refresh now', '받는 중…': 'Loading…', '받았어요 ✓': 'Done ✓', '📰 뉴스': '📰 News', '언론사': 'Source', '연합뉴스': 'Yonhap', '구글 뉴스': 'Google News', '분야·기사 수·관심 키워드는 오늘 탭 브리핑 카드의 ⚙에서 바꿔요.': 'Categories, count and keywords: ⚙ on the briefing card in Today.', 'ℹ 앱 정보': 'ℹ About', '업데이트 확인': 'Check for updates', '📖 본문 펼치기': '📖 Read article', '📖 본문 접기': '📖 Collapse', '불러오는 중…': 'Loading…', '원문 열기 ↗': 'Open original ↗', '요약이 없는 기사예요 — 본문 펼치기를 눌러 보세요': 'No summary — tap Read article', '본문을 가져오지 못했어요 — 원문 열기로 보세요': 'Could not load the article — open the original', '출처': 'Source', '원문 열기로 전체 기사·사진 보기': 'Open original for full article & photos' };
-const tr = s => LANG === 'en' ? (EN[s] || s) : s;
+import { daysBefore as daysBeforeL, tr, getLang, setLang as setLangG, LANGS, wdList, wdLong, fmtYM, fmtMD, fmtMDW, cnt, daysSel, untilDay, ledgerEmpty, monthName } from './i18n.js';
+const WD = wdList(); /* v589: 요일 이름도 고른 언어로 */
+
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const todayStr = () => ymd(new Date());
@@ -41,7 +39,7 @@ export default function App() {
   const [showAuth, setShowAuth] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [showSet, setShowSet] = useState(false);
-  const [lang, setLang0] = useState(LANG); const setLang = v => { LANG = v; try { localStorage.setItem('mp_lang', v); } catch {} setLang0(v); };
+  const [lang] = useState(getLang()); const setLang = v => { if (v === getLang()) return; setLangG(v); try { location.reload(); } catch {} };
   const [timerOn, setTimerOn0] = useState(() => { try { return localStorage.getItem('mp_timer_on') !== '0'; } catch { return true; } }); const setTimerOn = v => { try { localStorage.setItem('mp_timer_on', v ? '1' : '0'); } catch {} setTimerOn0(v); };
   /* v587: 화면 크기(확대·축소) — 설정 ⚙에서. 앱 전체를 같은 비율로 키움 */
   const [zoom, setZoom0] = useState(() => { try { return Number(localStorage.getItem('mp_zoom')) || 100; } catch { return 100; } });
@@ -102,7 +100,7 @@ export default function App() {
         </div>
         <button onClick={() => setShowSet(true)} title="설정 (화면 크기 등)" style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#e5e7eb', borderRadius: 999, padding: '6px 10px', fontSize: 13, cursor: 'pointer' }}>⚙</button>
         <button onClick={() => setShowShare(true)} title="일정 공유" style={{ background: 'rgba(255,255,255,0.1)', border: '1px solid rgba(255,255,255,0.2)', color: '#e5e7eb', borderRadius: 999, padding: '6px 11px', fontSize: 12, cursor: 'pointer' }}>{tr('📤 공유')}</button>
-        <button onClick={() => user ? (window.confirm('로그아웃할까요? (로그아웃하면 다음에 다시 로그인해야 해요)') && onSignOut()) : setShowAuth(true)} style={{
+        <button onClick={() => user ? (window.confirm(tr('로그아웃할까요? (로그아웃하면 다음에 다시 로그인해야 해요)')) && onSignOut()) : setShowAuth(true)} style={{
           background: user ? 'rgba(34,197,94,0.2)' : 'rgba(255,255,255,0.1)', border: '1px solid ' + (user ? 'rgba(34,197,94,0.5)' : 'rgba(255,255,255,0.2)'),
           color: user ? '#86efac' : '#e5e7eb', borderRadius: 999, padding: '6px 12px', fontSize: 12, cursor: 'pointer'
         }}>{user ? '☁' : tr('☁ 로그인')}</button>
@@ -267,7 +265,7 @@ function Month({ cur, setCur, evByDate, memos, pcMemos, feedback, reminders, onD
       <div style={{ flexShrink: 0, padding: '8px 10px 10px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 4px 8px' }}>
           <button onClick={() => setCur(new Date(y, m - 1, 1))} style={navBtn}>‹</button>
-          <b style={{ fontSize: 16 }}>{y}년 {m + 1}월</b>
+          <b style={{ fontSize: 16 }}>{fmtYM(y, m)}</b>
           <button onClick={() => setCur(new Date(y, m + 1, 1))} style={navBtn}>›</button>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 2 }}>
@@ -299,8 +297,8 @@ function Month({ cur, setCur, evByDate, memos, pcMemos, feedback, reminders, onD
       {/* 아래: 넓은 상세 영역 (선택한 날) */}
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 14 }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 2 }}>
-          <b style={{ fontSize: 20 }}>{selDate.getMonth() + 1}월 {selDate.getDate()}일</b>
-          <span style={{ color: selHol || selDate.getDay() === 0 ? '#fca5a5' : selDate.getDay() === 6 ? '#93c5fd' : 'rgba(255,255,255,0.6)', fontSize: 14 }}>{selWd}요일</span>
+          <b style={{ fontSize: 20 }}>{fmtMD(selDate.getMonth(), selDate.getDate(), selDate.getFullYear())}</b>
+          <span style={{ color: selHol || selDate.getDay() === 0 ? '#fca5a5' : selDate.getDay() === 6 ? '#93c5fd' : 'rgba(255,255,255,0.6)', fontSize: 14 }}>{wdLong(selDate)}</span>
         </div>
         {selHol ? <div style={{ fontSize: 12, color: '#fca5a5', marginBottom: 10 }}>{selHol}</div> : <div style={{ height: 4 }} />}
 
@@ -387,7 +385,7 @@ function Dday({ ddays, onAdd, onDel }) {
   return (
     <div style={{ padding: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', marginBottom: 10 }}>
-        <h3 style={{ margin: 0, fontSize: 16, flex: 1 }}>D-Day <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', fontWeight: 400 }}>{list.length}개</span></h3>
+        <h3 style={{ margin: 0, fontSize: 16, flex: 1 }}>D-Day <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.7)', fontWeight: 400 }}>{cnt(list.length)}</span></h3>
         <button onClick={() => setAdding(v => !v)} style={{ background: adding ? 'rgba(255,255,255,0.12)' : '#3b82f6', border: 'none', color: '#fff', borderRadius: 999, padding: '7px 14px', fontSize: 14, fontWeight: 700 }}>{adding ? '닫기' : '＋ 추가'}</button>
       </div>
       {adding ? <div style={{ background: 'rgba(59,130,246,0.08)', border: '1px solid rgba(96,165,250,0.35)', borderRadius: 12, padding: 12, marginBottom: 14 }}>
@@ -415,7 +413,7 @@ function Dday({ ddays, onAdd, onDel }) {
               </div>
               <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)' }}>
                 {d.isLunar ? '음 ' + Number(String(d.date).slice(5, 7)) + '.' + Number(String(d.date).slice(8, 10)) + (info.next ? ' (양 ' + Number(info.next.slice(5, 7)) + '.' + Number(info.next.slice(8, 10)) + ')' : '') : (info.next && info.next !== d.date ? '다음 ' + info.next.slice(5).replace('-', '.') : d.date)}
-                {info.nthLabel && /[0-9]/.test(info.nthLabel) ? ' · ' + info.nthLabel : ''}{info.milestone ? ' · ' + info.milestone + '일까지' : ''}
+                {info.nthLabel && /[0-9]/.test(info.nthLabel) ? ' · ' + info.nthLabel : ''}{info.milestone ? ' · ' + untilDay(info.milestone) : ''}
               </div>
             </div>
             {info.nthLabel && /[0-9]/.test(info.nthLabel) ? <div style={{ textAlign: 'center', flexShrink: 0 }}>
@@ -435,7 +433,7 @@ function shareGrid(sel, evByDate) {
   const dates = Array.from(sel).sort();
   const cols = dates.map(ds => {
     const d = new Date(ds + 'T00:00:00');
-    const label = (d.getMonth() + 1) + '월 ' + d.getDate() + '일(' + WD[d.getDay()] + ')';
+    const label = fmtMDW(d);
     const events = (evByDate[ds] || []).map(e => (e.title || '').replace(/\t/g, ' ').replace(/\r?\n/g, ' '));
     return { ds, label, events };
   });
@@ -551,14 +549,14 @@ function SharePanel({ evByDate, onClose }) {
     <div style={{ position: 'fixed', inset: 0, background: '#0b0e16', zIndex: 90, display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px', paddingTop: 'max(12px, env(safe-area-inset-top))', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
         <b style={{ flex: 1, fontSize: 16 }}>📤 일정 공유</b>
-        <span style={{ fontSize: 12, color: '#86efac' }}>{sel.size}일 선택{msg ? ' · ' + msg : ''}</span>
+        <span style={{ fontSize: 12, color: '#86efac' }}>{daysSel(sel.size)}{msg ? ' · ' + msg : ''}</span>
         <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.6)', fontSize: 20 }}>✕</button>
       </div>
       <div style={{ flex: 1, overflowY: 'auto', padding: 12 }}>
         <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginBottom: 8 }}>공유할 날짜를 여러 개 탭하세요.</div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 4px 8px' }}>
           <button onClick={() => setCur(new Date(y, m - 1, 1))} style={navBtn}>‹</button>
-          <b style={{ fontSize: 16 }}>{y}년 {m + 1}월</b>
+          <b style={{ fontSize: 16 }}>{fmtYM(y, m)}</b>
           <button onClick={() => setCur(new Date(y, m + 1, 1))} style={navBtn}>›</button>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 2 }}>
@@ -617,7 +615,7 @@ function Ledger({ events, user, onLogin }) {
     <div style={{ padding: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
         <button onClick={() => setCur(new Date(y, m - 1, 1))} style={navBtn}>‹</button>
-        <b style={{ fontSize: 16 }}>{y}년 {m + 1}월</b>
+        <b style={{ fontSize: 16 }}>{fmtYM(y, m)}</b>
         <button onClick={() => setCur(new Date(y, m + 1, 1))} style={navBtn}>›</button>
       </div>
       <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
@@ -638,7 +636,7 @@ function Ledger({ events, user, onLogin }) {
         const d = new Date(ds + 'T00:00:00');
         return (
           <div key={ds} style={{ marginBottom: 12 }}>
-            <div style={{ fontSize: 12, color: '#93c5fd', fontWeight: 700, marginBottom: 5 }}>{d.getMonth() + 1}월 {d.getDate()}일 ({WD[d.getDay()]})</div>
+            <div style={{ fontSize: 12, color: '#93c5fd', fontWeight: 700, marginBottom: 5 }}>{fmtMDW(d)}</div>
             {byDate[ds].map(e => {
               const inc = e.amount >= 0;
               return (
@@ -656,7 +654,7 @@ function Ledger({ events, user, onLogin }) {
       }) : (() => { const all = events.filter(e => typeof e.amount === 'number' && e.date); const months = [...new Set(all.map(e => e.date.slice(0, 7)))].sort(); const near = months.filter(x => x < ym).pop() || months.find(x => x > ym);
         return <div style={{ textAlign: 'center', padding: '18px 8px', color: 'rgba(255,255,255,0.85)', fontSize: 14, lineHeight: 1.6 }}>
           {!user ? <>로그인하면 PC 가계부 내역이 보여요.<br /><button onClick={onLogin} style={{ ...bigBtn, marginTop: 10 }}>☁ 로그인</button></>
-            : all.length ? <>{m + 1}월에는 가계부 내역이 없어요. (전체 {all.length}건)<br />{near ? <button onClick={() => { const [yy, mm] = near.split('-').map(Number); setCur(new Date(yy, mm - 1, 1)); }} style={{ marginTop: 8, background: '#3b82f6', border: 'none', color: '#fff', borderRadius: 999, padding: '7px 14px', fontSize: 13 }}>가장 가까운 달 보기 ({Number(near.slice(5))}월)</button> : null}</>
+            : all.length ? <>{ledgerEmpty(m, all.length)}<br />{near ? <button onClick={() => { const [yy, mm] = near.split('-').map(Number); setCur(new Date(yy, mm - 1, 1)); }} style={{ marginTop: 8, background: '#3b82f6', border: 'none', color: '#fff', borderRadius: 999, padding: '7px 14px', fontSize: 13 }}>{tr('가장 가까운 달 보기 (')}{monthName(Number(near.slice(5)) - 1)})</button> : null}</>
             : <>PC에서 가계부를 입력하면 여기에 보여요.</>}
         </div>; })()}
       <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.3)', textAlign: 'center', marginTop: 8 }}>※ 조회 전용 — 입력·수정은 PC 앱에서 하세요.</div>
@@ -752,7 +750,7 @@ function BriefCard() {
         <div><div style={{ marginBottom: 4, color: 'rgba(255,255,255,0.85)' }}>환율 (원)</div><div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>{FX_ALL.map(x => chip(cfg.fx.includes(x), FX_SYM[x] + ' ' + x, () => tog('fx', x)))}</div></div>
         <div><div style={{ marginBottom: 4, color: 'rgba(255,255,255,0.85)' }}>뉴스 분야 (여러 개 선택 가능)</div><div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>{NEWS_ALL.map(x => chip((cfg.newsCats || []).includes(x), x, () => upd({ news: undefined, newsCats: (cfg.newsCats || []).includes(x) ? cfg.newsCats.filter(y => y !== x) : (cfg.newsCats || []).concat([x]) })))}</div></div>
         <div><div style={{ marginBottom: 4, color: 'rgba(255,255,255,0.85)' }}>관심 키워드 (쉼표로 구분 — 그 단어가 들어간 기사만)</div><input value={cfg.keywords || ''} onChange={e => upd({ keywords: e.target.value })} placeholder="예: 판금, 인벤터, 반도체" style={{ width: '100%', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.25)', color: '#fff', borderRadius: 6, padding: '5px 8px', fontSize: 13 }} /></div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ color: 'rgba(255,255,255,0.85)' }}>분야별 기사 수</span>{[5, 10, 20, 30].map(n => chip((cfg.newsN || 10) === n, n + '개', () => upd({ newsN: n })))}</div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ color: 'rgba(255,255,255,0.85)' }}>분야별 기사 수</span>{[5, 10, 20, 30].map(n => chip((cfg.newsN || 10) === n, cnt(n), () => upd({ newsN: n })))}</div>
         <div style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.65)', lineHeight: 1.5 }}>{native ? '휴대폰이 15분마다 확인해서, 정한 시간이 지나면 한 번 알려줘요 (최대 30분 정도 늦을 수 있어요). 미국 증시는 한국시간 새벽 5~6시에 마감해서 6시 반이면 전날 밤 결과가 들어와요.' : '웹으로 쓰는 중이라 알림은 안 가고, 여기서 환율만 볼 수 있어요. 설치형 앱에서는 지수·뉴스까지 알림으로 와요.'} 지수는 지연된 값(보통 전날 종가)이며 참고용입니다.</div>
       </div> : null}
       {data ? <div style={{ fontSize: 13, color: '#f1f5f9', lineHeight: 1.6 }}>
@@ -799,7 +797,7 @@ function NewsItem({ n }) {
   const p2 = x => String(x).padStart(2, '0'); const tm = n.at && !isNaN(n.at) ? (n.at.getMonth() + 1) + '.' + n.at.getDate() + ' ' + p2(n.at.getHours()) + ':' + p2(n.at.getMinutes()) : '';
   const loadBody = async () => { if (body && body.paras) { setBody(b => ({ ...b, hide: !b.hide })); return; } if (body && body.loading) return; setBody({ loading: true }); try { setBody(await fetchArticle(n.u)); } catch (e) { setBody({ err: 1 }); } };
   const bs = { padding: '6px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.3)', background: 'rgba(255,255,255,0.08)', color: '#fff', fontSize: 12.5 };
-  return <li style={{ marginBottom: 6 }}>
+  return <li data-notr="1" style={{ marginBottom: 6 }}>
     <div onClick={() => setOpen(o => !o)} style={{ cursor: 'pointer', color: open ? '#fff' : '#e2e8f0', fontWeight: open ? 700 : 400, lineHeight: 1.45 }}>{n.t} <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)' }}>{open ? '▴' : '▾'}</span></div>
     {open ? <div style={{ margin: '6px 0 8px', padding: '9px 11px', background: 'rgba(255,255,255,0.06)', borderRadius: 9, fontSize: 13.5, lineHeight: 1.65 }}>
       {(n.src || tm) ? <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.75)', marginBottom: 4 }}>{[n.src, tm].filter(Boolean).join(' · ')}</div> : null}
@@ -840,13 +838,13 @@ function SettingsPanel({ zoom, setZoom, lang, setLang, timerOn, setTimerOn, user
           <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 8, lineHeight: 1.5 }}>{tr('앱 전체가 같은 비율로 커지고 작아져요. 이 폰에만 기억돼요.')}</div>
         </>)}
         {sec('🌐 언어', <>
-          <div style={{ display: 'flex', gap: 6 }}>{b('한국어', () => setLang('ko'), lang === 'ko', 'ko')}{b('English', () => setLang('en'), lang === 'en', 'en')}</div>
-          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 8, lineHeight: 1.5 }}>{tr('아직 아래 탭·머리·설정·뉴스 화면만 바뀌어요. 나머지는 차례로 바꿀게요.')}</div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{LANGS.map(([k, nm]) => b(nm, () => setLang(k), lang === k, 'lg' + k))}</div>
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 8, lineHeight: 1.5 }}>{tr('선택한 언어로 보여요. (직접 쓴 일정·메모와 한국어 뉴스는 그대로)')}</div>
         </>)}
         {sec('🔔 알림', <>
           {row('아침 브리핑 알림', <>{b(tr('켜짐'), () => updBc({ on: true }), !!bc.on, 'bon')}{b(tr('꺼짐'), () => updBc({ on: false }), !bc.on, 'boff')}</>)}
           {row('알림 시간', <input type="time" value={bc.time || '06:30'} onChange={e => updBc({ time: e.target.value })} style={{ fontSize: 15, padding: '6px 8px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.3)', background: '#151a22', color: '#fff' }} />)}
-          {row('D-Day 미리 알림', <>{[30, 14, 7, 3, 1, 0].map(o => b(o === 0 ? tr('당일') : o + tr('일 전'), () => togOff(o), offs.includes(o), 'o' + o))}</>)}
+          {row('D-Day 미리 알림', <>{[30, 14, 7, 3, 1, 0].map(o => b(o === 0 ? tr('당일') : daysBeforeL(o), () => togOff(o), offs.includes(o), 'o' + o))}</>)}
           {row('PC 타이머·알람을 폰으로도 알림', <>{b(tr('켜짐'), () => setTimerOn(true), timerOn, 'ton')}{b(tr('꺼짐'), () => setTimerOn(false), !timerOn, 'toff')}</>)}
         </>)}
         {sec('☁ 동기화', <>
@@ -854,7 +852,7 @@ function SettingsPanel({ zoom, setZoom, lang, setLang, timerOn, setTimerOn, user
           {user ? b(pm || tr('지금 새로 받기'), async () => { setPm(tr('받는 중…')); const ok = await onPull(); setPm(ok ? tr('받았어요 ✓') : '실패'); setTimeout(() => setPm(''), 2000); }, false, 'pull') : null}
         </>)}
         {sec('📰 뉴스', <>
-          {row('언론사', <>{Object.keys(NEWS_SRC).map(k => b(tr(NEWS_SRC[k]) + (k === 'yna' ? ' (추천)' : ''), () => updBc({ newsSrc: k }), src === k, 'src' + k))}</>)}
+          {row('언론사', <>{Object.keys(NEWS_SRC).map(k => b(tr(NEWS_SRC[k]) + (k === 'yna' ? ' ' + tr('(추천)') : ''), () => updBc({ newsSrc: k }), src === k, 'src' + k))}</>)}
           <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', lineHeight: 1.6 }}>연합뉴스는 국가 기간 뉴스통신사라 해설·주장보다 사실을 짧게 전하는 기사가 대부분이에요(완전히 중립인 언론사는 없어요). 기사마다 요약이 있고 앱 안에서 본문을 펼쳐 읽을 수 있어요. 과학·관심 키워드는 구글 뉴스로 찾아요.</div>
           <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 6 }}>{tr('분야·기사 수·관심 키워드는 오늘 탭 브리핑 카드의 ⚙에서 바꿔요.')}</div>
         </>)}

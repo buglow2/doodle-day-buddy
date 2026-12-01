@@ -7,7 +7,10 @@ export const FX_ALL = ['USD', 'JPY', 'EUR', 'CNY'];
 export const NEWS_ALL = ['종합', '국내', '경제', 'IT', '과학', '세계', '건강', '연예', '스포츠'];
 const IDX = { KOSPI: '^KS11', KOSDAQ: '^KQ11', 'S&P500': '^GSPC', NASDAQ: '^IXIC', DOW: '^DJI', NIKKEI: '^N225' };
 const NEWS = { '종합': 'https://news.google.com/rss?hl=ko&gl=KR&ceid=KR:ko', '국내': 'https://news.google.com/rss/headlines/section/topic/NATION?hl=ko&gl=KR&ceid=KR:ko', '경제': 'https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=ko&gl=KR&ceid=KR:ko', 'IT': 'https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=ko&gl=KR&ceid=KR:ko', '과학': 'https://news.google.com/rss/headlines/section/topic/SCIENCE?hl=ko&gl=KR&ceid=KR:ko', '세계': 'https://news.google.com/rss/headlines/section/topic/WORLD?hl=ko&gl=KR&ceid=KR:ko', '건강': 'https://news.google.com/rss/headlines/section/topic/HEALTH?hl=ko&gl=KR&ceid=KR:ko', '연예': 'https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=ko&gl=KR&ceid=KR:ko', '스포츠': 'https://news.google.com/rss/headlines/section/topic/SPORTS?hl=ko&gl=KR&ceid=KR:ko' };
-export const newsUrl = c => NEWS[c] || ('https://news.google.com/rss/search?q=' + encodeURIComponent(String(c).replace(/^#/, '')) + '&hl=ko&gl=KR&ceid=KR:ko');
+import { getLang } from './i18n.js';
+const GN_LOC = { ko: 'hl=ko&gl=KR&ceid=KR:ko', en: 'hl=en-US&gl=US&ceid=US:en', ja: 'hl=ja&gl=JP&ceid=JP:ja', zh: 'hl=zh-CN&gl=CN&ceid=CN:zh-Hans', 'zh-TW': 'hl=zh-TW&gl=TW&ceid=TW:zh-Hant', de: 'hl=de&gl=DE&ceid=DE:de', es: 'hl=es&gl=ES&ceid=ES:es' };
+const locFix = u => { const lg = getLang(); return lg === 'ko' ? u : u.replace('hl=ko&gl=KR&ceid=KR:ko', GN_LOC[lg] || GN_LOC.en); };
+export const newsUrl = c => locFix(NEWS[c] || ('https://news.google.com/rss/search?q=' + encodeURIComponent(String(c).replace(/^#/, '')) + '&hl=ko&gl=KR&ceid=KR:ko'));
 export const FX_SYM = { USD: '$', JPY: '¥100', EUR: '€', CNY: '元' };
 const KEY = 'mp_brief_cfg';
 export const DEF_CFG = { on: true, time: '06:30', idx: ['KOSPI', 'KOSDAQ', 'S&P500', 'NASDAQ'], fx: ['USD', 'JPY', 'EUR'], newsCats: ['경제'], newsN: 10, keywords: '' };
@@ -45,6 +48,7 @@ function parseRss(t, n, srcName) {
 }
 export async function fetchNews(cat, n, src) {
   n = n || 10; src = src || 'yna';
+  /* v589: 한국어가 아니면 그 언어의 구글 뉴스 */ if (getLang() !== 'ko') src = 'google';
   if (src === 'yna' && YNA[cat]) { try { const r = await fetch('https://www.yna.co.kr/rss/' + YNA[cat] + '.xml'); const l = parseRss(await r.text(), n, '연합뉴스'); if (l.length) return l; } catch (e) {} }
   const r = await fetch(newsUrl(cat)); return parseRss(await r.text(), n, '');
 }

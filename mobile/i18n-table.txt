@@ -1,0 +1,257 @@
+# ko | en | ja | zh(简) | zh-TW(繁) | de | es
+ROWS = r"""
+(꺼짐)|(off)|(オフ)|(关闭)|(關閉)|(aus)|(apagado)
+(내용 없음)|(no content)|(内容なし)|(无内容)|(無內容)|(kein Inhalt)|(sin contenido)
+(미해결)|(unresolved)|(未解決)|(未解决)|(未解決)|(offen)|(sin resolver)
+(빈 메모)|(empty memo)|(空のメモ)|(空备忘)|(空備忘)|(leere Notiz)|(nota vacía)
+(윤)|(leap)|(閏)|(闰)|(閏)|(Schalt)|(bis.)
+(이름 없음)|(no name)|(名前なし)|(无名称)|(無名稱)|(ohne Namen)|(sin nombre)
+(인터넷 확인)|(check internet)|(ネット接続を確認)|(请检查网络)|(請檢查網路)|(Internet prüfen)|(revisa la conexión)
+(추천)|(recommended)|(おすすめ)|(推荐)|(推薦)|(empfohlen)|(recomendado)
+(해결)|(solved)|(解決)|(已解决)|(已解決)|(gelöst)|(resuelto)
+100일 단위|Every 100 days|100日ごと|每100天|每100天|Alle 100 Tage|Cada 100 días
+CSV 만드는 중…|Creating CSV…|CSV作成中…|正在生成CSV…|正在產生CSV…|CSV wird erstellt…|Creando CSV…
+CSV 파일로 저장됨 (엑셀·시트로 열기)|Saved as CSV (open in Excel/Sheets)|CSVで保存しました(Excel・シートで開く)|已保存为CSV(用Excel/表格打开)|已存為CSV(用Excel/試算表開啟)|Als CSV gespeichert (in Excel/Tabellen öffnen)|Guardado como CSV (ábrelo en Excel/Hojas)
+D-Day 미리 알림|D-Day reminders|D-Day事前通知|D-Day提前提醒|D-Day提前提醒|D-Day-Erinnerungen|Recordatorios de D-Day
+PC 백업 붙여넣기 (임시 동기화)|Paste PC backup (temporary sync)|PCバックアップを貼り付け(一時同期)|粘贴电脑备份(临时同步)|貼上電腦備份(暫時同步)|PC-Sicherung einfügen (vorläufige Synchronisierung)|Pegar copia del PC (sincronización temporal)
+PC 버전 '백업 저장'의 JSON을 붙여넣으면 일정을 가져옵니다|Paste the JSON from the PC app's "Save backup" to import events|PC版「バックアップ保存」のJSONを貼り付けると予定を取り込みます|粘贴电脑版“保存备份”的JSON即可导入日程|貼上電腦版「儲存備份」的JSON即可匯入行程|Füge das JSON aus „Sicherung speichern“ der PC-App ein, um Termine zu importieren|Pega el JSON de «Guardar copia» de la app de PC para importar eventos
+PC 앱과|as the PC app|PCアプリと|与电脑应用|與電腦應用程式|wie in der PC-App|que en la app de PC
+PC 타이머·알람을 폰으로도 알림|PC timers & alarms on this phone|PCのタイマー・アラームをスマホでも通知|电脑计时器/闹钟也在手机提醒|電腦計時器/鬧鐘也在手機提醒|PC-Timer & Wecker auch auf dem Handy|Temporizadores y alarmas del PC en el móvil
+PC에서 가계부를 입력하면 여기에 보여요.|Budget entries made on the PC appear here.|PCで家計簿を入力するとここに表示されます。|在电脑上记账后会显示在这里。|在電腦上記帳後會顯示在這裡。|Auf dem PC erfasste Haushaltsbuchungen erscheinen hier.|Los movimientos registrados en el PC aparecen aquí.
+PC에서 기록 · 폰은 보기|Record on PC · view on phone|PCで記録 · スマホは閲覧|在电脑记录 · 手机查看|在電腦記錄 · 手機檢視|Auf dem PC erfassen · am Handy ansehen|Registrar en el PC · ver en el móvil
+PC에서 설정한 타이머 (|Timers set on the PC (|PCで設定したタイマー (|电脑上设置的计时器 (|電腦上設定的計時器 (|Auf dem PC gestellte Timer (|Temporizadores del PC (
+PC에서 쓴 메모 (|Memos written on the PC (|PCで書いたメモ (|电脑上写的备忘 (|電腦上寫的備忘 (|Auf dem PC geschriebene Notizen (|Notas escritas en el PC (
+PC의 업무 양식에서 만든 건이 여기에 보여요|Jobs made in the PC work forms appear here|PCの業務フォームで作った案件がここに表示されます|电脑工作表单中创建的事项显示在这里|電腦工作表單中建立的事項顯示在這裡|In den PC-Arbeitsformularen erstellte Vorgänge erscheinen hier|Los trabajos creados en los formularios del PC aparecen aquí
+· 7일·3일·1일 전과 당일에 알려드려요.|· We remind you 7, 3 and 1 day before and on the day.|· 7日・3日・1日前と当日にお知らせします。|· 将在7天、3天、1天前及当天提醒。|· 將在7天、3天、1天前及當天提醒。|· Erinnerung 7, 3 und 1 Tag vorher und am Tag selbst.|· Te avisamos 7, 3 y 1 día antes y el mismo día.
+· ⚠️ 설정 미전달| · ⚠️ settings not delivered| · ⚠️ 設定未送信| · ⚠️ 设置未传送| · ⚠️ 設定未傳送| · ⚠️ Einstellungen nicht übertragen| · ⚠️ ajustes no enviados
+· 마지막 발송| · last sent| · 最終送信| · 上次发送| · 上次發送| · zuletzt gesendet| · último envío
+· 미해결 문제| · unresolved issues| · 未解決の問題| · 未解决问题| · 未解決問題| · offene Probleme| · problemas sin resolver
+· 음력| · lunar| · 旧暦| · 农历| · 農曆| · Mondkalender| · lunar
+· 챙길 일| · to-dos| · やること| · 待办| · 待辦| · zu erledigen| · pendientes
+— 폰 기능이 바뀌어서 한 번 설치가 필요해요.|— phone features changed, so a one-time install is needed.|— スマホ機能が変わったため、一度インストールが必要です。|— 手机功能有变,需要安装一次。|— 手機功能有變,需要安裝一次。|— Handy-Funktionen haben sich geändert, einmalige Installation nötig.|— cambiaron funciones del móvil; hace falta instalar una vez.
+※ 조회 전용 — 입력·수정은 PC 앱에서 하세요.|※ View only — add or edit in the PC app.|※ 閲覧専用 — 入力・修正はPCアプリで。|※ 仅供查看 — 请在电脑应用中输入和修改。|※ 僅供檢視 — 請在電腦應用程式中輸入和修改。|※ Nur Ansicht — Eingaben und Änderungen in der PC-App.|※ Solo lectura — añade o edita en la app de PC.
+ℹ 앱 정보|ℹ About|ℹ アプリ情報|ℹ 关于|ℹ 關於|ℹ Info|ℹ Acerca de
+↕ 놓을 곳에서 손 떼기|↕ Release where you want it|↕ 置きたい場所で指を離す|↕ 在目标位置松手|↕ 在目標位置放開|↕ An der Zielstelle loslassen|↕ Suelta donde quieras
+↻ 를 누르면 오늘 자료를 가져와요.|Tap ↻ to load today's data.|↻ を押すと今日のデータを取得します。|点 ↻ 获取今天的数据。|點 ↻ 取得今天的資料。|Tippe ↻, um die heutigen Daten zu laden.|Toca ↻ para cargar los datos de hoy.
+⏰ 매일|⏰ Daily|⏰ 毎日|⏰ 每天|⏰ 每天|⏰ Täglich|⏰ Diario
+⏱ PC 타이머·알람|⏱ PC timers & alarms|⏱ PCタイマー・アラーム|⏱ 电脑计时器/闹钟|⏱ 電腦計時器/鬧鐘|⏱ PC-Timer & Wecker|⏱ Temporizadores y alarmas del PC
+⏳ 다가오는 D-Day|⏳ Upcoming D-Days|⏳ 近づくD-Day|⏳ 即将到来的D-Day|⏳ 即將到來的D-Day|⏳ Anstehende D-Days|⏳ Próximos D-Day
+☀️ 아침 브리핑|☀️ Morning briefing|☀️ 朝のブリーフィング|☀️ 晨间简报|☀️ 晨間簡報|☀️ Morgenbriefing|☀️ Resumen matutino
+☁ 동기화|☁ Sync|☁ 同期|☁ 同步|☁ 同步|☁ Synchronisierung|☁ Sincronización
+☁ 로그인|☁ Sign in|☁ ログイン|☁ 登录|☁ 登入|☁ Anmelden|☁ Iniciar sesión
+☁ 클라우드|☁ Cloud|☁ クラウド|☁ 云端|☁ 雲端|☁ Cloud|☁ Nube
+⚙ 설정|⚙ Settings|⚙ 設定|⚙ 设置|⚙ 設定|⚙ Einstellungen|⚙ Ajustes
+✓ 최신 버전이에요 (v|✓ You have the latest version (v|✓ 最新バージョンです (v|✓ 已是最新版本 (v|✓ 已是最新版本 (v|✓ Neueste Version (v|✓ Tienes la última versión (v
+✨ 새 화면(v|✨ New screen (v|✨ 新しい画面(v|✨ 新界面(v|✨ 新畫面(v|✨ Neue Ansicht (v|✨ Nueva pantalla (v
+)을 받아 뒀어요. 다음에 열 때 자동 적용돼요.|) downloaded. It applies the next time you open the app.|)をダウンロードしました。次回起動時に自動適用されます。|)已下载,下次打开时自动应用。|)已下載,下次開啟時自動套用。|) heruntergeladen. Wird beim nächsten Öffnen übernommen.|) descargada. Se aplicará al abrir la app la próxima vez.
+가계부|Budget|家計簿|记账|記帳|Haushalt|Gastos
+가장 가까운 달 보기 (|Go to nearest month (|最も近い月を表示 (|查看最近的月份 (|查看最近的月份 (|Nächsten Monat zeigen (|Ver el mes más cercano (
+가져오기|Import|取り込み|导入|匯入|Importieren|Importar
+가져오지 못함:|Could not load:|取得できません:|无法获取:|無法取得:|Nicht geladen:|No se pudo cargar:
+같은 이메일·비밀번호|the same email & password|同じメール・パスワード|相同的邮箱和密码|相同的電子郵件和密碼|dieselbe E-Mail & dasselbe Passwort|el mismo correo y contraseña
+개천절|National Foundation Day|開天節|开天节|開天節|Tag der Staatsgründung|Día de la Fundación Nacional
+건강|Health|健康|健康|健康|Gesundheit|Salud
+경제|Economy|経済|经济|經濟|Wirtschaft|Economía
+계정이 없나요? 회원가입|No account? Sign up|アカウントがない?新規登録|没有账号?注册|沒有帳號?註冊|Kein Konto? Registrieren|¿No tienes cuenta? Regístrate
+공유창을 열었어요|Share sheet opened|共有画面を開きました|已打开分享|已開啟分享|Teilen geöffnet|Se abrió el menú compartir
+공유창을 열었어요 (엑셀·시트로 열기)|Share sheet opened (open in Excel/Sheets)|共有画面を開きました(Excel・シートで開く)|已打开分享(用Excel/表格打开)|已開啟分享(用Excel/試算表開啟)|Teilen geöffnet (in Excel/Tabellen öffnen)|Se abrió compartir (ábrelo en Excel/Hojas)
+공유할 날짜를 여러 개 탭하세요.|Tap the dates you want to share.|共有する日付をタップしてください(複数可)。|点选要分享的日期(可多选)。|點選要分享的日期(可多選)。|Tippe die Tage an, die du teilen willst.|Toca las fechas que quieras compartir.
+과학|Science|科学|科学|科學|Wissenschaft|Ciencia
+관심 키워드 (쉼표로 구분 — 그 단어가 들어간 기사만)|Keywords (comma-separated — only articles containing them)|関心キーワード(カンマ区切り — その語を含む記事のみ)|关注关键词(用逗号分隔 — 仅含该词的文章)|關注關鍵字(用逗號分隔 — 僅含該詞的文章)|Stichwörter (durch Komma getrennt — nur Artikel damit)|Palabras clave (separadas por comas — solo artículos que las contengan)
+광복절|Liberation Day|光復節|光复节|光復節|Tag der Befreiung|Día de la Liberación
+구글 뉴스|Google News|Googleニュース|谷歌新闻|Google 新聞|Google News|Google Noticias
+국내|National|国内|国内|國內|Inland|Nacional
+그 시각에 이 폰에서도 알림이 울려요.|This phone also alerts you at that time.|その時刻にこのスマホでも通知します。|届时这部手机也会提醒。|屆時這支手機也會提醒。|Zu dieser Zeit meldet sich auch dieses Handy.|A esa hora también avisará este móvil.
+꺼짐|Off|オフ|关闭|關閉|Aus|Apagado
+나중에|Later|後で|稍后|稍後|Später|Más tarde
+날짜|Date|日付|日期|日期|Datum|Fecha
+내용|Content|内容|内容|內容|Inhalt|Contenido
+내일|Tomorrow|明日|明天|明天|Morgen|Mañana
+눌러서 시간 바꾸기|Tap to change the time|タップして時間を変更|点击更改时间|點擊更改時間|Tippen, um die Zeit zu ändern|Toca para cambiar la hora
+눌러서 업데이트 확인|Tap to check for updates|タップして更新を確認|点击检查更新|點擊檢查更新|Tippen, um nach Updates zu suchen|Toca para buscar actualizaciones
+뉴스|News|ニュース|新闻|新聞|Nachrichten|Noticias
+뉴스 분야 (여러 개 선택 가능)|News categories (choose several)|ニュース分野(複数選択可)|新闻分类(可多选)|新聞分類(可多選)|Nachrichtenkategorien (mehrere möglich)|Categorías de noticias (varias)
+뉴스는 설치형 앱에서 보여요.|News is shown in the installed app.|ニュースはアプリ版で表示されます。|新闻在安装版应用中显示。|新聞在安裝版應用程式中顯示。|Nachrichten gibt es in der installierten App.|Las noticias se ven en la app instalada.
+뉴스를 못 가져왔어요 (인터넷 확인 후 ↻)|Couldn't load news (check internet, then ↻)|ニュースを取得できませんでした(接続確認後 ↻)|无法获取新闻(检查网络后点 ↻)|無法取得新聞(檢查網路後點 ↻)|Nachrichten nicht geladen (Internet prüfen, dann ↻)|No se cargaron las noticias (revisa la conexión y pulsa ↻)
+다가오는 D-Day|Upcoming D-Days|近づくD-Day|即将到来的D-Day|即將到來的D-Day|Anstehende D-Days|Próximos D-Day
+다가오는 알림|Upcoming alerts|今後の通知|即将到来的提醒|即將到來的提醒|Anstehende Erinnerungen|Próximos avisos
+다음|Next|次へ|下一步|下一步|Weiter|Siguiente
+다음부터 자동 로그인|Sign in automatically next time|次回から自動ログイン|下次自动登录|下次自動登入|Künftig automatisch anmelden|Iniciar sesión automáticamente
+닫기|Close|閉じる|关闭|關閉|Schließen|Cerrar
+달력|Calendar|カレンダー|日历|日曆|Kalender|Calendario
+당일|Same day|当日|当天|當天|Am Tag|El mismo día
+대체공휴일|Substitute holiday|振替休日|补休日|補假|Ersatzfeiertag|Festivo trasladado
+동기화 실패|Sync failed|同期に失敗|同步失败|同步失敗|Synchronisierung fehlgeschlagen|Error de sincronización
+동기화 중…|Syncing…|同期中…|同步中…|同步中…|Synchronisiere…|Sincronizando…
+동기화됨 ✓|Synced ✓|同期済み ✓|已同步 ✓|已同步 ✓|Synchronisiert ✓|Sincronizado ✓
+돼요.|.|。|。|。|.|.
+등록된 D-Day가 없어요. 위 ＋ 추가를 눌러 만들어 보세요.|No D-Days yet. Tap ＋ Add above to create one.|D-Dayがありません。上の＋追加で作成しましょう。|还没有D-Day。点上方“＋添加”来创建。|還沒有D-Day。點上方「＋新增」來建立。|Noch keine D-Days. Oben auf ＋ Hinzufügen tippen.|Aún no hay D-Day. Toca ＋ Añadir arriba.
+로 로그인하면 일정이 폰에도 뜹니다. 한 번 로그인하면|— sign in and your events appear on the phone. Once signed in,|でログインすると予定がスマホにも表示されます。一度ログインすると|登录后日程也会显示在手机上。登录一次后|登入後行程也會顯示在手機上。登入一次後|— nach der Anmeldung erscheinen deine Termine auch am Handy. Einmal angemeldet,|— al iniciar sesión tus eventos aparecen en el móvil. Tras iniciar sesión una vez,
+로그아웃할까요? (로그아웃하면 다음에 다시 로그인해야 해요)|Sign out? (You'll need to sign in again next time)|ログアウトしますか?(次回また再ログインが必要です)|要退出登录吗?(下次需要重新登录)|要登出嗎?(下次需要重新登入)|Abmelden? (Beim nächsten Mal erneut anmelden)|¿Cerrar sesión? (Tendrás que volver a iniciarla)
+로그인|Sign in|ログイン|登录|登入|Anmelden|Iniciar sesión
+로그인 실패 — 이메일/비밀번호를 확인하세요. (PC 앱과 완전히 같아야 합니다)|Sign-in failed — check email/password (must match the PC app exactly)|ログイン失敗 — メール/パスワードを確認してください(PCアプリと完全に同じである必要があります)|登录失败 — 请检查邮箱/密码(必须与电脑应用完全一致)|登入失敗 — 請檢查電子郵件/密碼(必須與電腦應用程式完全一致)|Anmeldung fehlgeschlagen — E-Mail/Passwort prüfen (muss genau wie in der PC-App sein)|Error al iniciar sesión — revisa correo/contraseña (deben coincidir con la app de PC)
+로그인 안 됨 — 위 ☁ 로그인|Not signed in — tap ☁ Sign in above|未ログイン — 上の ☁ ログイン|未登录 — 点上方 ☁ 登录|未登入 — 點上方 ☁ 登入|Nicht angemeldet — oben ☁ Anmelden|Sin sesión — toca ☁ Iniciar sesión arriba
+로그인됨|Signed in|ログイン済み|已登录|已登入|Angemeldet|Sesión iniciada
+로그인하면 PC 가계부 내역이 보여요.|Sign in to see your PC budget entries.|ログインするとPCの家計簿が表示されます。|登录后可查看电脑上的账目。|登入後可檢視電腦上的帳目。|Melde dich an, um die PC-Haushaltsbuchungen zu sehen.|Inicia sesión para ver los gastos del PC.
+마감|Closed|締め切り|已完成|已完成|Abgeschlossen|Cerrado
+매년|Yearly|毎年|每年|每年|Jährlich|Anual
+매년 음력|Yearly (lunar)|毎年(旧暦)|每年农历|每年農曆|Jährlich (Mondkalender)|Anual (lunar)
+매년·음력|Yearly·Lunar|毎年·旧暦|每年·农历|每年·農曆|Jährlich·Mond|Anual·Lunar
+매월|Monthly|毎月|每月|每月|Monatlich|Mensual
+매일|Daily|毎日|每天|每天|Täglich|Diario
+매일 아침|Every morning|毎朝|每天早上|每天早上|Jeden Morgen|Cada mañana
+매일 알림 받기 · 시간|Daily alert · time|毎日通知 · 時刻|每天提醒 · 时间|每天提醒 · 時間|Tägliche Erinnerung · Uhrzeit|Aviso diario · hora
+매주|Weekly|毎週|每周|每週|Wöchentlich|Semanal
+메모|Memo|メモ|备忘|備忘|Notiz|Nota
+문제|Issue|問題|问题|問題|Problem|Problema
+반복|Repeat|繰り返し|重复|重複|Wiederholung|Repetición
+반복 방식|Repeat type|繰り返し方法|重复方式|重複方式|Wiederholungsart|Tipo de repetición
+받는 중|Downloading|ダウンロード中|下载中|下載中|Lädt|Descargando
+받는 중…|Loading…|受信中…|正在获取…|正在取得…|Lädt…|Cargando…
+받았어요 ✓|Done ✓|完了 ✓|完成 ✓|完成 ✓|Fertig ✓|Listo ✓
+백그라운드 상태 확인 불가|Background status unavailable|バックグラウンド状態を確認できません|无法检查后台状态|無法檢查背景狀態|Hintergrundstatus nicht verfügbar|Estado en segundo plano no disponible
+백그라운드 확인:|Background check:|バックグラウンド確認:|后台检查:|背景檢查:|Hintergrundprüfung:|Comprobación en segundo plano:
+복사됐어요! 엑셀·메모에 붙여넣기 하세요.|Copied! Paste it into Excel or notes.|コピーしました!Excel・メモに貼り付けてください。|已复制!请粘贴到Excel或备忘录。|已複製!請貼到Excel或備忘錄。|Kopiert! In Excel oder Notizen einfügen.|¡Copiado! Pégalo en Excel o notas.
+본문을 가져오지 못했어요 — 원문 열기로 보세요|Couldn't load the article — open the original|本文を取得できませんでした — 原文を開いてください|无法获取正文 — 请打开原文|無法取得內文 — 請開啟原文|Artikel nicht geladen — Original öffnen|No se pudo cargar — abre el original
+본문을 찾지 못했어요|Article text not found|本文が見つかりません|未找到正文|找不到內文|Artikeltext nicht gefunden|No se encontró el texto
+부처님오신날|Buddha's Birthday|釈迦誕生日|佛诞日|佛誕日|Buddhas Geburtstag|Cumpleaños de Buda
+분야·기사 수·관심 키워드는 오늘 탭 브리핑 카드의 ⚙에서 바꿔요.|Categories, count and keywords: ⚙ on the briefing card in Today.|分野・記事数・キーワードは「今日」タブのブリーフィングカードの⚙で変更します。|分类、文章数和关键词请在“今天”页简报卡片的⚙中修改。|分類、文章數和關鍵字請在「今天」頁簡報卡片的⚙中修改。|Kategorien, Anzahl und Stichwörter: ⚙ auf der Briefing-Karte unter Heute.|Categorías, número y palabras clave: ⚙ en la tarjeta de resumen de Hoy.
+분야별 기사 수|Articles per category|分野ごとの記事数|每类文章数|每類文章數|Artikel pro Kategorie|Artículos por categoría
+불러오는 중…|Loading…|読み込み中…|加载中…|載入中…|Lädt…|Cargando…
+브리핑 알림에 함께 들어가요.| included in the briefing alert.|ブリーフィング通知に含まれます。|将包含在简报提醒中。|將包含在簡報提醒中。| ist in der Briefing-Meldung enthalten.| se incluye en el aviso del resumen.
+비밀번호|Password|パスワード|密码|密碼|Passwort|Contraseña
+삼일절|Independence Movement Day|三一節|三一节|三一節|Tag der Unabhängigkeitsbewegung|Día del Movimiento de Independencia
+색상|Color|色|颜色|顏色|Farbe|Color
+설날|Lunar New Year|旧正月|春节|春節|Mondneujahr|Año Nuevo lunar
+설정 (화면 크기 등)|Settings (screen size etc.)|設定(画面サイズなど)|设置(屏幕大小等)|設定(畫面大小等)|Einstellungen (Bildschirmgröße usw.)|Ajustes (tamaño de pantalla, etc.)
+설치 화면을 못 열었어요. 처음 한 번은 "이 출처 허용"(MomentPlan)을 켜 주세요. (|Couldn't open the installer. The first time, turn on "Allow from this source" (MomentPlan). (|インストール画面を開けませんでした。初回は「この提供元を許可」(MomentPlan)をオンにしてください。(|无法打开安装界面。首次请开启“允许此来源”(MomentPlan)。(|無法開啟安裝畫面。首次請開啟「允許此來源」(MomentPlan)。(|Installer konnte nicht geöffnet werden. Beim ersten Mal „Aus dieser Quelle zulassen“ (MomentPlan) aktivieren. (|No se pudo abrir el instalador. La primera vez activa «Permitir de esta fuente» (MomentPlan). (
+성탄절|Christmas|クリスマス|圣诞节|聖誕節|Weihnachten|Navidad
+세계|World|国際|国际|國際|Welt|Mundo
+순수지|Net|収支|收支|收支|Saldo|Saldo
+스포츠|Sports|スポーツ|体育|體育|Sport|Deportes
+신정|New Year's Day|元日|元旦|元旦|Neujahr|Año Nuevo
+실패|Failed|失敗|失败|失敗|Fehlgeschlagen|Error
+아래 내용을 복사하세요 (엑셀 붙여넣기용)|Copy the text below (for pasting into Excel)|以下をコピーしてください(Excel貼り付け用)|请复制以下内容(用于粘贴到Excel)|請複製以下內容(用於貼到Excel)|Text unten kopieren (zum Einfügen in Excel)|Copia el texto de abajo (para pegar en Excel)
+아직 없음|None yet|まだなし|暂无|尚無|Noch keine|Aún no
+아침 브리핑 알림|Morning briefing|朝のブリーフィング通知|晨间简报提醒|晨間簡報提醒|Morgenbriefing|Resumen matutino
+알람|Alarm|アラーム|闹钟|鬧鐘|Wecker|Alarma
+알림|Alerts|通知|提醒|提醒|Benachrichtigungen|Avisos
+알림 받기|Get alerts|通知を受け取る|接收提醒|接收提醒|Benachrichtigen|Recibir avisos
+알림 시간|Time|通知時刻|提醒时间|提醒時間|Uhrzeit|Hora
+알림 허용|Allow alerts|通知を許可|允许提醒|允許提醒|Benachrichtigungen erlauben|Permitir avisos
+알림은 설치형 앱에서만 울려요 (웹은 목록만).|Alerts ring only in the installed app (web shows a list).|通知はアプリ版でのみ鳴ります(Webは一覧のみ)。|只有安装版应用会响铃提醒(网页版仅显示列表)。|只有安裝版應用程式會響鈴提醒(網頁版僅顯示清單)。|Benachrichtigungen nur in der installierten App (Web zeigt nur die Liste).|Los avisos suenan solo en la app instalada (la web muestra la lista).
+앱 전체가 같은 비율로 커지고 작아져요. 이 폰에만 기억돼요.|The whole app scales together. Saved on this phone only.|アプリ全体が同じ比率で拡大・縮小します。このスマホにのみ保存されます。|整个应用按同一比例缩放,仅保存在这部手机上。|整個應用程式按同一比例縮放,僅儲存在這支手機上。|Die ganze App wird gleichmäßig skaliert. Nur auf diesem Handy gespeichert.|Toda la app se escala por igual. Solo se guarda en este móvil.
+어린이날|Children's Day|こどもの日|儿童节|兒童節|Kindertag|Día del Niño
+언론사|Source|新聞社|新闻来源|新聞來源|Quelle|Fuente
+업데이트|Update|更新|更新|更新|Aktualisieren|Actualizar
+업데이트 확인|Check for updates|更新を確認|检查更新|檢查更新|Nach Updates suchen|Buscar actualizaciones
+업데이트 확인 실패:|Update check failed:|更新確認に失敗:|检查更新失败:|檢查更新失敗:|Update-Prüfung fehlgeschlagen:|Error al buscar actualizaciones:
+업무|Work|業務|工作|工作|Arbeit|Trabajo
+연예|Entertainment|芸能|娱乐|娛樂|Unterhaltung|Espectáculos
+연합뉴스|Yonhap News|聯合ニュース|韩联社|韓聯社|Yonhap News|Yonhap News
+연합뉴스는 국가 기간 뉴스통신사라 해설·주장보다 사실을 짧게 전하는 기사가 대부분이에요(완전히 중립인 언론사는 없어요). 기사마다 요약이 있고 앱 안에서 본문을 펼쳐 읽을 수 있어요. 과학·관심 키워드는 구글 뉴스로 찾아요.|Yonhap is Korea's national news agency; most of its stories are short, fact-based reports rather than commentary (no outlet is perfectly neutral). Each story has a summary and can be read inside the app. Science and keywords use Google News.|聯合ニュースは韓国の国家基幹通信社で、論評より事実を短く伝える記事がほとんどです(完全に中立な報道機関はありません)。記事ごとに要約があり、アプリ内で本文を読めます。科学・キーワードはGoogleニュースで探します。|韩联社是韩国国家通讯社,多为简短的事实报道而非评论(没有完全中立的媒体)。每篇文章都有摘要,可在应用内展开阅读正文。科学和关键词使用谷歌新闻。|韓聯社是韓國國家通訊社,多為簡短的事實報導而非評論(沒有完全中立的媒體)。每篇文章都有摘要,可在應用程式內展開閱讀內文。科學和關鍵字使用 Google 新聞。|Yonhap ist Koreas nationale Nachrichtenagentur; die meisten Meldungen sind kurze Faktenberichte statt Kommentare (kein Medium ist völlig neutral). Jede Meldung hat eine Zusammenfassung und lässt sich in der App lesen. Wissenschaft und Stichwörter über Google News.|Yonhap es la agencia nacional de noticias de Corea; la mayoría son notas breves y factuales, no opinión (ningún medio es totalmente neutral). Cada noticia tiene resumen y se puede leer en la app. Ciencia y palabras clave usan Google Noticias.
+예: 3시 거래처 미팅|e.g. 3 pm client meeting|例: 15時 取引先ミーティング|例:3点 客户会议|例:3點 客戶會議|z. B. 15 Uhr Kundentermin|p. ej. reunión con cliente a las 3
+예: 판금, 인벤터, 반도체|e.g. sheet metal, Inventor, chips|例: 板金, Inventor, 半導体|例:钣金, Inventor, 半导体|例:鈑金, Inventor, 半導體|z. B. Blech, Inventor, Chips|p. ej. chapa, Inventor, chips
+오늘|Today|今日|今天|今天|Heute|Hoy
+오늘 일정 (|Today's events (|今日の予定 (|今天的日程 (|今天的行程 (|Heutige Termine (|Eventos de hoy (
+오늘 일정이 없어요.|No events today.|今日の予定はありません。|今天没有日程。|今天沒有行程。|Heute keine Termine.|Hoy no hay eventos.
+오늘은|Today:|今日は|今天是|今天是|Heute:|Hoy:
+오늘은 챙길 알림이 없어요.|Nothing to remember today.|今日のお知らせはありません。|今天没有需要注意的提醒。|今天沒有需要注意的提醒。|Heute keine Erinnerungen.|Hoy no hay avisos.
+요약이 없는 기사예요 — 본문 펼치기를 눌러 보세요|No summary — tap Read article|要約のない記事です — 本文を開いてください|这篇文章没有摘要 — 请展开正文|這篇文章沒有摘要 — 請展開內文|Keine Zusammenfassung — Artikel lesen antippen|Sin resumen — toca Leer artículo
+원|KRW|ウォン|韩元|韓元|KRW|KRW
+원문|Original|原文|原文|原文|Original|Original
+원문 열기 ↗|Open original ↗|原文を開く ↗|打开原文 ↗|開啟原文 ↗|Original öffnen ↗|Abrir original ↗
+원문 열기로 전체 기사·사진 보기|Open the original for the full article & photos|全文・写真は原文で|完整文章和图片请打开原文|完整文章和圖片請開啟原文|Volltext & Fotos im Original|Abre el original para ver todo y las fotos
+웹으로 쓰는 중: 앱을 열 때 알려드려요. (앱 설치형은 꺼져 있어도 알림)|Using the web version: you're alerted when you open it. (The installed app alerts even when closed)|Web版で使用中: 開いたときにお知らせします。(アプリ版は閉じていても通知)|正在使用网页版:打开时提醒。(安装版即使关闭也会提醒)|正在使用網頁版:開啟時提醒。(安裝版即使關閉也會提醒)|Web-Version: Hinweis beim Öffnen. (Die installierte App meldet sich auch geschlossen)|Versión web: te avisamos al abrirla. (La app instalada avisa aunque esté cerrada)
+웹으로 쓰는 중이라 알림은 안 가고, 여기서 환율만 볼 수 있어요. 설치형 앱에서는 지수·뉴스까지 알림으로 와요.|On the web there are no alerts and only exchange rates are shown. The installed app also sends indices and news.|Web版では通知は届かず、為替のみ表示されます。アプリ版では指数・ニュースも通知されます。|网页版不会发送提醒,只显示汇率。安装版还会推送指数和新闻。|網頁版不會傳送提醒,只顯示匯率。安裝版還會推送指數和新聞。|Im Web keine Benachrichtigungen, nur Wechselkurse. Die installierte App sendet auch Indizes und Nachrichten.|En la web no hay avisos y solo se ven tipos de cambio. La app instalada también envía índices y noticias.
+위에서 분야를 누르면 바로 보여요.|Tap a category above to see it.|上で分野をタップすると表示されます。|点上方的分类即可查看。|點上方的分類即可查看。|Oben eine Kategorie antippen.|Toca una categoría arriba.
+음력|Lunar|旧暦|农历|農曆|Mondkalender|Lunar
+이 날의 메모… (자동 저장·동기화)|Memo for this day… (auto-saved & synced)|この日のメモ…(自動保存・同期)|当天备忘…(自动保存与同步)|當天備忘…(自動儲存與同步)|Notiz für diesen Tag… (automatisch gespeichert)|Nota de este día… (se guarda y sincroniza)
+이 종류의 D-Day가 없어요.|No D-Days of this type.|この種類のD-Dayはありません。|没有这类D-Day。|沒有這類D-Day。|Keine D-Days dieser Art.|No hay D-Day de este tipo.
+이름 (예: 시험 / 엄마 생신 / 보험료)|Name (e.g. Exam / Mom's birthday / Insurance)|名前(例: 試験 / 母の誕生日 / 保険料)|名称(例:考试 / 妈妈生日 / 保险费)|名稱(例:考試 / 媽媽生日 / 保險費)|Name (z. B. Prüfung / Mamas Geburtstag / Versicherung)|Nombre (p. ej. Examen / Cumple de mamá / Seguro)
+이름을 먼저 입력하세요|Enter a name first|先に名前を入力してください|请先输入名称|請先輸入名稱|Zuerst einen Namen eingeben|Primero escribe un nombre
+이메일|Email|メール|邮箱|電子郵件|E-Mail|Correo
+이메일과 비밀번호를 입력하세요.|Enter your email and password.|メールとパスワードを入力してください。|请输入邮箱和密码。|請輸入電子郵件和密碼。|E-Mail und Passwort eingeben.|Introduce correo y contraseña.
+이미 가입된 이메일 같아요. "로그인"으로 바꿔서 PC와 같은 비밀번호로 시도하세요. (또는 가입 확인 메일을 확인하세요)|This email seems registered already. Switch to "Sign in" and use the same password as on the PC. (Or check the confirmation email)|登録済みのメールのようです。「ログイン」に切り替えてPCと同じパスワードで試してください。(または確認メールをご確認ください)|该邮箱似乎已注册。请切换到“登录”,用与电脑相同的密码尝试。(或查看确认邮件)|該電子郵件似乎已註冊。請切換到「登入」,用與電腦相同的密碼嘗試。(或查看確認郵件)|Diese E-Mail ist wohl schon registriert. Zu „Anmelden“ wechseln und das PC-Passwort verwenden. (Oder Bestätigungsmail prüfen)|Este correo ya parece registrado. Cambia a «Iniciar sesión» con la misma contraseña del PC. (O revisa el correo de confirmación)
+이미 계정이 있나요? 로그인|Have an account? Sign in|アカウントをお持ちですか?ログイン|已有账号?登录|已有帳號?登入|Schon ein Konto? Anmelden|¿Ya tienes cuenta? Inicia sesión
+이미지 만드는 중…|Creating image…|画像を作成中…|正在生成图片…|正在產生圖片…|Bild wird erstellt…|Creando imagen…
+이미지를 저장했어요|Image saved|画像を保存しました|图片已保存|圖片已儲存|Bild gespeichert|Imagen guardada
+일정|Events|予定|日程|行程|Termine|Eventos
+일정 공유|Share events|予定を共有|分享日程|分享行程|Termine teilen|Compartir eventos
+일정 알림|Event alert|予定の通知|日程提醒|行程提醒|Terminerinnerung|Aviso de evento
+일정 없음|No events|予定なし|无日程|無行程|Keine Termine|Sin eventos
+일정 추가|Add event|予定を追加|添加日程|新增行程|Termin hinzufügen|Añadir evento
+입금|Income|入金|收入|收入|Einnahme|Ingreso
+입금 합계|Total income|入金合計|收入合计|收入合計|Einnahmen gesamt|Total ingresos
+전체|All|すべて|全部|全部|Alle|Todo
+제한 없음|No limit|制限なし|不限|不限|Unbegrenzt|Sin límite
+조건에 맞는 건이 없어요|No matching jobs|条件に合う案件はありません|没有符合条件的事项|沒有符合條件的事項|Keine passenden Vorgänge|No hay trabajos que coincidan
+종합|Top stories|総合|综合|綜合|Top-Meldungen|Portada
+주가지수|Stock indices|株価指数|股指|股價指數|Aktienindizes|Índices bursátiles
+지금 새로 받기|Refresh now|今すぐ更新|立即刷新|立即重新整理|Jetzt aktualisieren|Actualizar ahora
+지금 적용|Apply now|今すぐ適用|立即应用|立即套用|Jetzt anwenden|Aplicar ahora
+지수|Indices|指数|指数|指數|Indizes|Índices
+지수·뉴스는 설치형 앱에서 보여요.|Indices and news appear in the installed app.|指数・ニュースはアプリ版で表示されます。|指数和新闻在安装版应用中显示。|指數和新聞在安裝版應用程式中顯示。|Indizes und Nachrichten in der installierten App.|Índices y noticias en la app instalada.
+지수는 지연된 값(보통 전날 종가)이며 참고용입니다.|Indices are delayed (usually the previous close) and for reference only.|指数は遅延値(通常は前日終値)で参考用です。|指数为延迟数据(通常为前一日收盘价),仅供参考。|指數為延遲資料(通常為前一日收盤價),僅供參考。|Indizes sind verzögert (meist Vortagesschluss) und nur zur Orientierung.|Los índices tienen retraso (normalmente el cierre anterior) y son orientativos.
+진행|Progress|進行|进度|進度|Fortschritt|Progreso
+진행 중|In progress|進行中|进行中|進行中|Laufend|En curso
+처리 중…|Processing…|処理中…|处理中…|處理中…|Wird verarbeitet…|Procesando…
+추가|Add|追加|添加|新增|Hinzufügen|Añadir
+추석|Chuseok (harvest festival)|秋夕|中秋|中秋|Chuseok (Erntedank)|Chuseok (fiesta de la cosecha)
+출금|Expense|出金|支出|支出|Ausgabe|Gasto
+출금 합계|Total expenses|出金合計|支出合计|支出合計|Ausgaben gesamt|Total gastos
+출처|Source|出典|来源|來源|Quelle|Fuente
+칸을 1초 누르고 끌면 순서 변경|Hold a card 1 s and drag to reorder|カードを1秒押してドラッグで並べ替え|长按卡片1秒后拖动可调整顺序|長按卡片1秒後拖曳可調整順序|Karte 1 s halten und ziehen zum Sortieren|Mantén una tarjeta 1 s y arrastra para ordenar
+켜짐|On|オン|开启|開啟|An|Activado
+타이머|Timer|タイマー|计时器|計時器|Timer|Temporizador
+타이머·알람 (무음)|Timers & alarms (silent)|タイマー・アラーム(無音)|计时器/闹钟(静音)|計時器/鬧鐘(靜音)|Timer & Wecker (lautlos)|Temporizadores y alarmas (silencio)
+타이머·알람 (소리)|Timers & alarms (sound)|タイマー・アラーム(音あり)|计时器/闹钟(有声)|計時器/鬧鐘(有聲)|Timer & Wecker (mit Ton)|Temporizadores y alarmas (sonido)
+파일|File|ファイル|文件|檔案|Datei|Archivo
+피드백|Feedback|フィードバック|反馈|回饋|Feedback|Comentarios
+한 번|Once|1回|一次|一次|Einmal|Una vez
+한국어|한국어|한국어|한국어|한국어|한국어|한국어
+한글날|Hangeul Day|ハングルの日|韩文日|韓文日|Hangeul-Tag|Día del Hangeul
+현충일|Memorial Day|顕忠日|显忠日|顯忠日|Gedenktag|Día de los Caídos
+환율|Exchange rates|為替|汇率|匯率|Wechselkurse|Tipos de cambio
+환율 (원)|Exchange rates (KRW)|為替(ウォン)|汇率(韩元)|匯率(韓元)|Wechselkurse (KRW)|Tipos de cambio (KRW)
+회원가입|Sign up|新規登録|注册|註冊|Registrieren|Registrarse
+휴대폰이 15분마다 확인해서, 정한 시간이 지나면 한 번 알려줘요 (최대 30분 정도 늦을 수 있어요). 미국 증시는 한국시간 새벽 5~6시에 마감해서 6시 반이면 전날 결과가 나와 있어요.|The phone checks every 15 minutes and alerts you once after the set time (up to about 30 minutes late). US markets close at 5–6 am Korea time, so by 6:30 the previous day's results are in.|スマホが15分ごとに確認し、設定時刻を過ぎると一度お知らせします(最大30分ほど遅れることがあります)。米国市場は韓国時間の朝5〜6時に閉まるので、6時半には前日の結果が出ています。|手机每15分钟检查一次,过了设定时间会提醒一次(最多可能晚30分钟左右)。美股在韩国时间凌晨5~6点收盘,6点半时前一天的结果已经出来。|手機每15分鐘檢查一次,過了設定時間會提醒一次(最多可能晚30分鐘左右)。美股在韓國時間凌晨5~6點收盤,6點半時前一天的結果已經出來。|Das Handy prüft alle 15 Minuten und meldet sich einmal nach der eingestellten Zeit (bis zu ca. 30 Minuten später). US-Börsen schließen um 5–6 Uhr koreanischer Zeit, um 6:30 liegen die Vortagesergebnisse vor.|El móvil comprueba cada 15 minutos y avisa una vez pasada la hora fijada (hasta unos 30 min tarde). Wall Street cierra a las 5–6 h hora de Corea; a las 6:30 ya están los resultados del día anterior.
+＋ D-Day 저장|＋ Save D-Day|＋ D-Dayを保存|＋ 保存D-Day|＋ 儲存D-Day|＋ D-Day speichern|＋ Guardar D-Day
+＋ 이 날 일정|＋ Event on this day|＋ この日の予定|＋ 当天日程|＋ 當天行程|＋ Termin an diesem Tag|＋ Evento en este día
+＋ 추가|＋ Add|＋ 追加|＋ 添加|＋ 新增|＋ Hinzufügen|＋ Añadir
+＋ 추가하기|＋ Add|＋ 追加する|＋ 添加|＋ 新增|＋ Hinzufügen|＋ Añadir
+🌐 언어|🌐 Language|🌐 言語|🌐 语言|🌐 語言|🌐 Sprache|🌐 Idioma
+🌙 위 날짜를 음력 생일로 보고, 해마다 양력 날짜로 바꿔서 알려드려요. (예: 음력 3월 5일 → 날짜칸에 그 해-03-05)|🌙 The date above is treated as a lunar birthday and converted to the solar date every year. (e.g. lunar 3/5 → enter YYYY-03-05)|🌙 上の日付を旧暦の誕生日とみなし、毎年新暦に換算してお知らせします。(例: 旧暦3月5日 → 日付欄にその年-03-05)|🌙 将上面的日期视为农历生日,每年换算为公历提醒。(例:农历3月5日 → 日期栏填该年-03-05)|🌙 將上面的日期視為農曆生日,每年換算為國曆提醒。(例:農曆3月5日 → 日期欄填該年-03-05)|🌙 Das Datum oben gilt als Mond-Geburtstag und wird jedes Jahr ins Sonnendatum umgerechnet. (z. B. Mond 3/5 → JJJJ-03-05 eintragen)|🌙 La fecha se toma como cumpleaños lunar y se convierte cada año a la fecha solar. (p. ej. lunar 3/5 → escribe AAAA-03-05)
+🌙 음력|🌙 Lunar|🌙 旧暦|🌙 农历|🌙 農曆|🌙 Mondkalender|🌙 Lunar
+🎂 매년 같은 양력 날짜|🎂 Same date every year|🎂 毎年同じ新暦の日付|🎂 每年同一公历日期|🎂 每年同一國曆日期|🎂 Jedes Jahr am gleichen Datum|🎂 La misma fecha cada año
+💬 피드백|💬 Feedback|💬 フィードバック|💬 反馈|💬 回饋|💬 Feedback|💬 Comentarios
+💬 확인할 피드백|💬 Feedback to check|💬 確認するフィードバック|💬 待查看的反馈|💬 待查看的回饋|💬 Zu prüfendes Feedback|💬 Comentarios por revisar
+💬 확인할 피드백 (|💬 Feedback to check (|💬 確認するフィードバック (|💬 待查看的反馈 (|💬 待查看的回饋 (|💬 Zu prüfendes Feedback (|💬 Comentarios por revisar (
+💯 만난 날·출생일을 넣으면 100일·200일·…·1000일을 자동으로 세요. (시작일 = 1일째)|💯 Enter a start date (first met, birth) to count 100, 200 … 1000 days automatically. (start date = day 1)|💯 出会った日・誕生日を入れると100日・200日…1000日を自動で数えます。(開始日=1日目)|💯 输入相识日或出生日,自动计算100天、200天…1000天。(开始日=第1天)|💯 輸入相識日或出生日,自動計算100天、200天…1000天。(開始日=第1天)|💯 Startdatum eingeben (Kennenlernen, Geburt), um 100, 200 … 1000 Tage zu zählen. (Starttag = Tag 1)|💯 Introduce una fecha de inicio para contar 100, 200… 1000 días. (inicio = día 1)
+💳 매월 같은 날 (카드값·보험료 등)|💳 Same day every month (card bill, insurance…)|💳 毎月同じ日(カード代・保険料など)|💳 每月同一天(信用卡、保险费等)|💳 每月同一天(信用卡、保險費等)|💳 Jeden Monat am gleichen Tag (Karte, Versicherung…)|💳 El mismo día cada mes (tarjeta, seguro…)
+📅 오늘 일정|📅 Today's events|📅 今日の予定|📅 今天的日程|📅 今天的行程|📅 Heutige Termine|📅 Eventos de hoy
+📅 일정 공유|📅 Share events|📅 予定を共有|📅 分享日程|📅 分享行程|📅 Termine teilen|📅 Compartir eventos
+📈 지수·환율·📰 뉴스는 잠시 뒤 이어서 와요 (안 오면 앱을 열어 주세요)|📈 Indices, rates and 📰 news follow shortly (open the app if they don't)|📈 指数・為替・📰 ニュースは少し後に届きます(届かなければアプリを開いてください)|📈 指数、汇率和📰新闻稍后送达(未收到请打开应用)|📈 指數、匯率和📰新聞稍後送達(未收到請開啟應用程式)|📈 Indizes, Kurse und 📰 Nachrichten folgen gleich (sonst App öffnen)|📈 Índices, cambios y 📰 noticias llegan en breve (si no, abre la app)
+📊 엑셀|📊 Excel|📊 Excel|📊 Excel|📊 Excel|📊 Excel|📊 Excel
+📋 업무 양식|📋 Work forms|📋 業務フォーム|📋 工作表单|📋 工作表單|📋 Arbeitsformulare|📋 Formularios de trabajo
+📌 오늘 알림|📌 Today's alerts|📌 今日の通知|📌 今天的提醒|📌 今天的提醒|📌 Heutige Hinweise|📌 Avisos de hoy
+📌 한 번만 (시험·마감 등)|📌 One time (exam, deadline…)|📌 1回だけ(試験・締切など)|📌 仅一次(考试、截止等)|📌 僅一次(考試、截止等)|📌 Einmalig (Prüfung, Frist…)|📌 Una sola vez (examen, plazo…)
+📖 본문 접기|📖 Collapse|📖 本文を閉じる|📖 收起正文|📖 收合內文|📖 Einklappen|📖 Contraer
+📖 본문 펼치기|📖 Read article|📖 本文を開く|📖 展开正文|📖 展開內文|📖 Artikel lesen|📖 Leer artículo
+📝 텍스트|📝 Text|📝 テキスト|📝 文本|📝 文字|📝 Text|📝 Texto
+📤 공유|📤 Share|📤 共有|📤 分享|📤 分享|📤 Teilen|📤 Compartir
+📤 일정 공유|📤 Share events|📤 予定を共有|📤 分享日程|📤 分享行程|📤 Termine teilen|📤 Compartir eventos
+📰 뉴스|📰 News|📰 ニュース|📰 新闻|📰 新聞|📰 Nachrichten|📰 Noticias
+📲 새 앱 버전 v|📲 New app version v|📲 新しいアプリ v|📲 新版本应用 v|📲 新版本應用程式 v|📲 Neue App-Version v|📲 Nueva versión v
+🔍 건 이름·도면번호|🔍 Job name / drawing no.|🔍 案件名・図面番号|🔍 事项名称·图号|🔍 事項名稱·圖號|🔍 Vorgang / Zeichnungsnr.|🔍 Nombre / n.º de plano
+🔍 화면 크기 (글씨·단추 모두)|🔍 Screen size (text & buttons)|🔍 画面サイズ(文字・ボタンすべて)|🔍 屏幕大小(文字和按钮)|🔍 畫面大小(文字和按鈕)|🔍 Bildschirmgröße (Text & Tasten)|🔍 Tamaño de pantalla (texto y botones)
+🔔 아침 알림에 포함됨|🔔 In morning alert|🔔 朝の通知に含む|🔔 已加入晨间提醒|🔔 已加入晨間提醒|🔔 Im Morgenhinweis|🔔 En el aviso matutino
+🔔 알림|🔔 Notifications|🔔 通知|🔔 提醒|🔔 提醒|🔔 Benachrichtigungen|🔔 Avisos
+🔔 오늘 알림|🔔 Today's alerts|🔔 今日の通知|🔔 今天的提醒|🔔 今天的提醒|🔔 Heutige Hinweise|🔔 Avisos de hoy
+🔕 아침 알림에 넣기|🔕 Add to morning alert|🔕 朝の通知に入れる|🔕 加入晨间提醒|🔕 加入晨間提醒|🔕 Zum Morgenhinweis|🔕 Añadir al aviso matutino
+🖼 그림|🖼 Image|🖼 画像|🖼 图片|🖼 圖片|🖼 Bild|🖼 Imagen
+🖼 그림 불러오는 중…|🖼 Loading image…|🖼 画像を読み込み中…|🖼 正在加载图片…|🖼 正在載入圖片…|🖼 Bild wird geladen…|🖼 Cargando imagen…
+🖼 그림을 아직 못 받았어요 (PC가 클라우드에 올린 뒤 보여요)|🖼 Image not received yet (shows after the PC uploads it)|🖼 画像をまだ受信していません(PCがクラウドに上げた後に表示)|🖼 尚未收到图片(电脑上传到云端后显示)|🖼 尚未收到圖片(電腦上傳到雲端後顯示)|🖼 Bild noch nicht da (erscheint nach dem PC-Upload)|🖼 Imagen aún no recibida (aparece cuando el PC la suba)
+🖼 이미지|🖼 Image|🖼 画像|🖼 图片|🖼 圖片|🖼 Bild|🖼 Imagen
+아직 아래 탭·머리·설정·뉴스 화면만 바뀌어요. 나머지는 차례로 바꿀게요.|Shown in the language of your choice. (Your own events, memos and Korean news stay as they are.)|選んだ言語で表示します。(自分で書いた予定・メモと韓国語ニュースはそのまま)|按所选语言显示。(自己写的日程、备忘和韩语新闻保持原样)|按所選語言顯示。(自己寫的行程、備忘和韓語新聞保持原樣)|Anzeige in der gewählten Sprache. (Eigene Termine, Notizen und koreanische Nachrichten bleiben unverändert.)|Se muestra en el idioma elegido. (Tus eventos, notas y noticias en coreano no cambian.)
+"""

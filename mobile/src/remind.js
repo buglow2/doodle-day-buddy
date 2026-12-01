@@ -2,6 +2,7 @@
 // - 앱(Capacitor)으로 설치된 경우: 앞으로 30일치 알림을 폰에 예약 (앱을 꺼도 울림)
 // - 웹(브라우저)으로 쓰는 경우: 앱을 열 때 '오늘 알림' 카드 + (허용 시) 알림 1회
 import { ddayInfo } from './dday.js';
+import { tr, daysBefore, cnt } from './i18n.js';
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
@@ -10,7 +11,7 @@ const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 export const REMIND_OFFSETS = [7, 3, 1, 0];
 /* v588: 설정에서 D-Day 미리 알림 날짜를 고를 수 있게 (기본 7·3·1일 전·당일) */
 export function remOffsets() { try { const a = JSON.parse(localStorage.getItem('mp_rem_offs') || 'null'); if (Array.isArray(a)) return a.filter(x => [0, 1, 2, 3, 5, 7, 14, 30].includes(x)); } catch {} return REMIND_OFFSETS; }
-const offTxt = o => o === 0 ? '오늘' : o === 1 ? '내일' : o + '일 전';
+const offTxt = o => o === 0 ? tr('오늘') : o === 1 ? tr('내일') : daysBefore(o);
 
 // 날짜별 알림 목록: { 'YYYY-MM-DD': [{icon, text, kind}] }
 export function buildReminders(ddays, events, feedback, days = 30) {
@@ -22,7 +23,7 @@ export function buildReminders(ddays, events, feedback, days = 30) {
     const occ = new Date(info.next + 'T00:00:00');
     remOffsets().forEach(o => { const when = new Date(occ); when.setDate(occ.getDate() - o); const diff = Math.round((when - t0) / 864e5); if (diff < 0 || diff > days) return;
       const what = dd.countUp && info.milestone ? dd.title + ' ' + info.milestone + '일' : dd.title + (info.nthLabel && /번째/.test(info.nthLabel) ? ' (' + info.nthLabel + ')' : '');
-      add(ymd(when), { icon: o === 0 ? '🎉' : '⏰', kind: 'dday', text: (o === 0 ? '오늘은 ' + what : what + ' ' + offTxt(o)) + (dd.isLunar ? ' · 음력' : '') }); });
+      add(ymd(when), { icon: o === 0 ? '🎉' : '⏰', kind: 'dday', text: (o === 0 ? tr('오늘은') + ' ' + what : what + ' ' + offTxt(o)) + (dd.isLunar ? ' · 음력' : '') }); });
   });
   (events || []).forEach(ev => { if (!ev || !ev.date || ev.amount !== undefined) return; const isAlarm = /^🔔/.test(ev.title || '');
     if (!isAlarm) return; const d = new Date(ev.date + 'T00:00:00'); const diff = Math.round((d - t0) / 864e5); if (diff < 0 || diff > days) return;
@@ -46,7 +47,7 @@ export async function scheduleReminders(map, time = '06:30') {
     if (prev.length) { try { await ln.cancel({ notifications: prev.map(id => ({ id })) }); } catch {} }
     const list = []; let n = 0; const now = Date.now();
     Object.keys(map).sort().forEach(ds => { const [y, m, d] = ds.split('-').map(Number); const at = new Date(y, m - 1, d, isNaN(hour) ? 6 : hour, isNaN(minute) ? 30 : minute, 0); if (at.getTime() <= now) return; const items = map[ds]; const id = 7700000 + (n++);
-      list.push({ id, title: items.length === 1 ? items[0].icon + ' ' + items[0].text : '📌 오늘 알림 ' + items.length + '개', body: items.map(x => x.icon + ' ' + x.text).join('\n'), schedule: { at } }); });
+      list.push({ id, title: items.length === 1 ? items[0].icon + ' ' + items[0].text : tr('📌 오늘 알림') + ' ' + cnt(items.length), body: items.map(x => x.icon + ' ' + x.text).join('\n'), schedule: { at } }); });
     if (list.length) await ln.schedule({ notifications: list.slice(0, 60) });
     localStorage.setItem('mp_remind_ids', JSON.stringify(list.map(x => x.id)));
     return true;
@@ -58,7 +59,7 @@ export async function webNotifyToday(items) {
   try {
     if (!items || !items.length || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
     const key = 'mp_webnotified_' + ymd(new Date()); if (localStorage.getItem(key)) return; localStorage.setItem(key, '1');
-    const title = '📌 오늘 알림 ' + items.length + '개', body = items.map(x => x.icon + ' ' + x.text).join('\n');
+    const title = tr('📌 오늘 알림') + ' ' + cnt(items.length), body = items.map(x => x.icon + ' ' + x.text).join('\n');
     if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) { const reg = await navigator.serviceWorker.getRegistration(); if (reg) { reg.showNotification(title, { body }); return; } }
     new Notification(title, { body });
   } catch {}
