@@ -119,6 +119,8 @@ async function createWindow() {
   // v565: 업무 양식 — 파일을 실행하지 않고 탐색기에서 그 파일 위치(폴더)만 보여 줌. 파일이 없으면 상위 폴더라도 엶
   ipcMain.handle('ddb-show-in-folder', (_e, p) => { try { const fs = require('fs'), path = require('path'); p = String(p || ''); if (!p) return false; if (fs.existsSync(p)) { shell.showItemInFolder(p); return true; } let d = path.dirname(p); for (let i = 0; i < 6 && d && !fs.existsSync(d); i++) d = path.dirname(d); if (d && fs.existsSync(d)) { shell.openPath(d); return 'dir'; } } catch (e) {} return false; });
   // v584: DWG 선명 미리보기 — 별도 도우미 프로그램(dwghelper, GPL-3.0 libredwg-web)을 따로 실행. 파일 경로만 주고 선·글자 목록(JSON)만 받음
+  // v586: 업무 양식 — 기록된 경로의 파일을 '읽기만' 해서 미리보기 다시 만들기(실행·수정 안 함)
+  ipcMain.handle('ddb-read-file', (_e, p) => { try { p = String(p || ''); if (!p || !fs.existsSync(p)) return null; const st = fs.statSync(p); if (!st.isFile() || st.size > 200 * 1048576) return null; return fs.readFileSync(p); } catch (e) { return null; } });
   ipcMain.handle('ddb-dwg-render', async (_e, data) => {
     try {
       const p = ddbDwgStart(); if (!p) return { ok: false, err: 'nohelper' };

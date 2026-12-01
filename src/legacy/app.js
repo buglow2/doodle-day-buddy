@@ -2672,7 +2672,7 @@ function DDBWorkForm() {
         return o.jsxs("div", { "data-ddb-wffiles": bk.label, onDragOver: e => { try { if (Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0) { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = "copy"; } } catch (er) {} }, onDrop: e => { e.preventDefault(); e.stopPropagation(); addFiles(e.dataTransfer.files); }, style: { marginTop: 7 }, children: [
             o.jsxs("div", { style: { display: "flex", gap: 6, alignItems: "center", border: "1px dashed rgba(255,255,255,.3)", borderRadius: 6, padding: "6px 8px", fontSize: 12, color: C.sub }, children: [o.jsx("b", { style: { color: C.tx, fontSize: 12 }, children: "📎 " + bk.label }), o.jsx("span", { style: { flex: 1 }, children: "— 실행 없이 파일과 압축파일(zip·rar·7z) 안의 파일 이름들의 이름·경로·날짜 기록 · 끌어 놓기" }), o.jsxs("label", { style: { fontSize: 11.5, padding: "2px 8px", borderRadius: 5, border: "1px solid rgba(255,255,255,.25)", background: "#2d3544", color: C.tx, cursor: "pointer", whiteSpace: "nowrap" }, children: ["파일 찾아 넣기", o.jsx("input", { type: "file", multiple: true, style: { display: "none" }, onChange: e => { addFiles(e.target.files); e.target.value = ""; } })] })] }),
             (v || []).length > 0 ? (() => { const sk = j.id + bk.id; const sel = fSel[sk] || {}; const ids = vv.map(f => f.id); const nSel = ids.filter(id => sel[id]).length; const allOn = nSel === ids.length; const delSel = list => setAsk({ msg: list.length + "개 파일 기록을 지울까요? (실제 파일은 그대로)", ok: () => { setBlock(j.id, s.id, bk.id, old => (old || []).filter(x => !list.includes(x.id)), "파일 기록 " + list.length + "개 삭제"); setFSel(m => ({ ...m, [sk]: {} })); } }); return o.jsxs("div", { "data-ddb-wfselbar": "1", style: { display: "flex", gap: 8, alignItems: "center", marginTop: 5, fontSize: 12, color: C.sub, flexWrap: "wrap" }, children: [o.jsxs("label", { style: { display: "flex", alignItems: "center", gap: 4, cursor: "pointer", color: C.tx }, children: [o.jsx("input", { type: "checkbox", "data-ddb-wfselall": "1", checked: allOn, onChange: e => { const on = e.target.checked; setFSel(m => ({ ...m, [sk]: on ? Object.fromEntries(ids.map(id => [id, true])) : {} })); } }), "전체 선택"] }), o.jsx("span", { children: nSel ? nSel + "개 선택됨" : "파일 " + ids.length + "개 · 체크(Shift+클릭으로 범위)해서 한 번에 지우기" }), nSel ? btn("🗑 선택 " + nSel + "개 삭제", () => delSel(ids.filter(id => sel[id])), { fontSize: 11.5, borderColor: "rgba(248,113,113,.6)" }, "선택한 파일 기록 지우기 (Delete 키도 돼요)", { "data-ddb-wfseldel": "1" }) : null, nSel ? btn("선택 풀기", () => setFSel(m => ({ ...m, [sk]: {} })), { fontSize: 11.5 }) : null, nSel ? btn("🏷 분류·메모", e => { const r = e.currentTarget.getBoundingClientRect(); setFMenu({ x: r.left, y: r.bottom + 4, jid: j.id, sid: s.id, bid: bk.id, ids: ids.filter(id => sel[id]), z: null, note: "", label: "파일 " + nSel + "개" }); }, { fontSize: 11.5, borderColor: "rgba(251,191,36,.6)" }, "선택한 파일을 불량·누락 등으로 분류하고 메모 (파일 위 오른쪽 클릭도 돼요)") : null] }); })() : null,
-            (v || []).length > 0 ? o.jsxs("div", { "data-ddb-wfviewbar": "1", style: { display: "flex", gap: 5, alignItems: "center", marginTop: 4, fontSize: 11.5, color: C.sub, flexWrap: "wrap" }, children: [o.jsx("span", { children: "정렬" }), sortBtn("order", "넣은 순"), sortBtn("date", "날짜순"), sortBtn("name", "파일명순"), o.jsx("span", { style: { width: 1, height: 14, background: "rgba(255,255,255,.25)", margin: "0 4px" } }), o.jsx("span", { children: "보기" }), showBtn("all", "전체", (v || []).length), showBtn("prob", "⚑ 문제 있던 파일", probN, "rgba(248,113,113,.7)"), ...Object.keys(tagCnt).map(t => showBtn(t, t, tagCnt[t], ddbWfTagCol(t)[2])), o.jsx("span", { style: { flex: 1 } }), btn(fView.gal ? "☰ 목록으로 보기" : "🖼 그림으로 보기", () => setFView({ ...fView, gal: !fView.gal }), { fontSize: 11, padding: "1px 8px", ...(fView.gal ? {} : { borderColor: "rgba(52,211,153,.7)" }) }, "도면·그림 미리보기를 한눈에 (DWG 미리보기·DXF·그림·STL·오피스) — 오른쪽 클릭으로 분류", { "data-ddb-wfgal": "1" })] }) : null,
+            (v || []).length > 0 ? o.jsxs("div", { "data-ddb-wfviewbar": "1", style: { display: "flex", gap: 5, alignItems: "center", marginTop: 4, fontSize: 11.5, color: C.sub, flexWrap: "wrap" }, children: [o.jsx("span", { children: "정렬" }), sortBtn("order", "넣은 순"), sortBtn("date", "날짜순"), sortBtn("name", "파일명순"), o.jsx("span", { style: { width: 1, height: 14, background: "rgba(255,255,255,.25)", margin: "0 4px" } }), o.jsx("span", { children: "보기" }), showBtn("all", "전체", (v || []).length), showBtn("prob", "⚑ 문제 있던 파일", probN, "rgba(248,113,113,.7)"), ...Object.keys(tagCnt).map(t => showBtn(t, t, tagCnt[t], ddbWfTagCol(t)[2])), o.jsx("span", { style: { flex: 1 } }), (window.ddbNative && window.ddbNative.readFile) ? btn("🔄 미리보기 다시 만들기", async () => { let n = 0, miss = 0; for (const f of (v || [])) { if (!f.path || !(DDB_THUMB_RE.test(f.name) || /\.zip$/i.test(f.name))) continue; let d = null; try { d = await window.ddbNative.readFile(f.path); } catch (er) {} if (!d) { miss++; continue; } bgThumbs(j.id, s.id, bk.id, [new File([d], f.name)], [f]); n++; } flash(n ? n + "개 파일의 미리보기를 다시 만드는 중이에요" + (miss ? " (찾지 못한 파일 " + miss + "개)" : "") : "다시 만들 파일이 없어요 (기록된 경로에서 파일을 못 찾음)"); }, { fontSize: 11, padding: "1px 8px" }, "기록된 경로에서 파일을 다시 읽어 미리보기를 새로(선명하게) 만들기 — 파일은 실행·수정하지 않음", { "data-ddb-wfregen": "1" }) : null, btn(fView.gal ? "☰ 목록으로 보기" : "🖼 그림으로 보기", () => setFView({ ...fView, gal: !fView.gal }), { fontSize: 11, padding: "1px 8px", ...(fView.gal ? {} : { borderColor: "rgba(52,211,153,.7)" }) }, "도면·그림 미리보기를 한눈에 (DWG 미리보기·DXF·그림·STL·오피스) — 오른쪽 클릭으로 분류", { "data-ddb-wfgal": "1" })] }) : null,
             (v || []).length ? o.jsx("div", { style: { fontSize: 11, color: C.sub, marginTop: 2 }, children: "파일·도면 위 오른쪽 클릭 → 불량·누락 분류·메모 · 미리보기 그림을 누르면 크게(← → 넘기기)" }) : null,
             fView.gal && vv.length ? galEl(vv, shw, isProb, openMenu, { jid: j.id, sid: s.id, bid: bk.id }) : null,
             (v || []).length && !vv.length ? o.jsx("div", { style: { fontSize: 12, color: C.sub, padding: "8px 4px" }, children: "이 조건에 맞는 파일이 없어요 — '전체'를 누르면 다 보여요" }) : null,
@@ -6330,7 +6330,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.148";
+const DDB_VERSION = "1.00.149";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -7883,7 +7883,7 @@ function um({
                 })]
             }), o.jsx(DDBTileBar, {}), o.jsx("span", {
                 className: "text-white/40 text-[10px] px-2 select-none font-mono flex-shrink-0",
-                children: "v585"
+                children: "v586"
             }), (() => {
                 const S = [{
                     k: "cal",
@@ -12551,7 +12551,7 @@ function jw({
     } = vt(), {
         memoTabs: n,
         activeTab: s
-    } = t, a = e ?? s, i = n.find(R => R.id === a), [l, c] = O.useState(""), u = O.useRef(null), ml = O.useRef(null), [h, d] = O.useState(!1), [f, x] = O.useState([0, 0]), p = O.useRef(null), [m, y] = O.useState(() => M0(a ?? "").input), [w, v] = O.useState(() => M0(a ?? "").list); const [mo, setMo] = O.useState("list"); const [selIdx, setSelIdx] = O.useState(0); const escRef = O.useRef(0); const [editId, setEditId] = O.useState(null); const [focusId, setFocusId] = O.useState(null); const [listFocused, setListFocused] = O.useState(false);
+    } = t, a = e ?? s, i = n.find(R => R.id === a), [l, c] = O.useState(""), u = O.useRef(null), ml = O.useRef(null), [h, d] = O.useState(!1), [f, x] = O.useState([0, 0]), p = O.useRef(null), [m, y] = O.useState(() => M0(a ?? "").input), [w, v] = O.useState(() => M0(a ?? "").list); const [mo, setMo] = O.useState("list"); /* v586(사용자 규칙): 메모 탭을 새로 열거나 바꾸면 항상 목록부터 */ O.useEffect(() => { setMo("list"); setEditId(null); setFocusId(null); }, [a]); const [selIdx, setSelIdx] = O.useState(0); const escRef = O.useRef(0); const [editId, setEditId] = O.useState(null); const [focusId, setFocusId] = O.useState(null); const [listFocused, setListFocused] = O.useState(false);
     O.useEffect(() => {
         if (!a) return;
         const R = M0(a);
@@ -12676,7 +12676,7 @@ function jw({
         else if (R.key === "Escape" || ((R.ctrlKey || R.metaKey) && R.key === "ArrowLeft")) { R.preventDefault(); ml.current && ml.current.blur(); setListFocused(false); }
         else if (R.key === "ArrowRight") { R.preventDefault(); if (it && !it.expanded) r({ type: "UPDATE_MEMO_ITEM", tabId: i.id, item: { ...it, expanded: !0 } }); }
         else if (R.key === "ArrowLeft") { R.preventDefault(); if (it && it.expanded) r({ type: "UPDATE_MEMO_ITEM", tabId: i.id, item: { ...it, expanded: !1 } }); }
-        else if (R.key === "Enter") { R.preventDefault(); if (it) r({ type: "UPDATE_MEMO_ITEM", tabId: i.id, item: { ...it, expanded: !it.expanded } }); }
+        else if (R.key === "Enter") { R.preventDefault(); if (!it) return; /* v586(사용자 규칙): Enter = 메모창으로 들어가기(표 메모는 표 보기) */ if (isTbl) { setFocusId(it.id); return; } c(it.content); setEditId(it.id); setMo("input"); setTimeout(() => { try { u.current && u.current.focus(); } catch (er) {} }, 40); }
     }
     O.useEffect(() => { try { if (i && (i.items || []).some(x => x && x.expanded)) r({ type: "UPDATE_MEMO_TAB", tab: { ...i, items: i.items.map(x => x && x.expanded ? { ...x, expanded: !1 } : x) } }); } catch (er) {} }, [i && i.id]);
     O.useEffect(() => { if (mo === "list" && !focusId && ml.current) { ml.current.focus(); const el = ml.current.querySelector('[data-midx="' + Math.min(selIdx, Math.max(0, A.length - 1)) + '"]'); el && el.scrollIntoView({ block: "nearest" }) } }, [mo, selIdx, focusId]);
@@ -12688,8 +12688,8 @@ function jw({
         r({ type: "ADD_MEMO_ITEM", tabId: i.id, item: { id: Ft(), content: l.trim(), createdAt: new Date().toISOString() } }), c(""), (R = u.current) == null || R.focus()
     }
 
-    function persistDraft() {
-        const v = (l || "").trim(); if (!v || !i) return;
+    function persistDraft(v0) {
+        const v = (v0 != null ? String(v0) : (l || "")).trim(); if (!v || !i) return;
         if (editId) { const it = i.items.find(z => z.id === editId); if (it && it.content !== v) r({ type: "UPDATE_MEMO_ITEM", tabId: i.id, item: { ...it, content: v } }); }
         else { r({ type: "ADD_MEMO_ITEM", tabId: i.id, item: { id: Ft(), content: v, createdAt: new Date().toISOString() } }); c(""); }
     }
@@ -12767,7 +12767,7 @@ function jw({
                     onChange: v => c(v),
                     onBlur: () => saveExisting(),
                     onKeyDown: R => {
-                        if (R.key === "Enter" && (R.ctrlKey || R.metaKey)) return H(); if (R.key === "Escape" && !(R.nativeEvent && R.nativeEvent.isComposing)) { R.preventDefault(); R.stopPropagation(); persistDraft(); setEditId(null); c(""); setSelIdx(0); setMo("list"); return; }
+                        if (R.key === "Enter" && (R.ctrlKey || R.metaKey)) return H(); const backToList = () => { let cur = null; try { const el0 = u.current; if (el0 && el0.getAttribute && el0.getAttribute("data-ddb-rich")) cur = ddbRtSer(el0); } catch (er) {} persistDraft(cur); setEditId(null); c(""); setMo("list"); setTimeout(() => { try { if (ml.current) { ml.current.focus(); setListFocused(true); } } catch (er) {} }, 40); }; if (R.key === "Escape" && !(R.nativeEvent && R.nativeEvent.isComposing)) { R.preventDefault(); R.stopPropagation(); backToList(); return; } if ((R.ctrlKey || R.metaKey) && R.key === "ArrowLeft") { R.preventDefault(); R.stopPropagation(); backToList(); return; }
                         if (t.settings.memoKbdNav) { if ((R.ctrlKey || R.metaKey) && R.key === "ArrowLeft") { R.preventDefault(); persistDraft(); setEditId(null); c(""); setSelIdx(0); setMo("list") } else if (R.key === "Escape") escRef.current = Date.now(); else if (R.key === "Backspace" && Date.now() - escRef.current < 1500) { R.preventDefault(); escRef.current = 0; persistDraft(); setEditId(null); c(""); setSelIdx(0); setMo("list") } }
                     },
                     onPaste: R => _(R),
@@ -12816,6 +12816,7 @@ function jw({
                 children: DDBTR("메모가 없습니다")
             }), (focusId ? A.filter(_it => _it.id === focusId) : A).map((R, _mi) => o.jsx("div", { "data-midx": _mi, draggable: !0, onDragStart: ev => { try { const tg = ev.target; if (tg && (/^(TEXTAREA|INPUT|SELECT)$/.test(tg.tagName) || tg.isContentEditable || (tg.closest && tg.closest("[data-ddb-rich]")))) { ev.preventDefault(); return; } const _isT = ddbHasTable(ddbSplitFmt(R.content || "").body); const _tt = _isT ? ddbDocTitle(R.content || "") : String(R.content || "").split("\n")[0].replace(/^[#>*\-\s]+/, "").trim(); ev.dataTransfer.setData("application/ddb-memo", JSON.stringify({ tabId: i.id, itemId: R.id, title: (_tt || "메모").slice(0, 40) })); ev.dataTransfer.effectAllowed = "copy"; } catch (er) {} }, title: "끌어서 상단 기능 줄에 놓으면 바로가기 버튼이 생겨요", className: (listFocused && !focusId && _mi === selIdx) ? "rounded-lg ring-2 ring-blue-400/60" : "", children: o.jsx(qT, {
                 item: R,
+                onOpenEdit: () => { c(R.content); setEditId(R.id); setMo("input"); setFocusId(null); setSelIdx(Math.max(0, A.findIndex(z => z.id === R.id))); setTimeout(() => { try { u.current && u.current.focus(); } catch (er) {} }, 40); },
                 fontSize: t.fontSize,
                 tabColor: i.color,
                 onDelete: () => r({
@@ -13388,7 +13389,8 @@ function qT({
     onFeedback: l,
     onSolo: onSolo,
     soloOn: soloOn,
-    onExitSolo: onExitSolo
+    onExitSolo: onExitSolo,
+    onOpenEdit: onOpenEdit
 }) {
     const [c, u] = O.useState(!1), [h, d] = O.useState(e.content), f = O.useRef(), x = O.useRef(!1), [p, m] = O.useState(!1), [y, w] = O.useState(!1), v = O.useRef(), g = GT(ddbSplitFmt(e.content).body), _ = e.content.split(`
 `), _img0 = DDB_IMG_RE.test(_[0] || ""), k = _img0 ? "🖼 그림" : ddbLinePlain(_[0]), E = (_img0 ? _ : _.slice(1)).join(`
@@ -13437,7 +13439,8 @@ function qT({
 
     function K() {
         if (isDoc) return;
-        clearTimeout(v.current), u(!0), d(e.content)
+        /* v586(사용자 규칙): 더블클릭 = 메모창(위 작성칸)으로 들어가서 고치기. Esc·Ctrl+← = 목록으로 */
+        clearTimeout(v.current); if (onOpenEdit) { onOpenEdit(); return; } u(!0), d(e.content)
     }
     const se = {
             border: "1px solid rgba(255,255,255,0.35)",
@@ -13524,7 +13527,7 @@ function qT({
             })]
         }), o.jsxs("div", {
             className: "absolute top-1 right-1 hidden group-hover:flex gap-0.5 z-10",
-            children: [(!isDoc && !c) ? o.jsx("button", { "data-ddb-memoedit": "1", onMouseDown: re => re.stopPropagation(), onClick: re => { re.stopPropagation(); clearTimeout(v.current); u(!0); d(e.content); }, title: "수정 (더블클릭도 돼요)", className: "p-0.5 rounded text-white/70 hover:text-white text-[11px] leading-none", children: "✏" }) : null, (isDoc && onSolo && !soloOn) ? o.jsx("button", {
+            children: [(!isDoc && !c) ? o.jsx("button", { "data-ddb-memoedit": "1", onMouseDown: re => re.stopPropagation(), onClick: re => { re.stopPropagation(); clearTimeout(v.current); if (onOpenEdit) onOpenEdit(); else { u(!0); d(e.content); } }, title: "메모창에서 고치기 (더블클릭·Enter도 돼요)", className: "p-0.5 rounded text-white/70 hover:text-white text-[11px] leading-none", children: "✏" }) : null, (isDoc && onSolo && !soloOn) ? o.jsx("button", {
                 onClick: re => { re.stopPropagation(), onSolo() },
                 title: "이 표만 보기",
                 className: "p-0.5 rounded text-white/40 hover:text-white text-[11px] leading-none",
