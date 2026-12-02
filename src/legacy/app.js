@@ -3847,6 +3847,9 @@ function ddbRtInsertBlocks(root, range, html) {
     return a;
 }
 if (typeof document !== "undefined" && !document.getElementById("ddb-rich-css")) { try { const st = document.createElement("style"); st.id = "ddb-rich-css"; st.textContent = "[data-ddb-rich]:empty:before{content:attr(data-ph);color:rgba(255,255,255,.6);white-space:pre-wrap;pointer-events:none}[data-ddb-rich]{outline:none;white-space:pre-wrap;word-break:break-word;-webkit-user-select:text;user-select:text;cursor:text}[data-ddb-rich] span[data-ddbimg]{cursor:pointer}[data-ddb-rich] span[data-ddbimg].ddbsel{outline:2px solid #60a5fa;outline-offset:1px}[data-ddb-rich] span[data-ddbimg].ddbsel [data-ddbrz]{display:block !important}"; document.head.appendChild(st); } catch (e) {} }
+/* v592: 메모 표 넣기를 커서 자리에 — 글 칸의 마지막 커서 자리를 기억(표 넣기 단추를 눌러 초점이 옮겨가도) */
+function ddbRtSplitAt(el, rg) { const a = document.createRange(); a.selectNodeContents(el); a.setEnd(rg.startContainer, rg.startOffset); const b = document.createRange(); b.selectNodeContents(el); b.setStart(rg.endContainer, rg.endOffset); const ta = document.createElement("div"); ta.appendChild(a.cloneContents()); const tb = document.createElement("div"); tb.appendChild(b.cloneContents()); return [ddbRtSer(ta), ddbRtSer(tb)]; }
+if (typeof document !== "undefined" && !window.__ddbMemoRangeOn) { window.__ddbMemoRangeOn = 1; document.addEventListener("selectionchange", () => { try { const sl = window.getSelection(); if (!sl || !sl.rangeCount) return; const rg = sl.getRangeAt(0); let n = rg.startContainer; if (n && n.nodeType === 3) n = n.parentNode; const ed = n && n.closest && n.closest("[data-ddb-rich],[data-tb]"); if (ed && ed.isContentEditable) window.__ddbMemoRange = { el: ed, rg: rg.cloneRange() }; } catch (e) {} }); }
 const DDBRichText = O.forwardRef(function DDBRichText(props, ref) {
     const { value, onChange, onBlur, onKeyDown, onPaste, placeholder, className, style, autoFocus, attrs, readOnly } = props;
     const el = O.useRef(null), last = O.useRef(null), sel = O.useRef(null);
@@ -6370,7 +6373,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.154";
+const DDB_VERSION = "1.00.155";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -7923,7 +7926,7 @@ function um({
                 })]
             }), o.jsx(DDBTileBar, {}), o.jsx("span", {
                 className: "text-white/40 text-[10px] px-2 select-none font-mono flex-shrink-0",
-                children: "v591"
+                children: "v592"
             }), (() => {
                 const S = [{
                     k: "cal",
@@ -12634,9 +12637,13 @@ function jw({
         /* v588(사용자 요청): 표를 넣어도 따로 메모로 저장하지 않고 지금 쓰는 메모 안에 넣고 계속 쓰기(표 아래 글·그림 자유롭게) */
         if (!i) return;
         const snip = String(snippet).trim(); if (!snip) return;
-        let cur0 = l; try { const el0 = u.current; if (el0 && el0.getAttribute && el0.getAttribute("data-ddb-rich")) cur0 = ddbRtSer(el0); } catch (er) {}
-        c((String(cur0 || "").trim() ? String(cur0).replace(/\s+$/, "") + "\n\n" : "") + snip + "\n\n");
-        setMo("input"); setFocusId(null);
+        /* v592: 커서가 있던 자리에 표를 넣음(한글처럼). 커서 기억이 없으면 맨 끝 */
+        const mr = window.__ddbMemoRange; const dIns = window.__ddbDocIns;
+        if (mr && mr.el && mr.el.isConnected && mr.el.getAttribute("data-tb") != null && dIns && dIns.root() && dIns.root().contains(mr.el)) { if (dIns.call(snip, mr.el, mr.rg)) { setMo("input"); setFocusId(null); return; } }
+        let cur0 = l; let done = false; try { const el0 = u.current; if (el0 && el0.getAttribute && el0.getAttribute("data-ddb-rich")) { cur0 = ddbRtSer(el0); if (mr && mr.el === el0 && el0.isConnected) { const [a, b] = ddbRtSplitAt(el0, mr.rg); c((a.trim() ? a.replace(/\s+$/, "") + "\n\n" : "") + snip + "\n\n" + b.replace(/^\s*\n/, "")); done = true; } } } catch (er) {}
+        if (!done) c((String(cur0 || "").trim() ? String(cur0).replace(/\s+$/, "") + "\n\n" : "") + snip + "\n\n");
+        window.__ddbMemoRange = null;
+        setMo("input"); setFocusId(null); setTimeout(() => { try { const c0 = document.querySelector('[data-ddb-memo] textarea[data-cell$=":-1:0"]'); if (c0 && !c0.contains(document.activeElement) && document.activeElement !== c0 && !(document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-cell"))) { c0.focus(); c0.select && c0.select(); } } catch (e) {} }, 120);
     }
     function _(R) {
         const K = R.clipboardData.getData("text/html"),
@@ -12900,6 +12907,8 @@ function DDBDocEditor({ content, fontSize, onCommit, itemId, maxH, onSolo, soloO
     const [sel, setSel] = O.useState(null);
     const [hov, setHov] = O.useState(false);
     const [tblArm, setTblArm] = O.useState(null);
+    const insTblRef = O.useRef(null);
+    O.useEffect(() => { if (!hwp || readOnly) return; const me = { root: () => rootRef.current, call: (md, el, rg) => insTblRef.current ? insTblRef.current(md, el, rg) : false }; window.__ddbDocIns = me; return () => { if (window.__ddbDocIns === me) window.__ddbDocIns = null; }; }, [hwp, readOnly]);
     const [editKey, setEditKey] = O.useState(null);
     const pointRef = O.useRef(null);
     const _efInfo = (() => { if (!sel) return null; const bi = sel.bi, r = sel.r, c = sel.c; const bb = blocks[bi]; if (!bb || bb.t !== "table") return null; const v = r < 0 ? bb.headers[c] : ((bb.rows[r] || [])[c]); if (v == null || String(v)[0] !== "=") return null; return { bi: bi, r: r, c: c, val: String(v) }; })();
@@ -12981,6 +12990,7 @@ function DDBDocEditor({ content, fontSize, onCommit, itemId, maxH, onSolo, soloO
     function normalizeBlocks(nb, nf) { const out = []; const map = {}; nb.forEach((b, oi) => { const prev = out[out.length - 1]; if (b.t === "text" && !String(b.s || "").trim() && prev && prev.t === "text" && !String(prev.s || "").trim()) { map[oi] = out.length - 1; return; } map[oi] = out.length; out.push(b); }); if (!out.length) out.push({ t: "text", s: "" }); const rf = remapFmt(nf || {}, bi => (map[bi] != null ? map[bi] : -1)); return { blocks: out, fmt: rf }; }
     /* v591: 표를 글처럼 지우기 — 표 바로 아래 글 맨 앞에서 Backspace(또는 표 바로 위 글 끝에서 Delete): 1번째 = 표 빨간 테두리로 선택, 2번째 = 지움. 위·아래 글은 한 덩어리로 합치고 커서는 이음매에 */
     function killTable(ti) { const b = blocks[ti]; if (!b || b.t !== "table") return; const A = blocks[ti - 1], B = blocks[ti + 1]; let nb, nf, focusBi, joinLines = -1; if (A && B && A.t === "text" && B.t === "text") { const as = String(A.s || "").replace(/\s+$/, ""), bs = String(B.s || "").replace(/^\n+/, ""); joinLines = as ? as.split("\n").length : 0; nb = blocks.slice(0, ti - 1).concat([{ ...A, s: as && bs ? as + "\n" + bs : (as || bs) }], blocks.slice(ti + 2)); nf = remapFmt(fmt, x => x === ti ? -1 : x === ti + 1 ? ti - 1 : x > ti + 1 ? x - 2 : x); focusBi = ti - 1; } else { nb = blocks.filter((_, i) => i !== ti); nf = remapFmt(fmt, x => x === ti ? -1 : (x > ti ? x - 1 : x)); if (!nb.length) nb = [{ t: "text", s: "" }]; focusBi = Math.max(0, Math.min(ti, nb.length - 1)); } setTblArm(null); setSel(null); setBlocks(nb); setFmt(nf); save(nb, nf); setTimeout(() => { try { const el = rootRef.current && rootRef.current.querySelector('[data-tb="' + focusBi + '"]'); if (!el) return; el.focus(); const r = document.createRange(); if (joinLines > 0 && el.childNodes[joinLines - 1]) { r.selectNodeContents(el.childNodes[joinLines - 1]); r.collapse(false); } else { r.selectNodeContents(el); r.collapse(joinLines !== 0 ? false : true); } const sl = window.getSelection(); sl.removeAllRanges(); sl.addRange(r); } catch (e) {} }, 30); }
+    insTblRef.current = (md, el, rg) => { try { const bi = Number(el.getAttribute("data-tb")); if (!(bi >= 0) || !blocks[bi] || blocks[bi].t !== "text") return false; const tb = ddbToBlocks(md).filter(x => x && x.t === "table"); if (!tb.length) return false; const [a, b] = ddbRtSplitAt(el, rg); const ins = [{ t: "text", s: a.replace(/\s+$/, "") }].concat(tb, [{ t: "text", s: b.replace(/^\n+/, "") }]); const nb = blocks.slice(0, bi).concat(ins, blocks.slice(bi + 1)); const add = ins.length - 1; const nf = remapFmt(fmt, x => x > bi ? x + add : x); setBlocks(nb); setFmt(nf); save(nb, nf); setSel(null); setTimeout(() => { try { const c0 = rootRef.current && rootRef.current.querySelector('[data-cell="' + (bi + 1) + ':-1:0"]'); if (c0) { c0.focus(); c0.select && c0.select(); } } catch (e) {} }, 40); return true; } catch (e) { return false; } };
     function delBlock(bi) { let nb = blocks.filter((_, i) => i !== bi); let nf = remapFmt(fmt, x => x === bi ? -1 : (x > bi ? x - 1 : x)); if (!nb.length) nb = [{ t: "text", s: "" }]; const z = normalizeBlocks(nb, nf); nb = z.blocks; nf = z.fmt; setBlocks(nb); setFmt(nf); save(nb, nf); setSel(null); }
     const fmtShiftRow = (bi, at, del) => { const nf = {}; Object.keys(fmt).forEach(k => { const m = /^(\d+):(-?\d+),(\d+)$/.exec(k); if (!m) { nf[k] = fmt[k]; return; } let b2 = +m[1], r2 = +m[2]; const c2 = m[3]; if (b2 !== bi || r2 < 0) { nf[k] = fmt[k]; return; } if (del) { if (r2 === at) return; if (r2 > at) r2--; } else { if (r2 >= at) r2++; } nf[b2 + ":" + r2 + "," + c2] = fmt[k]; }); return nf; };
     const fmtShiftCol = (bi, at, del) => { const nf = {}; Object.keys(fmt).forEach(k => { const m = /^(\d+):(-?\d+),(\d+)$/.exec(k); if (!m) { nf[k] = fmt[k]; return; } const b2 = +m[1], r2 = m[2]; let c2 = +m[3]; if (b2 !== bi) { nf[k] = fmt[k]; return; } if (del) { if (c2 === at) return; if (c2 > at) c2--; } else { if (c2 >= at) c2++; } nf[b2 + ":" + r2 + "," + c2] = fmt[k]; }); return nf; };

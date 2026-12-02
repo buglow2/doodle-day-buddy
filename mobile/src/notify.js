@@ -3,6 +3,7 @@
 // ⚠️ Capacitor 3+는 플러그인을 import 해야 등록됨(window.Capacitor.Plugins 에 자동으로 안 생김) → 직접 import
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { tr } from './i18n.js';
 
 function getLN() { try { return Capacitor.isNativePlatform() ? LocalNotifications : null; } catch { return null; } }
 
@@ -17,7 +18,7 @@ export async function scheduleEventAlarm(ev, time) {
     const at = new Date(y, mo - 1, d, h || 9, m || 0, 0);
     if (at.getTime() < Date.now()) return false;
     await ln.schedule({
-      notifications: [{ id: Math.floor(Math.random() * 1e9), title: 'MomentPlan', body: ev.title || '일정 알림', schedule: { at } }]
+      notifications: [{ id: Math.floor(Math.random() * 1e9), title: 'MomentPlan', body: ev.title || tr('일정 알림'), schedule: { at } }]
     });
     return true;
   } catch { return false; }

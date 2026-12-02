@@ -221,7 +221,7 @@ function HoldSort({ items, render, onChange, label }) {
     // 처음 누른 칸의 작은 줄이 손가락 아래에 있다고 보고, 움직인 거리 ÷ 줄 높이 만큼 자리 이동
     const n = itemsRef.current.length; const to = Math.max(0, Math.min(n - 1, s.i + Math.round((p.clientY - s.sy) / ROW))); s.to = to; setDrag(d => d && { ...d, y: p.clientY, to }); };
   const up = () => finish(true);
-  const down = k => e => { if (e.button) return; const p = (e.touches && e.touches[0]) || e; finish(false); const el = e.currentTarget;
+  const down = k => e => { if (e.button) return; /* v592: 기사 읽는 곳에선 손가락을 오래 대고 있어도 순서 바꾸기 모드로 안 들어감(스크롤 막힘 방지) */ if (e.target && e.target.closest && e.target.closest('[data-nohold]')) return; const p = (e.touches && e.touches[0]) || e; finish(false); const el = e.currentTarget;
     const s = { k, sx: p.clientX, sy: p.clientY, armed: false };
     const opt = { passive: false };
     const targets = [document, el];
@@ -794,18 +794,21 @@ function UpdateBanner() {
 /* v588: 뉴스 한 줄 — 제목 누르면 그 자리에서 요약 펼침/접힘, '본문 펼치기'로 기사 본문만 추려 같은 화면에 (저장 안 함) */
 function NewsItem({ n }) {
   const [open, setOpen] = useState(false); const [body, setBody] = useState(null);
+  /* v592: 기사 글씨 크기 — 이 폰에 기억 */
+  const [fs, setFs0] = useState(() => { const v = +localStorage.getItem('mp_news_fs'); return v >= 12 && v <= 30 ? v : 16; }); const setFs = v => { v = Math.max(12, Math.min(30, v)); setFs0(v); try { localStorage.setItem('mp_news_fs', String(v)); } catch {} };
   const p2 = x => String(x).padStart(2, '0'); const tm = n.at && !isNaN(n.at) ? (n.at.getMonth() + 1) + '.' + n.at.getDate() + ' ' + p2(n.at.getHours()) + ':' + p2(n.at.getMinutes()) : '';
   const loadBody = async () => { if (body && body.paras) { setBody(b => ({ ...b, hide: !b.hide })); return; } if (body && body.loading) return; setBody({ loading: true }); try { setBody(await fetchArticle(n.u)); } catch (e) { setBody({ err: 1 }); } };
   const bs = { padding: '6px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.3)', background: 'rgba(255,255,255,0.08)', color: '#fff', fontSize: 12.5 };
-  return <li data-notr="1" style={{ marginBottom: 6 }}>
+  const fsBtn = (t, d) => <button onClick={e => { e.stopPropagation(); setFs(fs + d); }} style={{ ...bs, padding: '4px 10px', fontWeight: 700, fontSize: d > 0 ? 15 : 12 }}>{t}</button>;
+  return <li data-notr="1" data-nohold="1" style={{ marginBottom: 6 }}>
     <div onClick={() => setOpen(o => !o)} style={{ cursor: 'pointer', color: open ? '#fff' : '#e2e8f0', fontWeight: open ? 700 : 400, lineHeight: 1.45 }}>{n.t} <span style={{ fontSize: 11, color: 'rgba(255,255,255,0.65)' }}>{open ? '▴' : '▾'}</span></div>
-    {open ? <div style={{ margin: '6px 0 8px', padding: '9px 11px', background: 'rgba(255,255,255,0.06)', borderRadius: 9, fontSize: 13.5, lineHeight: 1.65 }}>
-      {(n.src || tm) ? <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.75)', marginBottom: 4 }}>{[n.src, tm].filter(Boolean).join(' · ')}</div> : null}
+    {open ? <div style={{ margin: '6px 0 8px', padding: '9px 11px', background: 'rgba(255,255,255,0.06)', borderRadius: 9, fontSize: Math.max(12, fs - 1.5), lineHeight: 1.65 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}><div style={{ flex: 1, fontSize: 11.5, color: 'rgba(255,255,255,0.75)' }}>{[n.src, tm].filter(Boolean).join(' · ')}</div>{fsBtn('A−', -2)}<span style={{ fontSize: 11, color: 'rgba(255,255,255,0.8)', minWidth: 22, textAlign: 'center' }}>{fs}</span>{fsBtn('A＋', 2)}</div>
       {n.img && !(body && body.paras && !body.hide) ? <img src={n.img} style={{ display: 'block', maxWidth: '100%', borderRadius: 6, marginBottom: 6 }} /> : null}
       {n.d ? <div style={{ color: 'rgba(255,255,255,0.92)' }}>{n.d}</div> : <div style={{ color: 'rgba(255,255,255,0.75)' }}>{tr('요약이 없는 기사예요 — 본문 펼치기를 눌러 보세요')}</div>}
       <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}><button onClick={loadBody} style={bs}>{body && body.loading ? tr('불러오는 중…') : (body && body.paras && !body.hide) ? tr('📖 본문 접기') : tr('📖 본문 펼치기')}</button><button onClick={() => openInApp(n.u)} style={bs}>{tr('원문 열기 ↗')}</button></div>
       {body && body.err ? <div style={{ marginTop: 6, color: '#fcd34d', fontSize: 12.5 }}>{tr('본문을 가져오지 못했어요 — 원문 열기로 보세요')}</div> : null}
-      {body && body.paras && !body.hide ? <div style={{ marginTop: 10, fontSize: 15, lineHeight: 1.8, color: '#f1f5f9' }}>{body.img ? <img src={body.img} style={{ display: 'block', maxWidth: '100%', borderRadius: 6, marginBottom: 8 }} /> : null}{body.paras.map((p, k) => <p key={k} style={{ margin: '0 0 10px' }}>{p}</p>)}<div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.7)' }}>{tr('출처')}: {n.src || '원문'} — {tr('원문 열기로 전체 기사·사진 보기')}</div><button onClick={() => setBody(b => ({ ...b, hide: true }))} style={{ ...bs, marginTop: 8 }}>{tr('📖 본문 접기')}</button></div> : null}
+      {body && body.paras && !body.hide ? <div style={{ marginTop: 10, fontSize: fs, lineHeight: 1.8, color: '#f1f5f9', wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>{body.img ? <img src={body.img} style={{ display: 'block', maxWidth: '100%', borderRadius: 6, marginBottom: 8 }} /> : null}{body.paras.map((p, k) => <p key={k} style={{ margin: '0 0 10px' }}>{p}</p>)}<div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.7)' }}>{tr('출처')}: {n.src || '원문'} — {tr('원문 열기로 전체 기사·사진 보기')}</div><button onClick={() => setBody(b => ({ ...b, hide: true }))} style={{ ...bs, marginTop: 8 }}>{tr('📖 본문 접기')}</button></div> : null}
     </div> : null}
   </li>;
 }

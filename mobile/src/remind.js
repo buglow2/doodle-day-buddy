@@ -76,7 +76,7 @@ export async function scheduleTimers(timers, alarms = [], sound = true) {
     let prev = []; try { prev = JSON.parse(localStorage.getItem('mp_timer_ids') || '[]'); } catch {}
     if (prev.length) { try { await ln.cancel({ notifications: prev.map(id => ({ id })) }); } catch {} }
     const now = Date.now(); let n = 0; const list = [];
-    (timers || []).filter(t => t && t.at > now).slice(0, 40).forEach(t => list.push({ id: 7800000 + (n++), title: '⏱ ' + t.label, body: 'PC에서 설정한 타이머 (' + new Date(t.at).toTimeString().slice(0, 5) + ')', channelId: ch, schedule: { at: new Date(t.at), allowWhileIdle: true } }));
+    (timers || []).filter(t => t && t.at > now).slice(0, 40).forEach(t => list.push({ id: 7800000 + (n++), title: '⏱ ' + t.label, body: tr('PC에서 설정한 타이머 (') + new Date(t.at).toTimeString().slice(0, 5) + ')', channelId: ch, schedule: { at: new Date(t.at), allowWhileIdle: true } }));
     (alarms || []).slice(0, 20).forEach(a => { const [h, m] = a.hm.split(':').map(Number); const body = '알람 ' + a.hm;
       if ((a.days || []).length >= 7) list.push({ id: 7800000 + (n++), title: '⏰ ' + a.label, body, channelId: ch, schedule: { on: { hour: h, minute: m }, allowWhileIdle: true } });
       else a.days.forEach(d => list.push({ id: 7800000 + (n++), title: '⏰ ' + a.label, body, channelId: ch, schedule: { on: { weekday: d + 1, hour: h, minute: m }, allowWhileIdle: true } })); });
@@ -97,8 +97,8 @@ export async function scheduleBriefFallback(map, time = '06:30') {
     await ln.requestPermissions();
     const [h, m] = String(time || '06:30').split(':').map(Number); const now = Date.now(); const list = [];
     for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() + i); d.setHours(isNaN(h) ? 6 : h, isNaN(m) ? 30 : m, 0, 0); if (d.getTime() <= now) continue;
-      const items = (map[ymd(d)] || []); const body = items.map(x => x.icon + ' ' + x.text).concat(['📈 지수·환율·📰 뉴스는 잠시 뒤 이어서 와요 (안 오면 앱을 열어 주세요)']).join('\n');
-      list.push({ id: 880000 + d.getDate(), title: '☀️ 아침 브리핑 ' + (d.getMonth() + 1) + '/' + d.getDate() + (items.length ? ' · 챙길 일 ' + items.length + '개' : ''), body, schedule: { at: d, allowWhileIdle: true } }); }
+      const items = (map[ymd(d)] || []); const body = items.map(x => x.icon + ' ' + x.text).concat([tr('📈 지수·환율·📰 뉴스는 잠시 뒤 이어서 와요 (안 오면 앱을 열어 주세요)')]).join('\n');
+      list.push({ id: 880000 + d.getDate(), title: tr('☀️ 아침 브리핑') + ' ' + (d.getMonth() + 1) + '/' + d.getDate() + (items.length ? ' ' + tr('· 챙길 일') + ' ' + cnt(items.length) : ''), body, schedule: { at: d, allowWhileIdle: true } }); }
     if (list.length) await ln.schedule({ notifications: list });
     localStorage.setItem('mp_brieffb_ids', JSON.stringify(list.map(x => x.id)));
     return true;
