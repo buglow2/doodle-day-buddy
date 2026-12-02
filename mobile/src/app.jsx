@@ -906,6 +906,8 @@ function WorkList({ jobs }) {
         <div style={{ fontSize: 14, color: s.done ? '#bbf7d0' : '#fff' }}>{s.done ? '☑' : '☐'} {i + 1}. {s.name} {s.done ? <span style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.7)' }}>({String(s.done).slice(5)})</span> : null}</div>
         {s.info.length ? <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 2, paddingLeft: 18 }}>{s.info.join(' · ')}</div> : null}
         {s.issues.map((x, k) => <div key={k} style={{ fontSize: 12, color: x.solved ? '#bbf7d0' : '#fecaca', marginTop: 2, paddingLeft: 18 }}>▲ {x.types || '문제'} — {x.text || '(내용 없음)'} {x.solved ? '(해결)' : '(미해결)'}</div>)}
+        {(s.notes || []).map((t, k) => <div key={'n' + k} data-notr="1" style={{ fontSize: 12.5, color: '#e2e8f0', marginTop: 3, marginLeft: 18, padding: '4px 8px', background: 'rgba(255,255,255,0.05)', borderRadius: 6, whiteSpace: 'pre-wrap' }}>📝 {t}</div>)}
+        {(s.files || []).map((x, k) => <div key={'f' + k} data-notr="1" style={{ fontSize: 12.5, marginTop: 3, marginLeft: 18, padding: '4px 8px', borderRadius: 6, background: x.flag ? 'rgba(248,113,113,0.12)' : 'rgba(255,255,255,0.04)', border: '1px solid ' + (x.flag ? 'rgba(248,113,113,0.5)' : 'rgba(255,255,255,0.1)') }}><div style={{ color: '#fff', wordBreak: 'break-all' }}>{x.flag ? '⚑ ' : '📄 '}{x.n}</div>{x.tags.length ? <div style={{ color: '#fca5a5', marginTop: 1 }}>{x.tags.join(' · ')}</div> : null}{x.note ? <div style={{ color: '#fde68a', marginTop: 1 }}>💬 {x.note}</div> : null}</div>)}
       </div>)}</div>
     </details>; }) : <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.75)', padding: 20, textAlign: 'center' }}>{(jobs || []).length ? '조건에 맞는 건이 없어요' : 'PC의 업무 양식에서 만든 건이 여기에 보여요'}</div>}
   </div>;

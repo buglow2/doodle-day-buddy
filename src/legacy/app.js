@@ -6373,7 +6373,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.155";
+const DDB_VERSION = "1.00.156";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -7926,7 +7926,7 @@ function um({
                 })]
             }), o.jsx(DDBTileBar, {}), o.jsx("span", {
                 className: "text-white/40 text-[10px] px-2 select-none font-mono flex-shrink-0",
-                children: "v592"
+                children: "v593"
             }), (() => {
                 const S = [{
                     k: "cal",
@@ -12907,6 +12907,8 @@ function DDBDocEditor({ content, fontSize, onCommit, itemId, maxH, onSolo, soloO
     const [sel, setSel] = O.useState(null);
     const [hov, setHov] = O.useState(false);
     const [tblArm, setTblArm] = O.useState(null);
+    const [tblPick, setTblPick] = O.useState(null);
+    const [askDelTbl, setAskDelTbl] = O.useState(null);
     const insTblRef = O.useRef(null);
     O.useEffect(() => { if (!hwp || readOnly) return; const me = { root: () => rootRef.current, call: (md, el, rg) => insTblRef.current ? insTblRef.current(md, el, rg) : false }; window.__ddbDocIns = me; return () => { if (window.__ddbDocIns === me) window.__ddbDocIns = null; }; }, [hwp, readOnly]);
     const [editKey, setEditKey] = O.useState(null);
@@ -13181,19 +13183,16 @@ function DDBDocEditor({ content, fontSize, onCommit, itemId, maxH, onSolo, soloO
         sep("s3"),
         mi("🎨", "셀 서식…", () => { setGear({ x: Math.min(cmenu.x, window.innerWidth - 220), y: cmenu.y, bi: TB }); }),
         mi("▾", "드롭다운 목록에서 선택", () => { const dl = dvList(TB, C); if (dl) setDvm({ bi: TB, r: R, c: C, x: Math.min(cmenu.x, window.innerWidth - 140), y: cmenu.y, opts: dl }); else setDvp({ bi: TB, col: C, text: "" }); }), sep("s4"),
-        mi("↔", "열 너비 맞춤", () => autoFitCol(TB, C)), mi("▦", "표 전체 복사", () => doCopyMenu(TB, true)), sep("s5"), mi("✕", "표 지우기", () => killTable(TB))
+        mi("↔", "열 너비 맞춤", () => autoFitCol(TB, C)), mi("▦", "표 전체 복사", () => doCopyMenu(TB, true)), sep("s5"), mi("✏", "표 편집 (엑셀 창)", () => setEditTbl(TB)), mi("✕", "표 지우기", () => setAskDelTbl(TB))
     ] })] }), document.body); })() : null;
     const copiedPortal = copied ? Rr.createPortal(o.jsx("div", { style: { position: "fixed", left: "50%", bottom: 40, transform: "translateX(-50%)", zIndex: 2147483660, background: "rgba(16,185,129,0.95)", color: "#04220f", fontWeight: 700, fontSize: 12, padding: "7px 14px", borderRadius: 999, boxShadow: "0 8px 24px rgba(0,0,0,0.4)", pointerEvents: "none" }, children: copied }), document.body) : null;
-    function applyTableEdit(out) { try { const body = ddbSplitFmt(out).body; const bl = ddbToBlocks(body); const tb = bl.find(x => x && x.t === "table"); if (tb) { const nb = blocks.map((x, i) => i === editTbl ? { t: "table", headers: tb.headers, rows: tb.rows } : x); setBlocks(nb); save(nb, fmt); } } catch (e) {} }
+    function applyTableEdit(out) { try { const sp = ddbSplitFmt(out); const bl = ddbToBlocks(sp.body); const ti = bl.findIndex(x => x && x.t === "table"); const tb = bl[ti]; if (tb) { const nb = blocks.map((x, i) => i === editTbl ? { t: "table", headers: tb.headers, rows: tb.rows } : x); /* v593: 엑셀 창에서 바꾼 셀 서식(색·굵게 등)도 메모 표로 */ const pre = editTbl + ":"; const nf = {}; Object.keys(fmt).forEach(k => { if (k.indexOf(pre) !== 0) nf[k] = fmt[k]; }); const sp0 = ti + ":"; Object.keys(sp.fmt || {}).forEach(k => { if (k.indexOf(sp0) === 0) nf[pre + k.slice(sp0.length)] = sp.fmt[k]; }); setBlocks(nb); setFmt(nf); save(nb, nf); } } catch (e) {} }
     O.useEffect(() => { if (editTbl == null) return; const k = e => { if (e.key === "Escape") { e.stopPropagation(); setEditTbl(null); } }; window.addEventListener("keydown", k, true); return () => window.removeEventListener("keydown", k, true); }, [editTbl]);
-    const editTblPortal = (editTbl != null && blocks[editTbl] && blocks[editTbl].t === "table") ? Rr.createPortal(o.jsxs(O.Fragment, { children: [
-        o.jsx("div", { onMouseDown: () => setEditTbl(null), style: { position: "fixed", inset: 0, zIndex: 2147483590, background: "rgba(0,0,0,0.4)" } }),
-        o.jsxs("div", { style: { position: "fixed", zIndex: 2147483591, left: editGeo.x, top: editGeo.y, width: editGeo.w, height: editGeo.h, background: "#0f1420", border: "1px solid rgba(255,255,255,0.18)", borderRadius: 12, display: "flex", flexDirection: "column", overflow: "hidden", boxShadow: "0 12px 40px rgba(0,0,0,0.6)" }, children: [
-            o.jsxs("div", { onMouseDown: _edh.drag, style: { cursor: "grab" }, className: "flex items-center gap-2 px-3 py-2 border-b border-white/10 flex-shrink-0 bg-white/5 select-none", children: [o.jsx("span", { className: "text-white font-semibold text-sm", children: "▦ 표 편집" }), o.jsx("span", { className: "text-white/40 text-[11px]", children: "셀을 눌러 수정 · 제목을 잡고 이동 · 모서리로 크기조절 · Esc/✕ 닫기" }), o.jsx("span", { className: "flex-1" }), o.jsx("button", { onClick: () => setEditTbl(null), className: "text-white/55 hover:text-white text-base leading-none cursor-pointer bg-transparent border-none", children: "✕" })] }),
-            o.jsx("div", { className: "flex-1 overflow-auto p-3 thin-scroll", children: o.jsx(DDBDocEditor, { content: ddbGridToMd(blocks[editTbl].headers, blocks[editTbl].rows), onCommit: applyTableEdit, fontSize: 13, itemId: "aimtbl-" + editTbl, maxH: "none", soloOn: true }, "edt-" + editTbl) }),
-            o.jsx("div", { onMouseDown: _edh.resize, className: "absolute bottom-0 right-0 cursor-nwse-resize", style: { width: 18, height: 18, zIndex: 5 }, children: o.jsx("div", { style: { position: "absolute", right: 3, bottom: 3, width: 8, height: 8, borderRight: "2px solid rgba(255,255,255,0.4)", borderBottom: "2px solid rgba(255,255,255,0.4)" } }) })
-        ] })
-    ] }), document.body) : null;
+    /* v593: 표 지우기 확인창 (Enter=지우기, Esc=취소) */
+    O.useEffect(() => { if (askDelTbl == null) return; const k = e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setAskDelTbl(null); } else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); const t = askDelTbl; setAskDelTbl(null); killTable(t); } }; window.addEventListener("keydown", k, true); return () => window.removeEventListener("keydown", k, true); }, [askDelTbl]);
+    const askDelPortal = askDelTbl != null ? Rr.createPortal(o.jsx("div", { "data-ddb-escfirst": "1", onMouseDown: () => setAskDelTbl(null), style: { position: "fixed", inset: 0, zIndex: 2147483640, background: "rgba(0,0,0,.35)", display: "flex", alignItems: "center", justifyContent: "center" }, children: o.jsxs("div", { "data-ddb-asktbl": "1", onMouseDown: e => e.stopPropagation(), style: { background: "#fff", color: "#1f2937", borderRadius: 8, padding: "16px 18px", minWidth: 260, boxShadow: "0 12px 40px rgba(0,0,0,.45)", fontSize: 14 }, children: [o.jsx("div", { style: { fontWeight: 700, marginBottom: 12 }, children: "표를 삭제하시겠습니까?" }), o.jsxs("div", { style: { display: "flex", gap: 8, justifyContent: "flex-end" }, children: [o.jsx("button", { "data-ddb-asktblok": "1", autoFocus: true, onClick: () => { const t = askDelTbl; setAskDelTbl(null); killTable(t); }, style: { padding: "5px 14px", borderRadius: 5, border: "1px solid #dc2626", background: "#dc2626", color: "#fff", cursor: "pointer" }, children: "삭제 · Enter" }), o.jsx("button", { "data-ddb-esc": "1", onClick: () => setAskDelTbl(null), style: { padding: "5px 14px", borderRadius: 5, border: "1px solid #9ca3af", background: "#fff", color: "#1f2937", cursor: "pointer" }, children: "취소 · Esc" })] })] }) }), document.body) : null;
+    /* v593: 표 편집 창 = 공통 창(DDBFloatWin) — 끌어 이동·8방향 크기·위치 기억·Esc 닫기. 안은 엑셀식(리본·수식줄·A/B 머리글) 편집기 */
+    const editTblPortal = (editTbl != null && blocks[editTbl] && blocks[editTbl].t === "table") ? o.jsx(DDBFloatWin, { id: "memotbl", title: "▦ 표 편집 (엑셀식) — 고친 내용은 바로 메모에 반영 · Esc 닫기", init: () => ({ x: Math.max(20, (window.innerWidth - Math.min(1100, window.innerWidth - 60)) / 2), y: 60, w: Math.min(1100, window.innerWidth - 60), h: Math.min(680, window.innerHeight - 100) }), minW: 420, minH: 260, onClose: () => setEditTbl(null), bodyStyle: { padding: 8, overflow: "auto", background: "#0f1420" }, children: o.jsx(DDBDocEditor, { content: (() => { const sub = {}; const pre = editTbl + ":"; Object.keys(fmt).forEach(k => { if (k.indexOf(pre) === 0) sub["0:" + k.slice(pre.length)] = fmt[k]; }); return ddbJoinFmt(ddbGridToMd(blocks[editTbl].headers, blocks[editTbl].rows), sub); })(), onCommit: applyTableEdit, fontSize: 13, itemId: "aimtbl-" + editTbl, maxH: "none", soloOn: true }, "edt-" + editTbl) }) : null;
     const tbTitle = { ff: "글꼴", fs: "글씨 크기", b: "굵게", u: "밑줄", i: "기울임", bg: "셀 색", fg: "글자 색", al: "왼쪽 정렬", ac: "가운데 정렬", ar: "오른쪽 정렬", bw: "테두리 굵기", bs: "선 모양" };
     const tbDrop = { ff: 1, fs: 1, bg: 1, fg: 1, bw: 1, bs: 1 };
     function tbContent(id) { if (id === "ff") return o.jsx("span", { style: { fontWeight: 700, fontSize: "12px" }, children: "F" }); if (id === "fs") return o.jsx("span", { className: "text-[11px]", children: String(curFs) }); if (id === "b") return o.jsx("span", { style: { fontWeight: 800, fontSize: "12px" }, children: "B" }); if (id === "u") return o.jsx("span", { style: { textDecoration: "underline", fontSize: "12px" }, children: "U" }); if (id === "i") return o.jsx("span", { style: { fontStyle: "italic", fontWeight: 700, fontSize: "12px", fontFamily: "serif" }, children: "I" }); if (id === "bg") return IcFill; if (id === "fg") return o.jsx("span", { style: { fontSize: "12px", fontWeight: 700, borderBottom: "3px solid #ef4444", lineHeight: 1.1 }, children: "가" }); if (id === "al") return alignIc("left"); if (id === "ac") return alignIc("center"); if (id === "ar") return alignIc("right"); if (id === "bw") return o.jsx("div", { style: { width: 16, height: 0, borderTop: "2px solid currentColor" } }); if (id === "bs") return o.jsx("div", { style: { width: 16, height: 0, borderTop: "2px dashed currentColor" } }); return null; }
@@ -13263,7 +13262,8 @@ function DDBDocEditor({ content, fontSize, onCommit, itemId, maxH, onSolo, soloO
         const _view = tv[bi] || null;
         const _hasView = !!(_view && (_view.sort || (_view.filt && Object.keys(_view.filt).length)));
         const _order = _hasView ? ddbTableView(b, _view, (R, C) => ddbCellDisp(b, R, C)) : b.rows.map((_r, _i) => _i);
-        return o.jsxs("div", { "data-block": bi, className: "mb-1.5" + (dragBi === bi ? " opacity-40" : ""), style: { position: "relative", ...((dropBi === bi && dragBi !== null && dragBi !== bi) ? { boxShadow: "0 -3px 0 0 #60a5fa" } : {}) }, children: [
+        return o.jsxs("div", { "data-block": bi, "data-ddb-tblframe": hwp ? "1" : void 0, tabIndex: hwp && !readOnly ? -1 : void 0, onMouseDown: hwp && !readOnly ? (ev => { if (ev.target === ev.currentTarget) { ev.preventDefault(); setTblPick(bi); try { ev.currentTarget.focus(); } catch (e) {} } else if (tblPick != null) setTblPick(null); }) : void 0, onKeyDown: hwp && !readOnly ? (ev => { if (tblPick === bi && ev.target === ev.currentTarget && (ev.key === "Delete" || ev.key === "Backspace")) { ev.preventDefault(); ev.stopPropagation(); setAskDelTbl(bi); } else if (tblPick === bi && ev.target === ev.currentTarget && ev.key === "Escape") { ev.stopPropagation(); setTblPick(null); } }) : void 0, onBlur: hwp ? (ev => { if (tblPick === bi && !(ev.relatedTarget && ev.currentTarget.contains(ev.relatedTarget))) setTblPick(null); }) : void 0, className: "mb-1.5" + (dragBi === bi ? " opacity-40" : ""), style: { position: "relative", ...(hwp ? { padding: 6, margin: "0 -6px 6px", borderRadius: 4, outline: "none", cursor: tblPick === bi ? "default" : "pointer", boxShadow: tblPick === bi ? "inset 0 0 0 2px #60a5fa" : "none" } : {}), ...((dropBi === bi && dragBi !== null && dragBi !== bi) ? { boxShadow: "0 -3px 0 0 #60a5fa" } : {}) }, title: hwp && !readOnly ? "표 바깥 테두리를 누르면 표 선택 → Delete/Backspace로 지우기 · 오른쪽 클릭 → 편집" : void 0, children: [
+            (hwp && !readOnly && tblPick === bi) ? o.jsxs("div", { "data-ddb-tblpickbar": "1", onMouseDown: ev => ev.stopPropagation(), style: { position: "absolute", right: 4, top: -22, zIndex: 7, display: "flex", gap: 4 }, children: [o.jsx("button", { "data-ddb-tbledit": "1", onClick: () => { setTblPick(null); setEditTbl(bi); }, style: { fontSize: 11, padding: "1px 8px", borderRadius: 4, border: "1px solid #60a5fa", background: "#1e293b", color: "#fff", cursor: "pointer" }, children: "✏ 엑셀 창에서 편집" }), o.jsx("button", { onClick: () => setAskDelTbl(bi), style: { fontSize: 11, padding: "1px 8px", borderRadius: 4, border: "1px solid #f87171", background: "#1e293b", color: "#fecaca", cursor: "pointer" }, children: "🗑 표 지우기" })] }) : null,
             (hov && !readOnly && !xlMode && !hwp) ? o.jsx("div", { className: "flex gap-1 items-center", style: { position: "absolute", right: 2, top: -2, zIndex: 6 }, children: ctrl(bi) }) : null,
             tblArm === bi ? o.jsx("div", { "data-ddb-tblarm": "1", style: { fontSize: 11, color: "#fca5a5", margin: "0 0 2px" }, children: "표가 선택됐어요 — 한 번 더 누르면 지워져요 (다른 키 = 취소)" }) : null,
             o.jsxs("table", { onContextMenu: ev => { if (readOnly) return; ev.preventDefault(); ev.stopPropagation(); setCmenu({ x: ev.clientX, y: ev.clientY, bi: bi }); }, style: { borderCollapse: "collapse", tableLayout: "fixed", width: "auto", ...(tblArm === bi ? { outline: "2px solid #f87171", outlineOffset: 2 } : {}) }, children: [
@@ -13289,6 +13289,7 @@ function DDBDocEditor({ content, fontSize, onCommit, itemId, maxH, onSolo, soloO
         (!readOnly && !effSimple && !hwp) ? o.jsxs("div", { style: { position: "sticky", top: 0, zIndex: 12 }, children: [toolbar, formulaBar] }, "topbar") : null,
         null,
         fxPortal,
+        askDelPortal,
         cmenuPortal,
         copiedPortal,
         editTblPortal,
