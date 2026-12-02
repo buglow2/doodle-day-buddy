@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('ddbNative', {
   filePath: (f) => { try { return (webUtils && webUtils.getPathForFile) ? webUtils.getPathForFile(f) : ((f && f.path) || ''); } catch (e) { try { return (f && f.path) || ''; } catch (e2) { return ''; } } },
   // v584: DWG 선명 미리보기 — 별도 도우미 프로그램이 읽은 선·글자 목록 받기
   readFile: (p) => { try { return ipcRenderer.invoke('ddb-read-file', String(p || '')); } catch (e) { return Promise.resolve(null); } },
+  dwgPing: () => { try { return ipcRenderer.invoke('ddb-dwg-ping'); } catch (e) { return Promise.resolve({ ok: false, err: String(e) }); } },
   dwgRender: (u8) => { try { return ipcRenderer.invoke('ddb-dwg-render', u8); } catch (e) { return Promise.resolve({ ok: false, err: String(e) }); } },
   showInFolder: (p) => { try { return ipcRenderer.invoke('ddb-show-in-folder', String(p || '')); } catch (e) { return Promise.resolve(false); } },
   openExternal: (url) => { try { return ipcRenderer.invoke('ddb-open-external', String(url || '')); } catch (e) { return Promise.resolve(false); } },

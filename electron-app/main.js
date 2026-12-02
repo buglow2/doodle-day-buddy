@@ -121,6 +121,8 @@ async function createWindow() {
   // v584: DWG 선명 미리보기 — 별도 도우미 프로그램(dwghelper, GPL-3.0 libredwg-web)을 따로 실행. 파일 경로만 주고 선·글자 목록(JSON)만 받음
   // v586: 업무 양식 — 기록된 경로의 파일을 '읽기만' 해서 미리보기 다시 만들기(실행·수정 안 함)
   ipcMain.handle('ddb-read-file', (_e, p) => { try { p = String(p || ''); if (!p || !fs.existsSync(p)) return null; const st = fs.statSync(p); if (!st.isFile() || st.size > 200 * 1048576) return null; return fs.readFileSync(p); } catch (e) { return null; } });
+  // v588b: 도면 도우미 점검(켜지는지·Node 버전) — 윈도우7 판 화질 문제 확인용
+  ipcMain.handle('ddb-dwg-ping', async () => { try { const p = ddbDwgStart(); if (!p) return { ok: false, err: 'nohelper', dir: ddbDwgDir() }; const id = ++ddbDwgSeq; return await new Promise(res => { const to = setTimeout(() => { delete ddbDwgQ[id]; res({ ok: false, err: 'timeout' }); }, 30000); ddbDwgQ[id] = m => { clearTimeout(to); res({ ...m, electron: process.versions.electron, os: require('os').release() }); }; try { p.stdin.write(JSON.stringify({ id, ping: true }) + '\n'); } catch (er) { clearTimeout(to); res({ ok: false, err: 'write' }); } }); } catch (err) { return { ok: false, err: String((err && err.message) || err) }; } });
   ipcMain.handle('ddb-dwg-render', async (_e, data) => {
     try {
       const p = ddbDwgStart(); if (!p) return { ok: false, err: 'nohelper' };

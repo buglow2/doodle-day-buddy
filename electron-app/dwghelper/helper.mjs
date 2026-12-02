@@ -97,6 +97,7 @@ rl.on('line', line => {
     let id = 0;
     try {
       const q = JSON.parse(line); id = q.id;
+      if (q.ping) { await lib(); process.stdout.write(JSON.stringify({ id, ok: true, node: process.version, arch: process.arch }) + '\n'); return; }
       const buf = fs.readFileSync(q.file);
       const r = await render(buf);
       process.stdout.write(JSON.stringify({ id, ok: true, ...r }) + '\n');
