@@ -1,5 +1,27 @@
 # ko | en | ja | zh(简) | zh-TW(繁) | de | es
 ROWS = r"""
+📁 문서함|📁 Documents|📁 文書箱|📁 文档库|📁 文件庫|📁 Dokumente|📁 Documentos
+📷 사진|📷 Photos|📷 写真|📷 照片|📷 照片|📷 Fotos|📷 Fotos
+불러오지 못했어요|Couldn't load|読み込めませんでした|无法加载|無法載入|Konnte nicht laden|No se pudo cargar
+여는 중…|Opening…|開いています…|正在打开…|正在開啟…|Wird geöffnet…|Abriendo…
+파일을 못 받았어요|Couldn't get the file|ファイルを取得できませんでした|无法获取文件|無法取得檔案|Datei konnte nicht geladen werden|No se pudo obtener el archivo
+올리는 중…|Uploading…|アップロード中…|正在上传…|正在上傳…|Wird hochgeladen…|Subiendo…
+올리지 못했어요 (권한 확인)|Upload failed (check permission)|アップロードできませんでした(権限を確認)|上传失败(请检查权限)|上傳失敗(請檢查權限)|Upload fehlgeschlagen (Berechtigung prüfen)|No se pudo subir (revisa permisos)
+사진 설명 (선택)|Photo caption (optional)|写真の説明(任意)|照片说明(可选)|照片說明(選填)|Bildbeschreibung (optional)|Descripción (opcional)
+📷 찍어서 팀에 올리기|📷 Take a photo for the team|📷 撮ってチームに送る|📷 拍照上传到团队|📷 拍照上傳到團隊|📷 Foto fürs Team aufnehmen|📷 Hacer foto para el equipo
+🖼 앨범에서 골라 올리기|🖼 Choose from album|🖼 アルバムから選ぶ|🖼 从相册选择|🖼 從相簿選擇|🖼 Aus Album wählen|🖼 Elegir del álbum
+🔍 찾기|🔍 Search|🔍 検索|🔍 搜索|🔍 搜尋|🔍 Suchen|🔍 Buscar
+팀 문서함이 비어 있어요 (PC에서 올려요)|Team documents are empty (upload from the PC)|チーム文書箱は空です(PCからアップロード)|团队文档库为空(请在电脑上传)|團隊文件庫是空的(請在電腦上傳)|Keine Team-Dokumente (am PC hochladen)|No hay documentos del equipo (súbelos desde el PC)
+팀 사진이 없어요|No team photos yet|チーム写真はまだありません|还没有团队照片|還沒有團隊照片|Noch keine Teamfotos|Aún no hay fotos del equipo
+팀 일정은 '일정' 권한이 있어야 지울 수 있어요|You need the 'Events' permission to delete team events|チーム予定を削除するには「予定」権限が必要です|删除团队日程需要“日程”权限|刪除團隊行程需要「行程」權限|Zum Löschen von Teamterminen ist die Berechtigung „Termine“ nötig|Necesitas el permiso «Eventos» para borrar eventos del equipo
+팀 일정을 지울까요? (팀원 모두에게서 사라져요)|Delete this team event? (It disappears for everyone)|チーム予定を削除しますか?(全員から消えます)|删除团队日程?(所有成员都看不到)|刪除團隊行程?(所有成員都看不到)|Teamtermin löschen? (Für alle weg)|¿Borrar el evento del equipo? (Desaparece para todos)
+지우지 못했어요|Couldn't delete|削除できませんでした|无法删除|無法刪除|Konnte nicht löschen|No se pudo borrar
+팀 일정을 올리지 못했어요 (권한 확인)|Couldn't add team event (check permission)|チーム予定を追加できませんでした(権限を確認)|无法添加团队日程(请检查权限)|無法新增團隊行程(請檢查權限)|Teamtermin konnte nicht hinzugefügt werden (Berechtigung prüfen)|No se pudo añadir el evento (revisa permisos)
+어디에|Where|どこに|添加到|加到|Wohin|Dónde
+👤 내 일정|👤 My event|👤 自分の予定|👤 我的日程|👤 我的行程|👤 Mein Termin|👤 Mi evento
+🏢 팀|🏢 Team|🏢 チーム|🏢 团队|🏢 團隊|🏢 Team|🏢 Equipo
+팀 일정 보기|Show team events|チーム予定を表示|显示团队日程|顯示團隊行程|Teamtermine anzeigen|Mostrar eventos del equipo
+내가 속한 팀의 일정을 달력에 🏢 표시로 같이 보여요.|Events of your teams appear on the calendar with 🏢.|所属チームの予定をカレンダーに🏢付きで表示します。|你所在团队的日程会以🏢标记显示在日历上。|你所在團隊的行程會以🏢標記顯示在日曆上。|Termine deiner Teams erscheinen mit 🏢 im Kalender.|Los eventos de tus equipos aparecen con 🏢 en el calendario.
 🗂 내 도면집|🗂 My drawings|🗂 自分の図面集|🗂 我的图纸|🗂 我的圖紙|🗂 Meine Zeichnungen|🗂 Mis planos
 🏢 팀 도면집|🏢 Team drawings|🏢 チーム図面集|🏢 团队图纸|🏢 團隊圖紙|🏢 Team-Zeichnungen|🏢 Planos del equipo
 아직 팀이 없어요 — 관리자에게 이메일 초대를 받고, 그 이메일로 로그인하세요|No team yet — get an email invite from your admin and sign in with that email|まだチームがありません — 管理者からメール招待を受け、そのメールでログインしてください|还没有团队 — 请让管理员用邮件邀请你，并用该邮箱登录|還沒有團隊 — 請讓管理員用郵件邀請你，並用該信箱登入|Noch kein Team — lass dich per E-Mail einladen und melde dich mit dieser Adresse an|Aún no hay equipo — pide una invitación por correo y entra con ese correo

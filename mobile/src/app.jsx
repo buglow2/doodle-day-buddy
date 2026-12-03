@@ -5,7 +5,7 @@ import { checkUpdate, applyWebNow, installApk, noteApplied, isNative, WEB_VERSIO
 import { buildReminders, scheduleReminders, scheduleTimers, scheduleBriefFallback, webNotifyToday, askWebPermission, isNativeApp, remOffsets } from './remind.js';
 import { loadBriefCfg, saveBriefCfg, pushBriefCfg, setRemCache, fetchBrief, fetchNews, fetchArticle, newsSrcOf, NEWS_SRC, briefStatus, fmtN, IDX_ALL, FX_ALL, NEWS_ALL, FX_SYM, newsCatsOf } from './brief.js';
 import { scheduleEventAlarm } from './notify.js';
-import { currentUser, signIn, signUp, signOut, pull, push, subscribe, onAuth, sb, myTeams, acceptInvites, teamDwg, teamFileUrl } from './sync.js';
+import { currentUser, signIn, signUp, signOut, pull, push, subscribe, onAuth, sb, myTeams, acceptInvites, teamDwg, teamFileUrl, teamEvents, addTeamEvent, delTeamEvent, subscribeTeam, teamItems, teamSignedUrl, uploadTeamPhoto } from './sync.js';
 import { lunarText, lunarShort, holidayName } from './kcal.js';
 import { ddayInfo, ddayLabel, ddayKindText } from './dday.js';
 
@@ -85,11 +85,18 @@ export default function App() {
   };
   const onSignOut = async () => { await signOut(); setUser(null); };
 
+  /* v599: 팀 일정 — 로그인했으면 내 모든 팀의 일정을 같이 보여 줌(🏢, 켜고 끄기는 설정), 실시간 반영 */
+  const [teams, setTeams] = useState([]); const [teamEv, setTeamEv] = useState([]); const [teamCalOn, setTeamCalOn0] = useState(() => localStorage.getItem('mp_team_cal') !== '0'); const setTeamCalOn = v => { setTeamCalOn0(v); try { localStorage.setItem('mp_team_cal', v ? '1' : '0'); } catch {} };
+  const loadTeamEv = async () => { if (!user) { setTeams([]); setTeamEv([]); return; } await acceptInvites(); const ts = await myTeams(); setTeams(ts); setTeamEv(await teamEvents(ts)); };
+  useEffect(() => { loadTeamEv(); if (!user) return; let t = null; const off = subscribeTeam(() => { clearTimeout(t); t = setTimeout(loadTeamEv, 800); }); return () => { off(); clearTimeout(t); }; }, [user && user.id]);
   const evByDate = useMemo(() => {
     const m = {};
     events.filter(e => e.amount === undefined).forEach(e => { (m[e.date] = m[e.date] || []).push(e); });
+    if (teamCalOn) teamEv.forEach(e => { (m[e.date] = m[e.date] || []).push({ ...e, title: '🏢 ' + e.title + (teams.length > 1 ? ' (' + e.teamName + ')' : '') }); });
     return m;
-  }, [events]);
+  }, [events, teamEv, teamCalOn, teams.length]);
+  const delAny = async id => { if (String(id).indexOf('team:') === 0) { const e = teamEv.find(x => x.id === id); if (!e) return; if (!e.canDel) { alert(tr('팀 일정은 \'일정\' 권한이 있어야 지울 수 있어요')); return; } if (!window.confirm(tr('팀 일정을 지울까요? (팀원 모두에게서 사라져요)'))) return; try { await delTeamEvent(e.rid); loadTeamEv(); } catch { alert(tr('지우지 못했어요')); } return; } deleteEvent(id); refresh(); pushCloud(); };
+  const evTeams = teams.filter(t => t.is_owner || (t.caps && t.caps.event));
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
@@ -108,20 +115,20 @@ export default function App() {
       <UpdateBanner />
       {showAuth && <AuthPanel onClose={() => setShowAuth(false)} onAuthed={onAuthed} />}
       {showShare && <SharePanel evByDate={evByDate} onClose={() => setShowShare(false)} />}
-      {showSet && <SettingsPanel zoom={zoom} setZoom={setZoom} lang={lang} setLang={setLang} timerOn={timerOn} setTimerOn={setTimerOn} user={user} onPull={async () => { const cloud = await pull(); if (cloud) { setAll(cloud); refresh(); } return !!cloud; }} onClose={() => setShowSet(false)} />}
+      {showSet && <SettingsPanel teamCalOn={teamCalOn} setTeamCalOn={setTeamCalOn} teamCount={teams.length} zoom={zoom} setZoom={setZoom} lang={lang} setLang={setLang} timerOn={timerOn} setTimerOn={setTimerOn} user={user} onPull={async () => { const cloud = await pull(); if (cloud) { setAll(cloud); refresh(); } return !!cloud; }} onClose={() => setShowSet(false)} />}
 
       <main style={{ flex: 1, overflowY: 'auto', WebkitOverflowScrolling: 'touch' }}>
-        {tab === 'today' && <Today evByDate={evByDate} ddays={ddays} reminders={reminders} feedback={feedback} timers={timers} alarms={alarms} tsound={tsound} onDel={id => { deleteEvent(id); refresh(); pushCloud(); }} />}
+        {tab === 'today' && <Today evByDate={evByDate} ddays={ddays} reminders={reminders} feedback={feedback} timers={timers} alarms={alarms} tsound={tsound} onDel={delAny} />}
         {tab === 'month' && <Month cur={cur} setCur={setCur} evByDate={evByDate} memos={memos} pcMemos={pcMemos} feedback={feedback} reminders={reminders}
-          onDel={id => { deleteEvent(id); refresh(); pushCloud(); }}
+          onDel={delAny}
           onAddDay={ds => { setAddDate(ds); setTab('add'); }}
           onMemo={(ds, txt) => { setMemo(ds, txt); setMemos(loadMemos()); pushCloud(); }} />}
-        {tab === 'add' && <AddEvent initialDate={addDate} onAdd={(ev, time) => { const it = addEvent(ev); if (time) scheduleEventAlarm(it, time); refresh(); pushCloud(); setTab('month'); }} onImport={txt => { if (importFromPcBackup(txt)) { refresh(); pushCloud(); } }} />}
+        {tab === 'add' && <AddEvent initialDate={addDate} teams={evTeams} onAdd={async (ev, time, teamId) => { if (teamId) { try { await addTeamEvent(teamId, ev); loadTeamEv(); } catch { alert(tr('팀 일정을 올리지 못했어요 (권한 확인)')); return; } setTab('month'); return; } const it = addEvent(ev); if (time) scheduleEventAlarm(it, time); refresh(); pushCloud(); setTab('month'); }} onImport={txt => { if (importFromPcBackup(txt)) { refresh(); pushCloud(); } }} />}
         {tab === 'dday' && <Dday ddays={ddays} onAdd={dd => { addDday(dd); refresh(); pushCloud(); }} onDel={id => { deleteDday(id); refresh(); pushCloud(); }} />}
         {tab === 'ledger' && <Ledger events={events} user={user} onLogin={() => setShowAuth(true)} />}
         {tab === 'work' && <>
-          <div style={{ display: 'flex', gap: 6, padding: '10px 12px 0' }}>{[['wf', '📋 업무 양식'], ['dwg', '📐 도면집']].map(([k, l]) => <button key={k} onClick={() => setWorkView(k)} style={{ flex: 1, padding: '9px 0', borderRadius: 9, border: '1px solid ' + (workView === k ? '#fbbf24' : 'rgba(255,255,255,0.2)'), background: workView === k ? 'rgba(251,191,36,0.2)' : 'transparent', color: '#fff', fontSize: 14, fontWeight: workView === k ? 700 : 400 }}>{l}</button>)}</div>
-          {workView === 'dwg' ? <DwgList items={dwgLib} /> : <WorkList jobs={wfJobs} />}
+          <div style={{ display: 'flex', gap: 6, padding: '10px 12px 0' }}>{[['wf', '📋 업무 양식'], ['dwg', '📐 도면집'], ['doc', '📁 문서함'], ['photo', '📷 사진']].map(([k, l]) => <button key={k} onClick={() => setWorkView(k)} style={{ flex: 1, padding: '9px 0', borderRadius: 9, border: '1px solid ' + (workView === k ? '#fbbf24' : 'rgba(255,255,255,0.2)'), background: workView === k ? 'rgba(251,191,36,0.2)' : 'transparent', color: '#fff', fontSize: 14, fontWeight: workView === k ? 700 : 400 }}>{l}</button>)}</div>
+          {workView === 'dwg' ? <DwgList items={dwgLib} /> : workView === 'doc' || workView === 'photo' ? <TeamShare kind={workView} key={workView} /> : <WorkList jobs={wfJobs} />}
         </>}
       </main>
 
@@ -144,7 +151,7 @@ function EvRow({ e, onDel }) {
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '10px 12px', background: 'rgba(255,255,255,0.04)', borderRadius: 10, marginBottom: 8 }}>
       <span style={{ width: 10, height: 10, borderRadius: 999, background: e.customColor || COLORS[e.color] || '#3b82f6', flexShrink: 0 }} />
       <span style={{ flex: 1, fontSize: 15 }}>{e.title}</span>
-      <button onClick={() => onDel(e.id)} style={{ background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.35)', fontSize: 16 }}>✕</button>
+      {e._team && !e.canDel ? null : <button onClick={() => onDel(e.id)} style={{ background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.35)', fontSize: 16 }}>✕</button>}
     </div>
   );
 }
@@ -328,7 +335,8 @@ function Month({ cur, setCur, evByDate, memos, pcMemos, feedback, reminders, onD
   );
 }
 
-function AddEvent({ initialDate, onAdd, onImport }) {
+function AddEvent({ initialDate, onAdd, onImport, teams }) {
+  const [teamId, setTeamId] = useState('');
   const [title, setTitle] = useState('');
   const [date, setDate] = useState(initialDate || todayStr());
   const [color, setColor] = useState('blue');
@@ -352,7 +360,8 @@ function AddEvent({ initialDate, onAdd, onImport }) {
         <input type="checkbox" checked={alarm} onChange={e => setAlarm(e.target.checked)} /> 알림 받기
       </label>
       {alarm && <input type="time" value={time} onChange={e => setTime(e.target.value)} style={inp} />}
-      <button disabled={!title.trim()} onClick={() => onAdd({ title: title.trim(), date, color }, alarm ? time : null)} style={{ ...bigBtn, opacity: title.trim() ? 1 : 0.4 }}>＋ 추가하기</button>
+      {(teams || []).length ? <><label style={lbl}>어디에</label><select value={teamId} onChange={e => setTeamId(e.target.value)} style={inp}><option value="">👤 내 일정</option>{teams.map(t => <option key={t.team_id} value={t.team_id}>🏢 {t.name} 팀 일정 (팀원 모두에게 보임)</option>)}</select></> : null}
+      <button disabled={!title.trim()} onClick={() => onAdd({ title: title.trim(), date, color }, alarm ? time : null, teamId || null)} style={{ ...bigBtn, opacity: title.trim() ? 1 : 0.4 }}>＋ 추가하기</button>
 
       <div style={{ marginTop: 26, borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 14 }}>
         <label style={lbl}>PC 백업 붙여넣기 (임시 동기화)</label>
@@ -823,7 +832,7 @@ async function openInApp(url) {
 
 
 /* v587: 설정 창 — 1단계: 화면 크기(확대·축소). 알림·뉴스 등은 다음 단계 */
-function SettingsPanel({ zoom, setZoom, lang, setLang, timerOn, setTimerOn, user, onPull, onClose }) {
+function SettingsPanel({ teamCalOn, setTeamCalOn, teamCount, zoom, setZoom, lang, setLang, timerOn, setTimerOn, user, onPull, onClose }) {
   const b = (t, fn, on, k) => <button key={k || t} onClick={fn} style={{ minWidth: 44, padding: '8px 11px', borderRadius: 10, border: '1px solid ' + (on ? '#38bdf8' : 'rgba(255,255,255,0.25)'), background: on ? 'rgba(56,189,248,0.25)' : 'rgba(255,255,255,0.06)', color: '#fff', fontSize: 14, fontWeight: on ? 700 : 400 }}>{t}</button>;
   const sec = (title, kids) => <div style={{ borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: 14 }}><div style={{ fontSize: 14.5, fontWeight: 700, marginBottom: 9 }}>{tr(title)}</div>{kids}</div>;
   const row = (lab, kids) => <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', margin: '6px 0' }}><span style={{ minWidth: 110, fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>{tr(lab)}</span>{kids}</div>;
@@ -846,6 +855,10 @@ function SettingsPanel({ zoom, setZoom, lang, setLang, timerOn, setTimerOn, user
         {sec('🌐 언어', <>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{LANGS.map(([k, nm]) => b(nm, () => setLang(k), lang === k, 'lg' + k))}</div>
           <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 8, lineHeight: 1.5 }}>{tr('선택한 언어로 보여요. (직접 쓴 일정·메모와 한국어 뉴스는 그대로)')}</div>
+        </>)}
+        {sec('🏢 팀', <>
+          {row('팀 일정 보기', <>{b(tr('켜짐'), () => setTeamCalOn(true), !!teamCalOn, 'tcon')}{b(tr('꺼짐'), () => setTeamCalOn(false), !teamCalOn, 'tcoff')}</>)}
+          <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', lineHeight: 1.5 }}>{teamCount ? tr('내가 속한 팀의 일정을 달력에 🏢 표시로 같이 보여요.') : tr('아직 팀이 없어요 — 관리자에게 이메일 초대를 받고, 그 이메일로 로그인하세요')}</div>
         </>)}
         {sec('🔔 알림', <>
           {row('아침 브리핑 알림', <>{b(tr('켜짐'), () => updBc({ on: true }), !!bc.on, 'bon')}{b(tr('꺼짐'), () => updBc({ on: false }), !bc.on, 'boff')}</>)}
@@ -903,11 +916,40 @@ function dwgGroups(list) {
   rest.forEach(x => { if (!used.has(x)) put('기타', x); });
   return Object.keys(out).sort((a, b) => a === '기타' ? 1 : b === '기타' ? -1 : a.localeCompare(b, 'ko', { numeric: true })).map(k => ({ key: k, items: out[k] }));
 }
-function TeamImg({ path }) {
+/* v599: 폰 팀 문서함·팀 사진 — 팀원 모두 같은 내용. 문서는 눌러서 내려받기/열기, 사진은 날짜별·눌러 크게, '📷 찍어서 올리기'(권한 '사진') */
+function TeamShare({ kind }) {
+  const [teams, setTeams] = useState(null); const [tid, setTid] = useState(null); const [rows, setRows] = useState(null); const [err, setErr] = useState(''); const [q, setQ] = useState(''); const [cap, setCap] = useState(''); const [busy, setBusy] = useState(''); const [ver, setVer] = useState({});
+  const load = async () => { setErr(''); await acceptInvites(); const ts = await myTeams(); setTeams(ts); if (!ts.length) { setRows([]); return; } const t = tid && ts.some(x => x.team_id === tid) ? tid : ts[0].team_id; if (t !== tid) setTid(t); try { setRows(await teamItems(t, kind)); } catch (e) { setErr(/relation|does not exist|schema/i.test(String(e && e.message)) ? tr('서버 설정이 아직이에요 (관리자 PC에서 설정 필요)') : tr('불러오지 못했어요')); setRows([]); } };
+  useEffect(() => { load(); const off = subscribeTeam(() => load()); return off; }, [tid, kind]);
+  const tm = (teams || []).find(x => x.team_id === tid); const can = !!(tm && (tm.is_owner || (tm.caps && (tm.caps[kind] !== undefined ? tm.caps[kind] : tm.caps.share))));
+  const open = async (path, name) => { setBusy(tr('여는 중…')); const u = await teamSignedUrl(path, name); setBusy(''); if (u) openInApp(u); else alert(tr('파일을 못 받았어요')); };
+  const shoot = async fl => { const f = fl && fl[0]; if (!f) return; setBusy(tr('올리는 중…')); try { await uploadTeamPhoto(tid, f, cap.trim()); setCap(''); await load(); } catch (e) { alert(tr('올리지 못했어요 (권한 확인)')); } setBusy(''); };
+  const qq = q.trim().toLowerCase(); const vis = (rows || []).filter(r => !qq || (r.name + ' ' + ((r.data || {}).caption || '') + ' ' + ((r.data || {}).folder || '')).toLowerCase().includes(qq));
+  const box = { background: 'rgba(255,255,255,0.05)', borderRadius: 10, padding: '9px 11px', marginBottom: 8 };
+  const small = { fontSize: 11.5, color: 'rgba(255,255,255,0.8)' };
+  let body = null;
+  if (kind === 'doc') { const byF = {}; vis.forEach(r => { const f = (r.data || {}).folder || '공용 양식'; (byF[f] = byF[f] || []).push(r); });
+    body = Object.keys(byF).sort().map(f => <div key={f} style={{ marginBottom: 10 }}><div style={{ fontWeight: 700, fontSize: 14, margin: '4px 2px 6px' }}>📁 {f} <span style={small}>{byF[f].length}</span></div>{byF[f].sort((a, b) => a.name.localeCompare(b.name, 'ko', { numeric: true })).map(r => { const d = r.data || {}; const vs = d.versions || []; return <div key={r.id} data-notr="1" style={box}><div onClick={() => d.file && open(d.file, r.name)} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}><span style={{ fontSize: 24 }}>{/\.(xlsx?|csv)$/i.test(r.name) ? '📊' : /\.hwpx?$/i.test(r.name) ? '📝' : /\.pdf$/i.test(r.name) ? '📕' : /\.docx?$/i.test(r.name) ? '📄' : '📎'}</span><div style={{ flex: 1, minWidth: 0 }}><div style={{ fontSize: 14, fontWeight: 600, wordBreak: 'break-all' }}>{r.name}</div><div style={small}>{String(d.at || r.created_at || '').replace('T', ' ').slice(0, 16)}{d.by ? ' · 👤 ' + d.by : ''}</div></div><span style={{ fontSize: 12, color: '#93c5fd' }}>⬇</span></div>{vs.length ? <div style={{ marginTop: 4 }}><span onClick={() => setVer(m => ({ ...m, [r.id]: !m[r.id] }))} style={{ fontSize: 12, color: '#fde68a', cursor: 'pointer' }}>🕘 {vs.length}</span>{ver[r.id] ? vs.map((v, i) => <div key={i} onClick={() => open(v.file, r.name)} style={{ fontSize: 12, padding: '4px 0 0 30px', color: 'rgba(255,255,255,0.85)' }}>{i + 1}. {String(v.at || '').replace('T', ' ').slice(0, 16)} ⬇</div>) : null}</div> : null}</div>; })}</div>); }
+  else { const byD = {}; vis.forEach(r => { const d = (r.data || {}).day || String(r.created_at || '').slice(0, 10); (byD[d] = byD[d] || []).push(r); });
+    body = Object.keys(byD).sort().reverse().map(d => <div key={d} style={{ marginBottom: 10 }}><div style={{ fontWeight: 700, fontSize: 14, margin: '4px 2px 6px' }}>📅 {d} <span style={small}>{byD[d].length}</span></div><div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>{byD[d].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).map(r => { const x = r.data || {}; return <div key={r.id} data-notr="1" style={{ ...box, padding: 5, marginBottom: 0 }}>{x.thumb ? <div style={{ background: '#fff', borderRadius: 5, overflow: 'hidden' }}><TeamImg path={x.thumb} full={x.file} /></div> : null}{x.caption ? <div style={{ fontSize: 12, marginTop: 3, wordBreak: 'break-all' }}>{x.caption}</div> : null}<div style={small}>{String(x.at || '').replace('T', ' ').slice(11, 16)}{x.by ? ' · ' + x.by.split('@')[0] : ''}</div></div>; })}</div></div>); }
+  return <div style={{ padding: '10px 12px 80px' }}>
+    {(teams || []).length > 1 ? <select value={tid || ''} onChange={e => setTid(e.target.value)} style={{ width: '100%', marginBottom: 8, padding: 8, borderRadius: 8, background: '#151a22', color: '#fff', border: '1px solid rgba(255,255,255,0.25)' }}>{teams.map(t => <option key={t.team_id} value={t.team_id}>🏢 {t.name}</option>)}</select> : tm ? <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>🏢 {tm.name}</div> : null}
+    {kind === 'photo' && tm && can ? <div style={{ ...box, display: 'flex', flexDirection: 'column', gap: 6 }}><input value={cap} onChange={e => setCap(e.target.value)} placeholder={tr('사진 설명 (선택)')} style={{ padding: 8, borderRadius: 8, border: '1px solid rgba(255,255,255,0.25)', background: '#151a22', color: '#fff', fontSize: 14 }} /><label style={{ textAlign: 'center', padding: '11px 0', borderRadius: 9, background: 'rgba(251,191,36,0.25)', border: '1px solid #fbbf24', fontWeight: 700, fontSize: 15 }}>{tr('📷 찍어서 팀에 올리기')}<input type="file" accept="image/*" capture="environment" style={{ display: 'none' }} onChange={e => { shoot(e.target.files); e.target.value = ''; }} /></label><label style={{ textAlign: 'center', padding: '8px 0', borderRadius: 9, border: '1px solid rgba(255,255,255,0.25)', fontSize: 13 }}>{tr('🖼 앨범에서 골라 올리기')}<input type="file" accept="image/*" style={{ display: 'none' }} onChange={e => { shoot(e.target.files); e.target.value = ''; }} /></label></div> : null}
+    {busy ? <div style={{ fontSize: 13, color: '#fde68a', marginBottom: 8 }}>{busy}</div> : null}
+    {err ? <div style={{ fontSize: 13, color: '#fca5a5', marginBottom: 8 }}>{err}</div> : null}
+    {teams && !teams.length ? <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', padding: 16, textAlign: 'center' }}>{tr('아직 팀이 없어요 — 관리자에게 이메일 초대를 받고, 그 이메일로 로그인하세요')}</div> : null}
+    {rows === null ? <div style={{ fontSize: 13, padding: 16, textAlign: 'center' }}>{tr('불러오는 중…')}</div> : null}
+    {(rows || []).length ? <input value={q} onChange={e => setQ(e.target.value)} placeholder={tr('🔍 찾기')} style={{ width: '100%', boxSizing: 'border-box', padding: '9px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.06)', color: '#fff', fontSize: 14, marginBottom: 10 }} /> : null}
+    {rows && !rows.length && tm ? <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', padding: 16, textAlign: 'center' }}>{kind === 'doc' ? tr('팀 문서함이 비어 있어요 (PC에서 올려요)') : tr('팀 사진이 없어요')}</div> : null}
+    {body}
+  </div>;
+}
+function TeamImg({ path, full }) {
   const [url, setUrl] = useState(null); const [err, setErr] = useState(false); const [big, setBig] = useState(false);
   useEffect(() => { let on = true; teamFileUrl(path).then(u => { if (!on) return; if (u) setUrl(u); else setErr(true); }).catch(() => on && setErr(true)); return () => { on = false; }; }, [path]);
   if (!url) return <div style={{ height: 70, fontSize: 11.5, color: '#333', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{err ? '그림을 못 받았어요' : '불러오는 중…'}</div>;
-  return <><img src={url} onClick={() => setBig(true)} style={{ display: 'block', width: '100%', height: 'auto' }} />{big ? <div onClick={() => setBig(false)} style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><img src={url} style={{ maxWidth: '96vw', maxHeight: '90vh', objectFit: 'contain' }} /></div> : null}</>;
+  const [bigU, setBigU] = useState(null); useEffect(() => { if (!big || !full) return; let on = true; teamFileUrl(full).then(u => on && u && setBigU(u)); return () => { on = false; }; }, [big, full]);
+  return <><img src={url} onClick={() => setBig(true)} style={{ display: 'block', width: '100%', height: 'auto' }} />{big ? <div onClick={() => setBig(false)} style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><img src={bigU || url} style={{ maxWidth: '96vw', maxHeight: '90vh', objectFit: 'contain' }} /></div> : null}</>;
 }
 function DwgList({ items: mine }) {
   /* v598: 🏢 팀 도면집 — 팀원 모두 같은 목록 */

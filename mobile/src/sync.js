@@ -107,3 +107,28 @@ export async function teamDwg(teamId) {
 }
 const _tfCache = {};
 export async function teamFileUrl(path) { if (_tfCache[path]) return _tfCache[path]; const { data, error } = await sb.storage.from('team-files').download(path); if (error || !data) return null; const u = URL.createObjectURL(data); _tfCache[path] = u; return u; }
+
+// v599: 폰 팀 달력 — 내가 속한 모든 팀의 팀 일정(team_events). '일정' 권한이 있으면 폰에서 추가·삭제
+export async function teamEvents(teams) {
+  const out = [];
+  for (const t of (teams || [])) { try { const { data } = await sb.from('team_events').select('id,data').eq('team_id', t.team_id); (data || []).forEach(r => { const d = r.data || {}; if (d.date) out.push({ id: 'team:' + r.id, rid: r.id, team_id: t.team_id, teamName: t.name, date: d.date, title: d.title || '', color: d.color, customColor: d.customColor || '#2dd4bf', _team: true, canDel: !!(t.is_owner || (t.caps && t.caps.event)) }); }); } catch {} }
+  return out;
+}
+export async function addTeamEvent(teamId, ev) { const u = await currentUser(); const { error } = await sb.from('team_events').insert({ team_id: teamId, data: { title: ev.title, date: ev.date, color: ev.color, isAllDay: true }, created_by: u && u.id }); if (error) throw error; }
+export async function delTeamEvent(rid) { const { error } = await sb.from('team_events').delete().eq('id', rid); if (error) throw error; }
+export function subscribeTeam(onChange) { try { const ch = sb.channel('m-team-' + Math.random().toString(36).slice(2)).on('postgres_changes', { event: '*', schema: 'public', table: 'team_events' }, () => onChange()).on('postgres_changes', { event: '*', schema: 'public', table: 'team_items' }, () => onChange()).subscribe(); return () => { try { sb.removeChannel(ch); } catch {} }; } catch { return () => {}; } }
+
+// v599: 폰 팀 문서함·팀 사진 — 목록, 내려받기(잠깐 쓰는 주소), 사진 찍어 올리기(권한 '사진')
+export async function teamItems(teamId, kind) { const { data, error } = await sb.from('team_items').select('id,name,data,created_at').eq('team_id', teamId).eq('kind', kind); if (error) throw error; return data || []; }
+export async function teamSignedUrl(path, name) { const { data, error } = await sb.storage.from('team-files').createSignedUrl(path, 3600, name ? { download: name } : undefined); if (error) return null; return data && data.signedUrl; }
+const toWebp = (file, max, q) => new Promise(res => { const u = URL.createObjectURL(file); const im = new Image(); im.onload = () => { try { const r = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => { URL.revokeObjectURL(u); res(b); }, 'image/webp', q); } catch { res(null); } }; im.onerror = () => res(null); im.src = u; });
+export async function uploadTeamPhoto(teamId, file, caption) {
+  const u = await currentUser(); const id = (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()); const ver = Date.now().toString(36); const base = teamId + '/photo/' + id + '/';
+  const big = await toWebp(file, 2560, 0.85); const th = await toWebp(file, 480, 0.8); if (!big) throw new Error('img');
+  const fp = base + ver + '_photo.webp', tp = base + ver + '_thumb.webp';
+  let e1 = (await sb.storage.from('team-files').upload(fp, big, { upsert: true, contentType: 'image/webp' })).error; if (e1) throw e1;
+  if (th) await sb.storage.from('team-files').upload(tp, th, { upsert: true, contentType: 'image/webp' });
+  const d = new Date(); const day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const { error } = await sb.from('team_items').insert({ id, team_id: teamId, kind: 'photo', name: (file.name || 'photo').replace(/\.[^.]+$/, '') + '.webp', data: { caption: caption || '', day, file: fp, thumb: th ? tp : null, size: big.size, by: (u && u.email) || '', at: d.toISOString(), from: 'phone' }, created_by: u && u.id });
+  if (error) throw error;
+}
