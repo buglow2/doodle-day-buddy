@@ -14,7 +14,7 @@ export function remOffsets() { try { const a = JSON.parse(localStorage.getItem('
 const offTxt = o => o === 0 ? tr('오늘') : o === 1 ? tr('내일') : daysBefore(o);
 
 // 날짜별 알림 목록: { 'YYYY-MM-DD': [{icon, text, kind}] }
-export function buildReminders(ddays, events, feedback, days = 30) {
+export function buildReminders(ddays, events, feedback, days = 30, teamEv) {
   const out = {}; const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   const add = (ds, it) => { (out[ds] = out[ds] || []).push(it); };
   (ddays || []).forEach(dd => {
@@ -28,6 +28,7 @@ export function buildReminders(ddays, events, feedback, days = 30) {
   (events || []).forEach(ev => { if (!ev || !ev.date || ev.amount !== undefined) return; const isAlarm = /^🔔/.test(ev.title || '');
     if (!isAlarm) return; const d = new Date(ev.date + 'T00:00:00'); const diff = Math.round((d - t0) / 864e5); if (diff < 0 || diff > days) return;
     add(ev.date, { icon: '🔔', kind: 'alarm', text: String(ev.title).replace(/^🔔\s*/, '') + (ev.memo ? ' — ' + String(ev.memo).split('\n')[0] : '') }); });
+  (teamEv || []).forEach(ev => { if (!ev || !ev.date) return; const d = new Date(ev.date + 'T00:00:00'); const diff = Math.round((d - t0) / 864e5); if (diff < 0 || diff > days) return; add(ev.date, { icon: '🏢', kind: 'team', text: (ev.title || '') + (ev.teamName ? ' (' + ev.teamName + ')' : '') }); });
   const open = (feedback || []).filter(f => f && !f.isDismissed && !f.completedAt);
   if (open.length) for (let i = 0; i <= Math.min(days, 6); i++) { const d = new Date(t0); d.setDate(t0.getDate() + i); add(ymd(d), { icon: '💬', kind: 'feedback', text: '피드백 ' + open.length + '개: ' + open.slice(0, 3).map(f => String(f.content || '').split('\n')[0].slice(0, 20)).join(' · ') + (open.length > 3 ? ' …' : '') }); }
   return out;

@@ -48,7 +48,9 @@ export default function App() {
   const [syncMsg, setSyncMsg] = useState('');
   const refresh = () => { setEvents(loadEvents()); setDdays(loadDdays()); setMemos(loadMemos()); setFeedback(loadFeedback()); setPcMemos(loadPcMemos()); setWfJobs(loadWfJobs()); setDwgLib(loadDwgLib()); setTimers(loadTimers()); setAlarms(loadAlarms()); setTsound(loadTSound()); };
   const [remTick, setRemTick] = useState(0); useEffect(() => { const h = () => setRemTick(t => t + 1); window.addEventListener('mp-rem-cfg', h); return () => window.removeEventListener('mp-rem-cfg', h); }, []);
-  const reminders = useMemo(() => buildReminders(ddays, events, feedback, 30), [ddays, events, feedback, remTick]);
+  const [teams, setTeams] = useState([]); const [teamEv, setTeamEv] = useState([]); const [teamCalOn, setTeamCalOn0] = useState(() => localStorage.getItem('mp_team_cal') !== '0'); const setTeamCalOn = v => { setTeamCalOn0(v); try { localStorage.setItem('mp_team_cal', v ? '1' : '0'); } catch {} };
+  /* v601: 팀 일정도 아침 알림(챙길 일)에 — 팀 일정 보기를 켰을 때 */
+  const reminders = useMemo(() => buildReminders(ddays, events, feedback, 30, teamCalOn ? teamEv : []), [ddays, events, feedback, remTick, teamEv, teamCalOn]);
   const [briefTick, setBriefTick] = useState(0);
   useEffect(() => { const h = () => setBriefTick(t => t + 1); window.addEventListener('mp-brief-cfg', h); return () => window.removeEventListener('mp-brief-cfg', h); }, []);
   // 알림은 아침 브리핑 시간(기본 6:30) 한 번으로 합침: 브리핑 켜짐 → 브리핑 알림 안에 D-Day·일정·피드백을 함께 / 꺼짐 → 같은 시간에 따로 예약
@@ -86,7 +88,6 @@ export default function App() {
   const onSignOut = async () => { await signOut(); setUser(null); };
 
   /* v599: 팀 일정 — 로그인했으면 내 모든 팀의 일정을 같이 보여 줌(🏢, 켜고 끄기는 설정), 실시간 반영 */
-  const [teams, setTeams] = useState([]); const [teamEv, setTeamEv] = useState([]); const [teamCalOn, setTeamCalOn0] = useState(() => localStorage.getItem('mp_team_cal') !== '0'); const setTeamCalOn = v => { setTeamCalOn0(v); try { localStorage.setItem('mp_team_cal', v ? '1' : '0'); } catch {} };
   const loadTeamEv = async () => { if (!user) { setTeams([]); setTeamEv([]); return; } await acceptInvites(); const ts = await myTeams(); setTeams(ts); setTeamEv(await teamEvents(ts)); };
   useEffect(() => { loadTeamEv(); if (!user) return; let t = null; const off = subscribeTeam(() => { clearTimeout(t); t = setTimeout(loadTeamEv, 800); }); return () => { off(); clearTimeout(t); }; }, [user && user.id]);
   const evByDate = useMemo(() => {
