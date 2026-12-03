@@ -5,7 +5,7 @@ import { checkUpdate, applyWebNow, installApk, noteApplied, isNative, WEB_VERSIO
 import { buildReminders, scheduleReminders, scheduleTimers, scheduleBriefFallback, webNotifyToday, askWebPermission, isNativeApp, remOffsets } from './remind.js';
 import { loadBriefCfg, saveBriefCfg, pushBriefCfg, setRemCache, fetchBrief, fetchNews, fetchArticle, newsSrcOf, NEWS_SRC, briefStatus, fmtN, IDX_ALL, FX_ALL, NEWS_ALL, FX_SYM, newsCatsOf } from './brief.js';
 import { scheduleEventAlarm } from './notify.js';
-import { currentUser, signIn, signUp, signOut, pull, push, subscribe, onAuth, sb, myTeams, acceptInvites, teamDwg, teamFileUrl, teamEvents, addTeamEvent, delTeamEvent, subscribeTeam, teamItems, teamSignedUrl, uploadTeamPhoto } from './sync.js';
+import { currentUser, signIn, signUp, signOut, pull, push, subscribe, onAuth, sb, myTeams, acceptInvites, teamDwg, teamFileUrl, teamEvents, addTeamEvent, delTeamEvent, subscribeTeam, teamItems, teamSignedUrl, uploadTeamPhoto, teamWfJobs } from './sync.js';
 import { lunarText, lunarShort, holidayName } from './kcal.js';
 import { ddayInfo, ddayLabel, ddayKindText } from './dday.js';
 
@@ -97,6 +97,9 @@ export default function App() {
   }, [events, teamEv, teamCalOn, teams.length]);
   const delAny = async id => { if (String(id).indexOf('team:') === 0) { const e = teamEv.find(x => x.id === id); if (!e) return; if (!e.canDel) { alert(tr('팀 일정은 \'일정\' 권한이 있어야 지울 수 있어요')); return; } if (!window.confirm(tr('팀 일정을 지울까요? (팀원 모두에게서 사라져요)'))) return; try { await delTeamEvent(e.rid); loadTeamEv(); } catch { alert(tr('지우지 못했어요')); } return; } deleteEvent(id); refresh(); pushCloud(); };
   const evTeams = teams.filter(t => t.is_owner || (t.caps && t.caps.event));
+  /* v600: 팀 업무 양식(폰은 보기) */
+  const [teamWf, setTeamWf] = useState([]);
+  useEffect(() => { if (tab !== 'work' || !teams.length) return; let on = true; teamWfJobs(teams).then(l => on && setTeamWf(l)).catch(() => {}); return () => { on = false; }; }, [tab, teams.length, teamEv.length]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
@@ -128,7 +131,7 @@ export default function App() {
         {tab === 'ledger' && <Ledger events={events} user={user} onLogin={() => setShowAuth(true)} />}
         {tab === 'work' && <>
           <div style={{ display: 'flex', gap: 6, padding: '10px 12px 0' }}>{[['wf', '📋 업무 양식'], ['dwg', '📐 도면집'], ['doc', '📁 문서함'], ['photo', '📷 사진']].map(([k, l]) => <button key={k} onClick={() => setWorkView(k)} style={{ flex: 1, padding: '9px 0', borderRadius: 9, border: '1px solid ' + (workView === k ? '#fbbf24' : 'rgba(255,255,255,0.2)'), background: workView === k ? 'rgba(251,191,36,0.2)' : 'transparent', color: '#fff', fontSize: 14, fontWeight: workView === k ? 700 : 400 }}>{l}</button>)}</div>
-          {workView === 'dwg' ? <DwgList items={dwgLib} /> : workView === 'doc' || workView === 'photo' ? <TeamShare kind={workView} key={workView} /> : <WorkList jobs={wfJobs} />}
+          {workView === 'dwg' ? <DwgList items={dwgLib} /> : workView === 'doc' || workView === 'photo' ? <TeamShare kind={workView} key={workView} /> : <WorkList jobs={wfJobs.concat(teamWf)} />}
         </>}
       </main>
 
@@ -994,13 +997,13 @@ function WorkList({ jobs }) {
     <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>{chip('open', '진행 중 ' + (jobs || []).filter(j => !j.closed).length)}{chip('closed', '마감 ' + (jobs || []).filter(j => j.closed).length)}{chip('all', '전체')}</div>
     <input value={q} onChange={e => setQ(e.target.value)} placeholder="🔍 건 이름·도면번호" style={{ width: '100%', boxSizing: 'border-box', padding: '9px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.06)', color: '#fff', fontSize: 14, marginBottom: 10 }} />
     {list.length ? list.map(j => { const dn = j.steps.filter(s => s.done).length; const open = j.steps.reduce((a, s) => a + s.issues.filter(x => !x.solved).length, 0); return <details key={j.id} onToggle={e => { const o2 = e.currentTarget.open; setOpenJ(m => ({ ...m, [j.id]: o2 })); }} style={{ background: 'rgba(255,255,255,0.05)', borderRadius: 10, marginBottom: 8, padding: '10px 12px', borderLeft: '3px solid ' + (j.closed ? '#22c55e' : '#60a5fa') }}>
-      <summary style={{ listStyle: 'none', cursor: 'pointer' }}><div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><b style={{ flex: 1, fontSize: 15 }}>{j.name || '(이름 없음)'}</b><span style={{ fontSize: 12, color: j.closed ? '#bbf7d0' : 'rgba(255,255,255,0.8)' }}>{j.closed ? '마감' : dn + '/' + j.steps.length}</span></div><div style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', marginTop: 2 }}>{j.tpl}{j.no ? ' · ' + j.no : ''} · {String(j.created).slice(0, 10)}{open ? <span style={{ color: '#fca5a5' }}> · 미해결 문제 {open}</span> : null}</div></summary>
+      <summary style={{ listStyle: 'none', cursor: 'pointer' }}><div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><b style={{ flex: 1, fontSize: 15 }}>{j.team ? '🏢 ' : ''}{j.name || '(이름 없음)'}</b><span style={{ fontSize: 12, color: j.closed ? '#bbf7d0' : 'rgba(255,255,255,0.8)' }}>{j.closed ? '마감' : dn + '/' + j.steps.length}</span></div><div style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', marginTop: 2 }}>{j.tpl}{j.no ? ' · ' + j.no : ''} · {String(j.created).slice(0, 10)}{open ? <span style={{ color: '#fca5a5' }}> · 미해결 문제 {open}</span> : null}</div></summary>
       {openJ[j.id] ? <div style={{ marginTop: 8 }}>{j.steps.map((s, i) => <div key={i} style={{ padding: '6px 0', borderTop: '1px solid rgba(255,255,255,0.07)' }}>
         <div style={{ fontSize: 14, color: s.done ? '#bbf7d0' : '#fff' }}>{s.done ? '☑' : '☐'} {i + 1}. {s.name} {s.done ? <span style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.7)' }}>({String(s.done).slice(5)})</span> : null}</div>
         {s.info.length ? <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 2, paddingLeft: 18 }}>{s.info.join(' · ')}</div> : null}
         {s.issues.map((x, k) => <div key={k} style={{ fontSize: 12, color: x.solved ? '#bbf7d0' : '#fecaca', marginTop: 2, paddingLeft: 18 }}>▲ {x.types || '문제'} — {x.text || '(내용 없음)'} {x.solved ? '(해결)' : '(미해결)'}</div>)}
         {(s.notes || []).map((t, k) => <div key={'n' + k} data-notr="1" style={{ fontSize: 12.5, color: '#e2e8f0', marginTop: 3, marginLeft: 18, padding: '4px 8px', background: 'rgba(255,255,255,0.05)', borderRadius: 6, whiteSpace: 'pre-wrap' }}>📝 {t}</div>)}
-        {(s.files || []).map((x, k) => <div key={'f' + k} data-notr="1" style={{ fontSize: 12.5, marginTop: 3, marginLeft: 18, padding: '4px 8px', borderRadius: 6, background: x.flag ? 'rgba(248,113,113,0.12)' : 'rgba(255,255,255,0.04)', border: '1px solid ' + (x.flag ? 'rgba(248,113,113,0.5)' : 'rgba(255,255,255,0.1)') }}><div style={{ color: '#fff', wordBreak: 'break-all' }}>{x.flag ? '⚑ ' : '📄 '}{x.n}</div>{x.th ? <div style={{ background: '#fff', borderRadius: 6, marginTop: 4, overflow: 'hidden' }}><PhoneImg k={x.th} /></div> : null}{x.tags.length ? <div style={{ color: '#fca5a5', marginTop: 1 }}>{x.tags.join(' · ')}</div> : null}{x.note ? <div style={{ color: '#fde68a', marginTop: 1 }}>💬 {x.note}</div> : null}</div>)}
+        {(s.files || []).map((x, k) => <div key={'f' + k} data-notr="1" style={{ fontSize: 12.5, marginTop: 3, marginLeft: 18, padding: '4px 8px', borderRadius: 6, background: x.flag ? 'rgba(248,113,113,0.12)' : 'rgba(255,255,255,0.04)', border: '1px solid ' + (x.flag ? 'rgba(248,113,113,0.5)' : 'rgba(255,255,255,0.1)') }}><div style={{ color: '#fff', wordBreak: 'break-all' }}>{x.flag ? '⚑ ' : '📄 '}{x.n}</div>{x.th ? <div style={{ background: '#fff', borderRadius: 6, marginTop: 4, overflow: 'hidden' }}>{String(x.th).indexOf('tf:') === 0 ? <TeamImg path={String(x.th).slice(3)} /> : <PhoneImg k={x.th} />}</div> : null}{x.tags.length ? <div style={{ color: '#fca5a5', marginTop: 1 }}>{x.tags.join(' · ')}</div> : null}{x.note ? <div style={{ color: '#fde68a', marginTop: 1 }}>💬 {x.note}</div> : null}</div>)}
       </div>)}</div> : null}
     </details>; }) : <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.75)', padding: 20, textAlign: 'center' }}>{(jobs || []).length ? '조건에 맞는 건이 없어요' : 'PC의 업무 양식에서 만든 건이 여기에 보여요'}</div>}
   </div>;

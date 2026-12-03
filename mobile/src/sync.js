@@ -28,6 +28,12 @@ export async function signOut() { try { await sb.auth.signOut(); } catch {} }
 // PC 앱이 쓰는 기존 테이블 (전체 상태가 data 안에 들어있고, 일정은 data.events / data.ddays)
 const TABLE = 'user_data';
 
+// v600: 업무 양식 한 건 → 폰 요약(단계·칸·파일 분류·메모·BOM)
+function wfSummary(j) { const steps = (j.steps || []).map(s => { const d = (j.data || {})[s.id] || {}; const b = d.b || {}; const info = []; const issues = []; const files = []; const notes = []; const md = t => t ? String(t).slice(5, 16) : '';
+      /* v593: 폰에서도 파일 분류(누락·불량 등)·파일 메모·단계 메모·BOM 요약을 보이게 */
+      const fileRow = (nm, x) => { const tg = (x.tags || []).map(t => t + ((x.tagAt || {})[t] ? ' ' + md(x.tagAt[t]) : '')); if (tg.length || x.note || x.flag || x.thumb) files.push({ n: String(nm).split('/').pop().slice(0, 80), tags: tg.slice(0, 6), note: x.note ? String(x.note).slice(0, 200) + (x.noteAt ? ' (' + md(x.noteAt) + ')' : '') : '', flag: !!x.flag, th: x.thumb || '' }); };
+      Object.values(b).forEach(v => { if (Array.isArray(v)) { v.forEach(x => { if (x && x.at && (x.types || x.text !== undefined)) issues.push({ at: x.at, types: Object.keys(x.types || {}).filter(k => x.types[k]).join('·'), text: String(x.text || '').slice(0, 120), solved: x.solved || null }); if (x && x.name && x.added) { fileRow(x.name, x); (x.zip || []).forEach(z => { if (z && z.n) fileRow(z.n, z); }); } }); const nf = v.filter(x => x && x.name && x.added).length; if (nf) info.push('파일 ' + nf + '개'); } else if (typeof v === 'string') { if (v.trim()) notes.push(v.trim().slice(0, 400)); } else if (v && typeof v === 'object') { if (Array.isArray(v.rows) && Array.isArray(v.cols)) { const ok = v.rows.filter(r => r && r.ok).length; info.push('BOM ' + v.rows.length + '줄 · 확인 ' + ok); } else if (typeof v.v === 'number') info.push('진행 ' + v.v + '%'); else if (typeof v.t === 'string' || typeof v.text === 'string') { const t = String(v.t || v.text || '').trim(); if (t) notes.push(t.slice(0, 400)); } else Object.keys(v).forEach(k => { if (v[k] === true || (v[k] && typeof v[k] !== 'object')) info.push(k); }); } }); return { name: s.name || '', done: d.done || null, info: info.slice(0, 12), issues, files: files.slice(0, 120), notes: notes.slice(0, 5) }; }); return { id: j.id, name: j.name || '', no: j.no || '', tpl: j.tplName || '', created: j.created || '', closed: j.closed || null, steps }; }
+
 // PC 메모(메모 탭 항목)·피드백 메모는 폰에서 '보기 전용'으로 가져옴 (용량 줄이려고 앞부분만)
 function pcExtras(d) {
   const pcMemos = [];
@@ -40,10 +46,7 @@ function pcExtras(d) {
   const timers = tc.phone ? (st.timers || []).filter(t => t && !t.done && t.at > now).map(t => ({ id: t.id, label: String(t.label || '타이머').slice(0, 120), at: t.at })) : [];
   const alarms = tc.phone ? (st.alarms || []).filter(a => a && a.on && /^\d{1,2}:\d{2}$/.test(a.hm || '') && (a.days || []).length).map(a => ({ id: a.id, label: String(a.label || '알람').slice(0, 120), hm: a.hm, days: a.days })) : [];
   // v573: PC 업무 양식(건) 요약 — 폰은 보기 전용
-  const wfJobs = []; try { const wf = st.wf || {}; (wf.jobs || []).slice(0, 80).forEach(j => { if (!j) return; const steps = (j.steps || []).map(s => { const d = (j.data || {})[s.id] || {}; const b = d.b || {}; const info = []; const issues = []; const files = []; const notes = []; const md = t => t ? String(t).slice(5, 16) : '';
-      /* v593: 폰에서도 파일 분류(누락·불량 등)·파일 메모·단계 메모·BOM 요약을 보이게 */
-      const fileRow = (nm, x) => { const tg = (x.tags || []).map(t => t + ((x.tagAt || {})[t] ? ' ' + md(x.tagAt[t]) : '')); if (tg.length || x.note || x.flag || x.thumb) files.push({ n: String(nm).split('/').pop().slice(0, 80), tags: tg.slice(0, 6), note: x.note ? String(x.note).slice(0, 200) + (x.noteAt ? ' (' + md(x.noteAt) + ')' : '') : '', flag: !!x.flag, th: x.thumb || '' }); };
-      Object.values(b).forEach(v => { if (Array.isArray(v)) { v.forEach(x => { if (x && x.at && (x.types || x.text !== undefined)) issues.push({ at: x.at, types: Object.keys(x.types || {}).filter(k => x.types[k]).join('·'), text: String(x.text || '').slice(0, 120), solved: x.solved || null }); if (x && x.name && x.added) { fileRow(x.name, x); (x.zip || []).forEach(z => { if (z && z.n) fileRow(z.n, z); }); } }); const nf = v.filter(x => x && x.name && x.added).length; if (nf) info.push('파일 ' + nf + '개'); } else if (typeof v === 'string') { if (v.trim()) notes.push(v.trim().slice(0, 400)); } else if (v && typeof v === 'object') { if (Array.isArray(v.rows) && Array.isArray(v.cols)) { const ok = v.rows.filter(r => r && r.ok).length; info.push('BOM ' + v.rows.length + '줄 · 확인 ' + ok); } else if (typeof v.v === 'number') info.push('진행 ' + v.v + '%'); else if (typeof v.t === 'string' || typeof v.text === 'string') { const t = String(v.t || v.text || '').trim(); if (t) notes.push(t.slice(0, 400)); } else Object.keys(v).forEach(k => { if (v[k] === true || (v[k] && typeof v[k] !== 'object')) info.push(k); }); } }); return { name: s.name || '', done: d.done || null, info: info.slice(0, 12), issues, files: files.slice(0, 120), notes: notes.slice(0, 5) }; }); wfJobs.push({ id: j.id, name: j.name || '', no: j.no || '', tpl: j.tplName || '', created: j.created || '', closed: j.closed || null, steps }); }); } catch (e) {}
+  const wfJobs = []; try { const wf = st.wf || {}; (wf.jobs || []).slice(0, 80).forEach(j => { if (!j) return; wfJobs.push(wfSummary(j)); }); } catch (e) {}
   // v596: PC 도면집 — 이름·날짜·미리보기 키만(그림은 클라우드 사진에서)
   const dwgLib = ((st.dwgLib || {}).items || []).slice(0, 3000).map(x => ({ n: String(x.name || '').slice(0, 120), m: x.mtime || 0, a: String(x.added || '').slice(0, 16), th: x.thumb || '', q: x.thq || '' }));
   return { pcMemos: pcMemos.slice(0, 800), feedback, timers, alarms, tsound: tc.phoneSound !== false, wfJobs, dwgLib };
@@ -131,4 +134,18 @@ export async function uploadTeamPhoto(teamId, file, caption) {
   const d = new Date(); const day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   const { error } = await sb.from('team_items').insert({ id, team_id: teamId, kind: 'photo', name: (file.name || 'photo').replace(/\.[^.]+$/, '') + '.webp', data: { caption: caption || '', day, file: fp, thumb: th ? tp : null, size: big.size, by: (u && u.email) || '', at: d.toISOString(), from: 'phone' }, created_by: u && u.id });
   if (error) throw error;
+}
+
+// v600: 팀 업무 양식 — 칸 단위로 저장된 것을 한 건으로 다시 모아 요약(폰은 보기)
+export async function teamWfJobs(teams) {
+  const out = [];
+  for (const t of (teams || [])) { try {
+    const items = await teamItems(t.team_id, 'wf'); if (!items.length) continue;
+    const { data: cells } = await sb.from('team_wf_cells').select('job_id,cell,data').eq('team_id', t.team_id);
+    const byJ = {}; (cells || []).forEach(c => { (byJ[c.job_id] = byJ[c.job_id] || []).push(c); });
+    items.forEach(it => { const cs = byJ[it.id] || []; const m = cs.find(c => c.cell === 'meta'); if (!m || !m.data) return; const j = { ...m.data, id: it.id, data: {} };
+      cs.forEach(c => { if (c.cell.indexOf('d:') === 0) { const sid = c.cell.slice(2); j.data[sid] = { ...(j.data[sid] || {}), ...(c.data || {}) }; } else if (c.cell.indexOf('b:') === 0) { const p = c.cell.split(':'); const sid = p[1], bid = p.slice(2).join(':'); const d = j.data[sid] = j.data[sid] || {}; d.b = { ...(d.b || {}), [bid]: c.data }; } });
+      const sm = wfSummary(j); sm.team = t.name; sm.tthumb = true; out.push(sm); });
+  } catch {} }
+  return out;
 }
