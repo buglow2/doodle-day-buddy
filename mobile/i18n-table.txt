@@ -1,5 +1,13 @@
 # ko | en | ja | zh(简) | zh-TW(繁) | de | es
 ROWS = r"""
+📐 도면집|📐 Drawings|📐 図面集|📐 图纸集|📐 圖紙集|📐 Zeichnungen|📐 Planos
+🔍 도면 이름 찾기|🔍 Search drawings|🔍 図面名で検索|🔍 搜索图纸名称|🔍 搜尋圖紙名稱|🔍 Zeichnung suchen|🔍 Buscar plano
+파일명|File name|ファイル名|文件名|檔名|Dateiname|Nombre
+파일 날짜|File date|ファイル日付|文件日期|檔案日期|Dateidatum|Fecha de archivo
+넣은 날짜|Added|追加日|添加日期|加入日期|Hinzugefügt|Añadido
+PC의 📐 도면집에 넣은 도면이 여기에 보여요|Drawings added to 📐 Drawings on the PC appear here|PCの📐図面集に入れた図面がここに表示されます|在电脑📐图纸集中添加的图纸会显示在这里|在電腦📐圖紙集中加入的圖紙會顯示在這裡|Zeichnungen aus 📐 Zeichnungen am PC erscheinen hier|Los planos añadidos en 📐 Planos del PC aparecen aquí
+미리보기 없음|No preview|プレビューなし|无预览|無預覽|Keine Vorschau|Sin vista previa
+넣음|Added|追加|添加|加入|Hinzugefügt|Añadido
 (꺼짐)|(off)|(オフ)|(关闭)|(關閉)|(aus)|(apagado)
 (내용 없음)|(no content)|(内容なし)|(无内容)|(無內容)|(kein Inhalt)|(sin contenido)
 (미해결)|(unresolved)|(未解決)|(未解决)|(未解決)|(offen)|(sin resolver)

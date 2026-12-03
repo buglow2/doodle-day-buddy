@@ -5,11 +5,11 @@
 const KEY = 'momentplan_mobile_v1';
 
 function readAll() {
-  try { const d = JSON.parse(localStorage.getItem(KEY) || 'null') || {}; return { events: d.events || [], ddays: d.ddays || [], memos: d.memos || {}, feedback: d.feedback || [], pcMemos: d.pcMemos || [], timers: d.timers || [], alarms: d.alarms || [], tsound: d.tsound !== false, wfJobs: d.wfJobs || [] }; }
-  catch { return { events: [], ddays: [], memos: {}, feedback: [], pcMemos: [], timers: [], alarms: [], tsound: true, wfJobs: [] }; }
+  try { const d = JSON.parse(localStorage.getItem(KEY) || 'null') || {}; return { events: d.events || [], ddays: d.ddays || [], memos: d.memos || {}, feedback: d.feedback || [], pcMemos: d.pcMemos || [], timers: d.timers || [], alarms: d.alarms || [], tsound: d.tsound !== false, wfJobs: d.wfJobs || [], dwgLib: d.dwgLib || [] }; }
+  catch { return { events: [], ddays: [], memos: {}, feedback: [], pcMemos: [], timers: [], alarms: [], tsound: true, wfJobs: [], dwgLib: [] }; }
 }
 function writeAll(data) {
-  try { localStorage.setItem(KEY, JSON.stringify({ events: data.events || [], ddays: data.ddays || [], memos: data.memos || {}, feedback: data.feedback || [], pcMemos: data.pcMemos || [], timers: data.timers || [], alarms: data.alarms || [], tsound: data.tsound !== false, wfJobs: data.wfJobs || [] })); } catch {}
+  try { localStorage.setItem(KEY, JSON.stringify({ events: data.events || [], ddays: data.ddays || [], memos: data.memos || {}, feedback: data.feedback || [], pcMemos: data.pcMemos || [], timers: data.timers || [], alarms: data.alarms || [], tsound: data.tsound !== false, wfJobs: data.wfJobs || [], dwgLib: data.dwgLib || [] })); } catch {}
   // TODO(동기화): 여기서 Supabase에 업로드하면 PC와 공유됩니다.
   // 예) supabase.from('user_events').upsert(data.events)
 }
@@ -17,9 +17,10 @@ function writeAll(data) {
 export function loadEvents() { return readAll().events || []; }
 export function loadDdays() { return readAll().ddays || []; }
 export function getAll() { return { ...readAll(), deleted: loadDeleted() }; }
-export function setAll(data) { const cur = readAll(); writeAll({ events: data.events || [], ddays: data.ddays || [], memos: data.memos || {}, feedback: data.feedback || cur.feedback || [], pcMemos: data.pcMemos || cur.pcMemos || [], timers: data.timers || cur.timers || [], alarms: data.alarms || cur.alarms || [], tsound: data.tsound != null ? data.tsound : cur.tsound, wfJobs: data.wfJobs || cur.wfJobs || [] }); }
+export function setAll(data) { const cur = readAll(); writeAll({ events: data.events || [], ddays: data.ddays || [], memos: data.memos || {}, feedback: data.feedback || cur.feedback || [], pcMemos: data.pcMemos || cur.pcMemos || [], timers: data.timers || cur.timers || [], alarms: data.alarms || cur.alarms || [], tsound: data.tsound != null ? data.tsound : cur.tsound, wfJobs: data.wfJobs || cur.wfJobs || [], dwgLib: data.dwgLib || cur.dwgLib || [] }); }
 export function loadFeedback() { return readAll().feedback || []; }
 export function loadWfJobs() { return readAll().wfJobs || []; }
+export function loadDwgLib() { return readAll().dwgLib || []; }
 export function loadPcMemos() { return readAll().pcMemos || []; }
 export function loadAlarms() { return readAll().alarms || []; }
 export function loadTSound() { return readAll().tsound !== false; }

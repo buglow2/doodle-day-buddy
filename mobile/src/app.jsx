@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { loadEvents, loadDdays, addEvent, deleteEvent, addDday, deleteDday, importFromPcBackup, getAll, setAll, loadMemos, setMemo, loadFeedback, loadPcMemos, loadWfJobs, loadTimers, loadAlarms, loadTSound, COLORS } from './data.js';
+import { loadEvents, loadDdays, addEvent, deleteEvent, addDday, deleteDday, importFromPcBackup, getAll, setAll, loadMemos, setMemo, loadFeedback, loadPcMemos, loadWfJobs, loadDwgLib, loadTimers, loadAlarms, loadTSound, COLORS } from './data.js';
 import { Browser } from '@capacitor/browser';
 import { checkUpdate, applyWebNow, installApk, noteApplied, isNative, WEB_VERSION } from './update.js';
 import { buildReminders, scheduleReminders, scheduleTimers, scheduleBriefFallback, webNotifyToday, askWebPermission, isNativeApp, remOffsets } from './remind.js';
@@ -28,7 +28,7 @@ export default function App() {
   const [memos, setMemos] = useState(loadMemos());
   const [feedback, setFeedback] = useState(loadFeedback());
   const [pcMemos, setPcMemos] = useState(loadPcMemos());
-  const [wfJobs, setWfJobs] = useState(loadWfJobs());
+  const [wfJobs, setWfJobs] = useState(loadWfJobs()); const [dwgLib, setDwgLib] = useState(loadDwgLib()); const [workView, setWorkView0] = useState(() => localStorage.getItem('mp_work_view') || 'wf'); const setWorkView = v => { setWorkView0(v); try { localStorage.setItem('mp_work_view', v); } catch {} };
   const [timers, setTimers] = useState(loadTimers());
   const [alarms, setAlarms] = useState(loadAlarms());
   const [tsound, setTsound] = useState(loadTSound());
@@ -46,7 +46,7 @@ export default function App() {
   const setZoom = z => { z = Math.max(80, Math.min(170, Math.round(z))); setZoom0(z); try { localStorage.setItem('mp_zoom', String(z)); } catch {} };
   useEffect(() => { try { document.documentElement.style.zoom = zoom === 100 ? '' : String(zoom / 100); } catch {} }, [zoom]);
   const [syncMsg, setSyncMsg] = useState('');
-  const refresh = () => { setEvents(loadEvents()); setDdays(loadDdays()); setMemos(loadMemos()); setFeedback(loadFeedback()); setPcMemos(loadPcMemos()); setWfJobs(loadWfJobs()); setTimers(loadTimers()); setAlarms(loadAlarms()); setTsound(loadTSound()); };
+  const refresh = () => { setEvents(loadEvents()); setDdays(loadDdays()); setMemos(loadMemos()); setFeedback(loadFeedback()); setPcMemos(loadPcMemos()); setWfJobs(loadWfJobs()); setDwgLib(loadDwgLib()); setTimers(loadTimers()); setAlarms(loadAlarms()); setTsound(loadTSound()); };
   const [remTick, setRemTick] = useState(0); useEffect(() => { const h = () => setRemTick(t => t + 1); window.addEventListener('mp-rem-cfg', h); return () => window.removeEventListener('mp-rem-cfg', h); }, []);
   const reminders = useMemo(() => buildReminders(ddays, events, feedback, 30), [ddays, events, feedback, remTick]);
   const [briefTick, setBriefTick] = useState(0);
@@ -119,7 +119,10 @@ export default function App() {
         {tab === 'add' && <AddEvent initialDate={addDate} onAdd={(ev, time) => { const it = addEvent(ev); if (time) scheduleEventAlarm(it, time); refresh(); pushCloud(); setTab('month'); }} onImport={txt => { if (importFromPcBackup(txt)) { refresh(); pushCloud(); } }} />}
         {tab === 'dday' && <Dday ddays={ddays} onAdd={dd => { addDday(dd); refresh(); pushCloud(); }} onDel={id => { deleteDday(id); refresh(); pushCloud(); }} />}
         {tab === 'ledger' && <Ledger events={events} user={user} onLogin={() => setShowAuth(true)} />}
-        {tab === 'work' && <WorkList jobs={wfJobs} />}
+        {tab === 'work' && <>
+          <div style={{ display: 'flex', gap: 6, padding: '10px 12px 0' }}>{[['wf', '📋 업무 양식'], ['dwg', '📐 도면집']].map(([k, l]) => <button key={k} onClick={() => setWorkView(k)} style={{ flex: 1, padding: '9px 0', borderRadius: 9, border: '1px solid ' + (workView === k ? '#fbbf24' : 'rgba(255,255,255,0.2)'), background: workView === k ? 'rgba(251,191,36,0.2)' : 'transparent', color: '#fff', fontSize: 14, fontWeight: workView === k ? 700 : 400 }}>{l}</button>)}</div>
+          {workView === 'dwg' ? <DwgList items={dwgLib} /> : <WorkList jobs={wfJobs} />}
+        </>}
       </main>
 
       <nav style={{ display: 'flex', borderTop: '1px solid rgba(255,255,255,0.1)', background: '#111827', paddingBottom: 'env(safe-area-inset-bottom)' }}>
@@ -891,6 +894,37 @@ function MemoBody({ text }) {
   return <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.88)', marginTop: 6, lineHeight: 1.55 }}>{out}</div>;
 }
 
+/* v596: PC 도면집 보기 — 이름 규칙으로 묶기(언더바 앞 / 겹치는 앞부분), 정렬·찾기, 묶음을 펼칠 때만 그림을 받음, 눌러서 크게 */
+function dwgGroups(list) {
+  const base = n => String(n).replace(/\.[^.]+$/, ''); const out = {}; const rest = []; const put = (k, x) => { (out[k] = out[k] || []).push(x); };
+  list.forEach(x => { const b = base(x.n); const i = b.indexOf('_'); if (i > 0) put(b.slice(0, i).trim() || '기타', x); else rest.push(x); });
+  const tok = b => b.split(/(?<=[-\s.])/); const used = new Set();
+  rest.forEach(x => { if (used.has(x)) return; const t = tok(base(x.n)); for (let k = t.length - 1; k >= 1; k--) { const pre = t.slice(0, k).join(''); const mates = rest.filter(m => !used.has(m) && base(m.n).startsWith(pre)); if (mates.length >= 2) { const key = pre.replace(/[-\s.]+$/, '') || '기타'; mates.forEach(m => { used.add(m); put(key, m); }); return; } } });
+  rest.forEach(x => { if (!used.has(x)) put('기타', x); });
+  return Object.keys(out).sort((a, b) => a === '기타' ? 1 : b === '기타' ? -1 : a.localeCompare(b, 'ko', { numeric: true })).map(k => ({ key: k, items: out[k] }));
+}
+function DwgList({ items }) {
+  const [q, setQ] = useState(''); const [sort, setSort] = useState('name'); const [desc, setDesc] = useState(false); const [openG, setOpenG] = useState({});
+  const dt = ms => { if (!ms) return '-'; const d = new Date(ms), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
+  const cmp = (a, b) => { let r = 0; if (sort === 'm') r = (a.m || 0) - (b.m || 0); else if (sort === 'a') r = String(a.a).localeCompare(String(b.a)); if (!r) r = String(a.n).localeCompare(String(b.n), 'ko', { numeric: true }); return desc ? -r : r; };
+  const qq = q.trim().toLowerCase(); const vis = (items || []).filter(x => !qq || String(x.n).toLowerCase().includes(qq)).sort(cmp);
+  const groups = dwgGroups(vis).map(g => ({ ...g, items: g.items.slice().sort(cmp) }));
+  const sb2 = (k, l) => <button key={k} onClick={() => { if (sort === k) setDesc(d => !d); else { setSort(k); setDesc(k !== 'name'); } }} style={{ flex: 1, padding: '7px 0', borderRadius: 8, border: '1px solid ' + (sort === k ? '#60a5fa' : 'rgba(255,255,255,0.2)'), background: sort === k ? 'rgba(96,165,250,0.22)' : 'transparent', color: '#fff', fontSize: 12.5 }}>{l}{sort === k ? (desc ? ' ↓' : ' ↑') : ''}</button>;
+  return <div style={{ padding: '10px 12px 80px' }}>
+    <input value={q} onChange={e => setQ(e.target.value)} placeholder="🔍 도면 이름 찾기" style={{ width: '100%', boxSizing: 'border-box', padding: '9px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.06)', color: '#fff', fontSize: 14, marginBottom: 8 }} />
+    <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>{sb2('name', '파일명')}{sb2('m', '파일 날짜')}{sb2('a', '넣은 날짜')}</div>
+    {!(items || []).length ? <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', padding: 20, textAlign: 'center' }}>PC의 📐 도면집에 넣은 도면이 여기에 보여요</div> : null}
+    {groups.map(g => { const op = qq ? true : !!openG[g.key]; return <div key={g.key} style={{ marginBottom: 8, background: 'rgba(255,255,255,0.05)', borderRadius: 10, overflow: 'hidden' }}>
+      <div onClick={() => setOpenG(m => ({ ...m, [g.key]: !op }))} style={{ padding: '11px 12px', display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}><b style={{ flex: 1, fontSize: 15 }}>{op ? '▾' : '▸'} 📁 {g.key}</b><span style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.8)' }}>{g.items.length}개</span></div>
+      {op ? <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, padding: '0 8px 10px' }}>{g.items.map((x, i) => <div key={i} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: 8, padding: 5, border: '1px solid rgba(255,255,255,0.1)' }}>
+        {x.th ? <div style={{ background: '#fff', borderRadius: 5, overflow: 'hidden' }}><PhoneImg k={x.th} /></div> : <div style={{ height: 70, fontSize: 11.5, color: 'rgba(255,255,255,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>미리보기 없음</div>}
+        <div style={{ fontSize: 12, fontWeight: 600, marginTop: 4, wordBreak: 'break-all', lineHeight: 1.3 }}>{x.n}</div>
+        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.78)' }}>파일 {dt(x.m)}</div>
+        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.78)' }}>넣음 {x.a || '-'}</div>
+      </div>)}</div> : null}
+    </div>; })}
+  </div>;
+}
 /* v573: PC 업무 양식(건) 보기 — 진행 중/마감, 단계별 완료·체크한 것·해결 안 된 문제 */
 function WorkList({ jobs }) {
   const [f, setF] = useState('open'); const [q, setQ] = useState(''); const [openJ, setOpenJ] = useState({});

@@ -2511,7 +2511,9 @@ function ddbDwgSvgPage(r, target, mono, title) {
     // 원래 용지에서: 틀 = 용지 - 좌우 10mm (인벤터 A3: 400 × 273.5)
     const k0 = Math.min((pw - 20) / fw, (ph - 20) / fh);
     const T = DDB_DWG_PAPER[target] || DDB_DWG_PAPER.A4; const tw = land ? T[0] : T[1], th = land ? T[1] : T[0];
-    const f = Math.min(tw / pw, th / ph); const k = k0 * f;
+    /* v596: 원래 용지와 같은 크기(A3 도면 → A3)면 인벤터와 같은 위치·1:1, 다르면(A3 → A4) 틀을 그 용지에 꽉 차게(여백 5mm) */
+    const same = paper ? (Math.abs(T[0] - paper.w) < 1 && Math.abs(T[1] - paper.h) < 1) : (target === "A3");
+    const k = same ? k0 : Math.min((tw - 10) / fw, (th - 10) / fh); const f = k / k0;
     const ox = (tw - fw * k) / 2, oy = (th - fh * k) / 2;
     const X = x => (ox + (x - fr[0]) * k).toFixed(3), Y = y => (th - oy - (y - fr[1]) * k).toFixed(3);
     const col = c => mono ? "#000" : (c || "#000");
@@ -6528,7 +6530,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.158";
+const DDB_VERSION = "1.00.159";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -8081,7 +8083,7 @@ function um({
                 })]
             }), o.jsx(DDBTileBar, {}), o.jsx("span", {
                 className: "text-white/40 text-[10px] px-2 select-none font-mono flex-shrink-0",
-                children: "v595"
+                children: "v596"
             }), (() => {
                 const S = [{
                     k: "cal",
