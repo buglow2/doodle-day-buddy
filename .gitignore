@@ -32,3 +32,6 @@ _recover/
 *.dxf
 *.DXF
 MX100 판금/
+
+tools/autopush.log
+tools/autopush.vbs
