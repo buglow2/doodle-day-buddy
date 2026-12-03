@@ -5,7 +5,7 @@ import { checkUpdate, applyWebNow, installApk, noteApplied, isNative, WEB_VERSIO
 import { buildReminders, scheduleReminders, scheduleTimers, scheduleBriefFallback, webNotifyToday, askWebPermission, isNativeApp, remOffsets } from './remind.js';
 import { loadBriefCfg, saveBriefCfg, pushBriefCfg, setRemCache, fetchBrief, fetchNews, fetchArticle, newsSrcOf, NEWS_SRC, briefStatus, fmtN, IDX_ALL, FX_ALL, NEWS_ALL, FX_SYM, newsCatsOf } from './brief.js';
 import { scheduleEventAlarm } from './notify.js';
-import { currentUser, signIn, signUp, signOut, pull, push, subscribe, onAuth, sb } from './sync.js';
+import { currentUser, signIn, signUp, signOut, pull, push, subscribe, onAuth, sb, myTeams, acceptInvites, teamDwg, teamFileUrl } from './sync.js';
 import { lunarText, lunarShort, holidayName } from './kcal.js';
 import { ddayInfo, ddayLabel, ddayKindText } from './dday.js';
 
@@ -903,7 +903,18 @@ function dwgGroups(list) {
   rest.forEach(x => { if (!used.has(x)) put('기타', x); });
   return Object.keys(out).sort((a, b) => a === '기타' ? 1 : b === '기타' ? -1 : a.localeCompare(b, 'ko', { numeric: true })).map(k => ({ key: k, items: out[k] }));
 }
-function DwgList({ items }) {
+function TeamImg({ path }) {
+  const [url, setUrl] = useState(null); const [err, setErr] = useState(false); const [big, setBig] = useState(false);
+  useEffect(() => { let on = true; teamFileUrl(path).then(u => { if (!on) return; if (u) setUrl(u); else setErr(true); }).catch(() => on && setErr(true)); return () => { on = false; }; }, [path]);
+  if (!url) return <div style={{ height: 70, fontSize: 11.5, color: '#333', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{err ? '그림을 못 받았어요' : '불러오는 중…'}</div>;
+  return <><img src={url} onClick={() => setBig(true)} style={{ display: 'block', width: '100%', height: 'auto' }} />{big ? <div onClick={() => setBig(false)} style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><img src={url} style={{ maxWidth: '96vw', maxHeight: '90vh', objectFit: 'contain' }} /></div> : null}</>;
+}
+function DwgList({ items: mine }) {
+  /* v598: 🏢 팀 도면집 — 팀원 모두 같은 목록 */
+  const [scope, setScope0] = useState(() => localStorage.getItem('mp_dwg_scope') || 'mine'); const setScope = v => { setScope0(v); try { localStorage.setItem('mp_dwg_scope', v); } catch {} };
+  const [teams, setTeams] = useState(null); const [tid, setTid] = useState(null); const [titems, setTitems] = useState(null); const [terr, setTerr] = useState('');
+  useEffect(() => { if (scope !== 'team') return; let on = true; (async () => { setTerr(''); await acceptInvites(); const ts = await myTeams(); if (!on) return; setTeams(ts); if (!ts.length) { setTitems([]); return; } const t = tid && ts.some(x => x.team_id === tid) ? tid : ts[0].team_id; if (t !== tid) setTid(t); try { const l = await teamDwg(t); if (on) setTitems(l); } catch (e) { if (on) { setTerr(/relation|does not exist|schema/i.test(String(e && e.message)) ? '서버 설정이 아직이에요 (관리자 PC에서 설정 필요)' : '팀 도면을 못 가져왔어요'); setTitems([]); } } })(); return () => { on = false; }; }, [scope, tid]);
+  const items = scope === 'team' ? (titems || []).map(x => ({ ...x, th: '' })) : mine;
   const [q, setQ] = useState(''); const [sort, setSort] = useState('name'); const [desc, setDesc] = useState(false); const [openG, setOpenG] = useState({});
   const dt = ms => { if (!ms) return '-'; const d = new Date(ms), z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
   const cmp = (a, b) => { let r = 0; if (sort === 'm') r = (a.m || 0) - (b.m || 0); else if (sort === 'a') r = String(a.a).localeCompare(String(b.a)); if (!r) r = String(a.n).localeCompare(String(b.n), 'ko', { numeric: true }); return desc ? -r : r; };
@@ -911,16 +922,22 @@ function DwgList({ items }) {
   const groups = dwgGroups(vis).map(g => ({ ...g, items: g.items.slice().sort(cmp) }));
   const sb2 = (k, l) => <button key={k} onClick={() => { if (sort === k) setDesc(d => !d); else { setSort(k); setDesc(k !== 'name'); } }} style={{ flex: 1, padding: '7px 0', borderRadius: 8, border: '1px solid ' + (sort === k ? '#60a5fa' : 'rgba(255,255,255,0.2)'), background: sort === k ? 'rgba(96,165,250,0.22)' : 'transparent', color: '#fff', fontSize: 12.5 }}>{l}{sort === k ? (desc ? ' ↓' : ' ↑') : ''}</button>;
   return <div style={{ padding: '10px 12px 80px' }}>
+    <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}>{[['mine', '🗂 내 도면집'], ['team', '🏢 팀 도면집']].map(([k, l]) => <button key={k} onClick={() => setScope(k)} style={{ flex: 1, padding: '8px 0', borderRadius: 8, border: '1px solid ' + (scope === k ? '#fbbf24' : 'rgba(255,255,255,0.2)'), background: scope === k ? 'rgba(251,191,36,0.2)' : 'transparent', color: '#fff', fontSize: 13.5, fontWeight: scope === k ? 700 : 400 }}>{l}</button>)}</div>
+    {scope === 'team' && (teams || []).length > 1 ? <select value={tid || ''} onChange={e => setTid(e.target.value)} style={{ width: '100%', marginBottom: 8, padding: 8, borderRadius: 8, background: '#151a22', color: '#fff', border: '1px solid rgba(255,255,255,0.25)' }}>{teams.map(t => <option key={t.team_id} value={t.team_id}>{t.name}</option>)}</select> : null}
+    {scope === 'team' && terr ? <div style={{ fontSize: 13, color: '#fca5a5', marginBottom: 8 }}>{terr}</div> : null}
+    {scope === 'team' && teams && !teams.length ? <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', padding: 16, textAlign: 'center' }}>아직 팀이 없어요 — 관리자에게 이메일 초대를 받고, 그 이메일로 로그인하세요</div> : null}
+    {scope === 'team' && titems === null ? <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', padding: 16, textAlign: 'center' }}>불러오는 중…</div> : null}
     <input value={q} onChange={e => setQ(e.target.value)} placeholder="🔍 도면 이름 찾기" style={{ width: '100%', boxSizing: 'border-box', padding: '9px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.06)', color: '#fff', fontSize: 14, marginBottom: 8 }} />
     <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>{sb2('name', '파일명')}{sb2('m', '파일 날짜')}{sb2('a', '넣은 날짜')}</div>
-    {!(items || []).length ? <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', padding: 20, textAlign: 'center' }}>PC의 📐 도면집에 넣은 도면이 여기에 보여요</div> : null}
+    {scope === 'mine' && !(items || []).length ? <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.8)', padding: 20, textAlign: 'center' }}>PC의 📐 도면집에 넣은 도면이 여기에 보여요</div> : null}
     {groups.map(g => { const op = qq ? true : !!openG[g.key]; return <div key={g.key} style={{ marginBottom: 8, background: 'rgba(255,255,255,0.05)', borderRadius: 10, overflow: 'hidden' }}>
       <div onClick={() => setOpenG(m => ({ ...m, [g.key]: !op }))} style={{ padding: '11px 12px', display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}><b style={{ flex: 1, fontSize: 15 }}>{op ? '▾' : '▸'} 📁 {g.key}</b><span style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.8)' }}>{g.items.length}개</span></div>
       {op ? <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, padding: '0 8px 10px' }}>{g.items.map((x, i) => <div key={i} style={{ background: 'rgba(255,255,255,0.04)', borderRadius: 8, padding: 5, border: '1px solid rgba(255,255,255,0.1)' }}>
-        {x.th ? <div style={{ background: '#fff', borderRadius: 5, overflow: 'hidden' }}><PhoneImg k={x.th} /></div> : <div style={{ height: 70, fontSize: 11.5, color: 'rgba(255,255,255,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>미리보기 없음</div>}
+        {x.tth ? <div style={{ background: '#fff', borderRadius: 5, overflow: 'hidden' }}><TeamImg path={x.tth} /></div> : x.th ? <div style={{ background: '#fff', borderRadius: 5, overflow: 'hidden' }}><PhoneImg k={x.th} /></div> : <div style={{ height: 70, fontSize: 11.5, color: 'rgba(255,255,255,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>미리보기 없음</div>}
         <div style={{ fontSize: 12, fontWeight: 600, marginTop: 4, wordBreak: 'break-all', lineHeight: 1.3 }}>{x.n}</div>
         <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.78)' }}>파일 {dt(x.m)}</div>
-        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.78)' }}>넣음 {x.a || '-'}</div>
+        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.78)' }}>{x.by !== undefined ? '올림' : '넣음'} {x.a || '-'}</div>
+        {x.by ? <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.78)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>👤 {x.by}</div> : null}
       </div>)}</div> : null}
     </div>; })}
   </div>;

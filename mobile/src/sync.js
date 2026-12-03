@@ -96,3 +96,14 @@ export function subscribe(onChange) {
   })();
   return () => { try { ch && sb.removeChannel(ch); } catch {} };
 }
+
+// v598: 팀공유문서 — 내 팀 목록, 팀 도면집 목록, 팀 파일 그림 받기 (팀원 모두 같은 내용, 폰은 보기)
+export async function myTeams() { try { const { data, error } = await sb.rpc('my_teams'); if (error) return []; return Array.isArray(data) ? data : JSON.parse(data || '[]'); } catch { return []; } }
+export async function acceptInvites() { try { const { data } = await sb.rpc('accept_my_invites'); const j = typeof data === 'string' ? JSON.parse(data) : data; return (j && j.joined) || 0; } catch { return 0; } }
+export async function teamDwg(teamId) {
+  const { data, error } = await sb.from('team_items').select('id,name,data,created_at').eq('team_id', teamId).eq('kind', 'dwg');
+  if (error) throw error;
+  return (data || []).map(r => { const d = r.data || {}; return { id: r.id, n: r.name, m: d.mtime || 0, a: String(r.created_at || '').replace('T', ' ').slice(0, 16), tth: d.thumb || '', tf: d.file || '', by: d.by || '' }; });
+}
+const _tfCache = {};
+export async function teamFileUrl(path) { if (_tfCache[path]) return _tfCache[path]; const { data, error } = await sb.storage.from('team-files').download(path); if (error || !data) return null; const u = URL.createObjectURL(data); _tfCache[path] = u; return u; }

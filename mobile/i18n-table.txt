@@ -1,5 +1,12 @@
 # ko | en | ja | zh(简) | zh-TW(繁) | de | es
 ROWS = r"""
+🗂 내 도면집|🗂 My drawings|🗂 自分の図面集|🗂 我的图纸|🗂 我的圖紙|🗂 Meine Zeichnungen|🗂 Mis planos
+🏢 팀 도면집|🏢 Team drawings|🏢 チーム図面集|🏢 团队图纸|🏢 團隊圖紙|🏢 Team-Zeichnungen|🏢 Planos del equipo
+아직 팀이 없어요 — 관리자에게 이메일 초대를 받고, 그 이메일로 로그인하세요|No team yet — get an email invite from your admin and sign in with that email|まだチームがありません — 管理者からメール招待を受け、そのメールでログインしてください|还没有团队 — 请让管理员用邮件邀请你，并用该邮箱登录|還沒有團隊 — 請讓管理員用郵件邀請你，並用該信箱登入|Noch kein Team — lass dich per E-Mail einladen und melde dich mit dieser Adresse an|Aún no hay equipo — pide una invitación por correo y entra con ese correo
+그림을 못 받았어요|Couldn't load image|画像を取得できませんでした|无法获取图片|無法取得圖片|Bild konnte nicht geladen werden|No se pudo cargar la imagen
+올림|Uploaded|アップロード|上传|上傳|Hochgeladen|Subido
+서버 설정이 아직이에요 (관리자 PC에서 설정 필요)|Server not set up yet (admin must set it up on the PC)|サーバー設定がまだです(管理者のPCで設定が必要)|服务器尚未设置(需在管理员电脑上设置)|伺服器尚未設定(需在管理員電腦上設定)|Server noch nicht eingerichtet (Admin am PC)|Servidor aún sin configurar (lo hace el admin en el PC)
+팀 도면을 못 가져왔어요|Couldn't load team drawings|チーム図面を取得できませんでした|无法获取团队图纸|無法取得團隊圖紙|Team-Zeichnungen konnten nicht geladen werden|No se pudieron cargar los planos del equipo
 📐 도면집|📐 Drawings|📐 図面集|📐 图纸集|📐 圖紙集|📐 Zeichnungen|📐 Planos
 🔍 도면 이름 찾기|🔍 Search drawings|🔍 図面名で検索|🔍 搜索图纸名称|🔍 搜尋圖紙名稱|🔍 Zeichnung suchen|🔍 Buscar plano
 파일명|File name|ファイル名|文件名|檔名|Dateiname|Nombre
