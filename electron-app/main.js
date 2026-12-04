@@ -123,6 +123,8 @@ async function createWindow() {
   ipcMain.handle('ddb-read-file', (_e, p) => { try { p = String(p || ''); if (!p || !fs.existsSync(p)) return null; const st = fs.statSync(p); if (!st.isFile() || st.size > 200 * 1048576) return null; return fs.readFileSync(p); } catch (e) { return null; } });
   // v588b: 도면 도우미 점검(켜지는지·Node 버전) — 윈도우7 판 화질 문제 확인용
   ipcMain.handle('ddb-dwg-ping', async () => { try { const p = ddbDwgStart(); if (!p) return { ok: false, err: 'nohelper', dir: ddbDwgDir() }; const id = ++ddbDwgSeq; return await new Promise(res => { const to = setTimeout(() => { delete ddbDwgQ[id]; res({ ok: false, err: 'timeout' }); }, 30000); ddbDwgQ[id] = m => { clearTimeout(to); res({ ...m, electron: process.versions.electron, os: require('os').release() }); }; try { p.stdin.write(JSON.stringify({ id, ping: true }) + '\n'); } catch (er) { clearTimeout(to); res({ ok: false, err: 'write' }); } }); } catch (err) { return { ok: false, err: String((err && err.message) || err) }; } });
+  // v603: 팀 '보기만' 권한 도면을 보는 동안 이 창을 화면 캡처·녹화에서 검게(윈도우 SetWindowDisplayAffinity)
+  ipcMain.handle('ddb-protect', (e, on) => { try { const w = BrowserWindow.fromWebContents(e.sender); if (w) { w.setContentProtection(!!on); return true; } } catch (err) {} return false; });
   ipcMain.handle('ddb-dwg-render', async (_e, data) => {
     try {
       const p = ddbDwgStart(); if (!p) return { ok: false, err: 'nohelper' };

@@ -291,4 +291,21 @@ PC의 업무 양식에서 만든 건이 여기에 보여요|Jobs made in the PC 
 🖼 그림을 아직 못 받았어요 (PC가 클라우드에 올린 뒤 보여요)|🖼 Image not received yet (shows after the PC uploads it)|🖼 画像をまだ受信していません(PCがクラウドに上げた後に表示)|🖼 尚未收到图片(电脑上传到云端后显示)|🖼 尚未收到圖片(電腦上傳到雲端後顯示)|🖼 Bild noch nicht da (erscheint nach dem PC-Upload)|🖼 Imagen aún no recibida (aparece cuando el PC la suba)
 🖼 이미지|🖼 Image|🖼 画像|🖼 图片|🖼 圖片|🖼 Bild|🖼 Imagen
 아직 아래 탭·머리·설정·뉴스 화면만 바뀌어요. 나머지는 차례로 바꿀게요.|Shown in the language of your choice. (Your own events, memos and Korean news stay as they are.)|選んだ言語で表示します。(自分で書いた予定・メモと韓国語ニュースはそのまま)|按所选语言显示。(自己写的日程、备忘和韩语新闻保持原样)|按所選語言顯示。(自己寫的行程、備忘和韓語新聞保持原樣)|Anzeige in der gewählten Sprache. (Eigene Termine, Notizen und koreanische Nachrichten bleiben unverändert.)|Se muestra en el idioma elegido. (Tus eventos, notas y noticias en coreano no cambian.)
+취소|Cancel|キャンセル|取消|取消|Abbrechen|Cancelar
+내 권한|My access|自分の権限|我的权限|我的權限|Mein Zugriff|Mi acceso
+숨김|Hidden|非表示|隐藏|隱藏|Ausgeblendet|Oculto
+보기만|View only|閲覧のみ|仅查看|僅檢視|Nur ansehen|Solo ver
+보기+표시|View + mark|閲覧+マーク|查看+标记|檢視+標記|Ansehen + markieren|Ver + marcar
+내려받기|Download|ダウンロード|下载|下載|Herunterladen|Descargar
+올리기·관리|Upload & manage|アップロード・管理|上传·管理|上傳·管理|Hochladen & verwalten|Subir y gestionar
+🔒 보안 보기 전용이에요 — 캡처 막기가 되는 새 앱 버전(설치형)에서만 볼 수 있어요. 설정 ⚙ → 업데이트 확인|🔒 Secure view only — viewable only in the new installed app version that blocks screenshots. ⚙ Settings → Check for updates|🔒 セキュア閲覧専用 — キャプチャ防止に対応した新しいアプリ版でのみ表示できます。⚙ 設定 → 更新を確認|🔒 仅限安全查看 — 只能在支持防截屏的新版安装应用中查看。⚙ 设置 → 检查更新|🔒 僅限安全檢視 — 只能在支援防截圖的新版安裝應用程式中檢視。⚙ 設定 → 檢查更新|🔒 Nur sichere Ansicht — nur in der neuen installierten App mit Screenshot-Sperre. ⚙ Einstellungen → Nach Updates suchen|🔒 Solo vista segura — solo en la nueva app instalada que bloquea capturas. ⚙ Ajustes → Buscar actualizaciones
+🖍 손가락으로 문제 위치를 그리고 메모|🖍 Draw where the problem is and add a note|🖍 問題の場所を指で描いてメモ|🖍 用手指圈出问题位置并备注|🖍 用手指圈出問題位置並備註|🖍 Problemstelle einzeichnen und notieren|🖍 Dibuja dónde está el problema y añade una nota
+무엇이 문제인지 적어 주세요|Describe the problem|何が問題か書いてください|请写下问题是什么|請寫下問題是什麼|Beschreibe das Problem|Describe el problema
+↶ 되돌리기|↶ Undo|↶ 元に戻す|↶ 撤销|↶ 復原|↶ Rückgängig|↶ Deshacer
+📨 관리자에게 보내기|📨 Send to admin|📨 管理者に送る|📨 发送给管理员|📨 傳送給管理員|📨 An Admin senden|📨 Enviar al administrador
+보내는 중…|Sending…|送信中…|发送中…|傳送中…|Wird gesendet…|Enviando…
+관리자에게 보냈어요|Sent to admin|管理者に送りました|已发送给管理员|已傳送給管理員|An Admin gesendet|Enviado al administrador
+못 보냈어요 (권한 확인)|Couldn't send (check permission)|送れませんでした(権限を確認)|发送失败(请检查权限)|傳送失敗(請檢查權限)|Senden fehlgeschlagen (Berechtigung prüfen)|No se pudo enviar (revisa permisos)
+🖍 표시하기|🖍 Mark up|🖍 マークする|🖍 标记|🖍 標記|🖍 Markieren|🖍 Marcar
+보기 권한만 있어 파일을 열 수 없어요|You only have view access, so the file can't be opened|閲覧権限のみのためファイルを開けません|只有查看权限,无法打开文件|只有檢視權限,無法開啟檔案|Nur Ansichtsrecht — Datei kann nicht geöffnet werden|Solo tienes permiso de ver; no se puede abrir el archivo
 """

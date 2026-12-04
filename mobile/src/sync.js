@@ -149,3 +149,6 @@ export async function teamWfJobs(teams) {
   } catch {} }
   return out;
 }
+
+// v603: 🖍 표시 피드백 보내기 (보기+표시 이상)
+export async function sendMark(teamId, item, kind, strokes, note) { const u = await currentUser(); const { error } = await sb.from('team_marks').insert({ team_id: teamId, item_id: item.id, kind, name: item.name, data: { strokes, note, thumb: item.thumb || null, from: 'phone' }, created_by: u && u.id, email: (u && u.email) || '' }); if (error) throw error; }

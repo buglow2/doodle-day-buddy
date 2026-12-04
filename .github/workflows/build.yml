@@ -216,6 +216,8 @@ jobs:
           v="${{ needs.mkrelease.outputs.tag }}"; v="${v#v}"
           { npm install --no-audit --no-fund && MP_VER="$v" npm run build && npx cap add android; } > /tmp/apk.log 2>&1 || fail
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />#' android/app/src/main/AndroidManifest.xml
+          # v603: 화면 캡처 막기 플러그인(SecureScreen) — 생성된 안드로이드 프로젝트에 넣기
+          J=android/app/src/main/java/com/momentplan/mobile; mkdir -p "$J" && cp android-extra/SecureScreenPlugin.java "$J/" && cp android-extra/MainActivity.java "$J/MainActivity.java"
           sed -i "s/versionName \"1.0\"/versionName \"$v\"/" android/app/build.gradle
           # 버전 번호(정수)도 올려야 안드로이드가 업데이트로 인식: 1.0.98 → 1000098
           IFS=. read -r a b c <<< "$v"; vc=$((a*1000000 + b*10000 + c)); sed -i "s/versionCode 1$/versionCode $vc/" android/app/build.gradle
