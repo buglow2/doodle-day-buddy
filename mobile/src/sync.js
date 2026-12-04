@@ -152,3 +152,9 @@ export async function teamWfJobs(teams) {
 
 // v603: 🖍 표시 피드백 보내기 (보기+표시 이상)
 export async function sendMark(teamId, item, kind, strokes, note) { const u = await currentUser(); const { error } = await sb.from('team_marks').insert({ team_id: teamId, item_id: item.id, kind, name: item.name, data: { strokes, note, thumb: item.thumb || null, from: 'phone' }, created_by: u && u.id, email: (u && u.email) || '' }); if (error) throw error; }
+
+// v604: 🗓 근태 — 신청·결재·잔여·메시지 (SQL: team-hr.sql)
+export async function hrRpc(fn, args) { const { data, error } = await sb.rpc(fn, args); if (error) throw error; const j = typeof data === 'string' ? JSON.parse(data) : data; if (j && j.ok === false) throw new Error(j.error || 'FAIL'); return j; }
+export async function hrLeaves(teamId) { const { data, error } = await sb.from('team_leaves').select('*').eq('team_id', teamId).order('start_date', { ascending: false }).limit(400); if (error) throw error; return data || []; }
+export async function hrMsgs(teamId) { const { data, error } = await sb.from('team_hr_msgs').select('*').eq('team_id', teamId).order('created_at', { ascending: true }).limit(300); if (error) throw error; return data || []; }
+export function subscribeHr(teamId, onChange) { try { const ch = sb.channel('m-hr-' + Math.random().toString(36).slice(2)).on('postgres_changes', { event: '*', schema: 'public', table: 'team_leaves', filter: 'team_id=eq.' + teamId }, () => onChange()).on('postgres_changes', { event: '*', schema: 'public', table: 'team_hr_msgs', filter: 'team_id=eq.' + teamId }, () => onChange()).subscribe(); return () => { try { sb.removeChannel(ch); } catch {} }; } catch { return () => {}; } }

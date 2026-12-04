@@ -5,7 +5,7 @@ import { checkUpdate, applyWebNow, installApk, noteApplied, isNative, WEB_VERSIO
 import { buildReminders, scheduleReminders, scheduleTimers, scheduleBriefFallback, webNotifyToday, askWebPermission, isNativeApp, remOffsets } from './remind.js';
 import { loadBriefCfg, saveBriefCfg, pushBriefCfg, setRemCache, fetchBrief, fetchNews, fetchArticle, newsSrcOf, NEWS_SRC, briefStatus, fmtN, IDX_ALL, FX_ALL, NEWS_ALL, FX_SYM, newsCatsOf } from './brief.js';
 import { scheduleEventAlarm } from './notify.js';
-import { currentUser, signIn, signUp, signOut, pull, push, subscribe, onAuth, sb, myTeams, acceptInvites, teamDwg, teamFileUrl, teamEvents, addTeamEvent, delTeamEvent, subscribeTeam, teamItems, teamSignedUrl, uploadTeamPhoto, teamWfJobs, sendMark } from './sync.js';
+import { currentUser, signIn, signUp, signOut, pull, push, subscribe, onAuth, sb, myTeams, acceptInvites, teamDwg, teamFileUrl, teamEvents, addTeamEvent, delTeamEvent, subscribeTeam, teamItems, teamSignedUrl, uploadTeamPhoto, teamWfJobs, sendMark, hrRpc, hrLeaves, hrMsgs, subscribeHr } from './sync.js';
 import { setSecure, accOf, ACC_NAMES } from './secure.js';
 import { lunarText, lunarShort, holidayName } from './kcal.js';
 import { ddayInfo, ddayLabel, ddayKindText } from './dday.js';
@@ -132,8 +132,8 @@ export default function App() {
         {tab === 'dday' && <Dday ddays={ddays} onAdd={dd => { addDday(dd); refresh(); pushCloud(); }} onDel={id => { deleteDday(id); refresh(); pushCloud(); }} />}
         {tab === 'ledger' && <Ledger events={events} user={user} onLogin={() => setShowAuth(true)} />}
         {tab === 'work' && <>
-          <div style={{ display: 'flex', gap: 6, padding: '10px 12px 0' }}>{[['wf', '📋 업무 양식'], ['dwg', '📐 도면집'], ['doc', '📁 문서함'], ['photo', '📷 사진']].map(([k, l]) => <button key={k} onClick={() => setWorkView(k)} style={{ flex: 1, padding: '9px 0', borderRadius: 9, border: '1px solid ' + (workView === k ? '#fbbf24' : 'rgba(255,255,255,0.2)'), background: workView === k ? 'rgba(251,191,36,0.2)' : 'transparent', color: '#fff', fontSize: 14, fontWeight: workView === k ? 700 : 400 }}>{l}</button>)}</div>
-          {workView === 'dwg' ? <DwgList items={dwgLib} /> : workView === 'doc' || workView === 'photo' ? <TeamShare kind={workView} key={workView} /> : <WorkList jobs={wfJobs.concat(teamWf)} />}
+          <div style={{ display: 'flex', gap: 6, padding: '10px 12px 0' }}>{[['wf', '📋 업무 양식'], ['dwg', '📐 도면집'], ['doc', '📁 문서함'], ['photo', '📷 사진'], ['hr', '🗓 근태']].map(([k, l]) => <button key={k} onClick={() => setWorkView(k)} style={{ flex: 1, padding: '9px 0', borderRadius: 9, border: '1px solid ' + (workView === k ? '#fbbf24' : 'rgba(255,255,255,0.2)'), background: workView === k ? 'rgba(251,191,36,0.2)' : 'transparent', color: '#fff', fontSize: 14, fontWeight: workView === k ? 700 : 400 }}>{l}</button>)}</div>
+          {workView === 'hr' ? <HrPhone /> : workView === 'dwg' ? <DwgList items={dwgLib} /> : workView === 'doc' || workView === 'photo' ? <TeamShare kind={workView} key={workView} /> : <WorkList jobs={wfJobs.concat(teamWf)} />}
         </>}
       </main>
 
@@ -881,6 +881,11 @@ function SettingsPanel({ teamCalOn, setTeamCalOn, teamCount, zoom, setZoom, lang
           <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 6 }}>{tr('분야·기사 수·관심 키워드는 오늘 탭 브리핑 카드의 ⚙에서 바꿔요.')}</div>
         </>)}
         {sec('ℹ 앱 정보', <button onClick={() => { onClose(); window.dispatchEvent(new Event('mp-check-update')); }} style={{ padding: '9px 12px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.25)', background: 'rgba(255,255,255,0.06)', color: '#fff', fontSize: 14 }}>{tr('업데이트 확인')}</button>)}
+        {sec('🔗 앱 주소 (설치·공유용)', <>{[['📲 폰 앱 설치 파일 (안드로이드)', 'https://github.com/buglow2/doodle-day-buddy/releases/latest/download/MomentPlan-Android.apk'], ['💻 PC 설치 파일 (윈도우)', 'https://github.com/buglow2/doodle-day-buddy/releases/latest/download/MomentPlan-PC-Setup.exe'], ['🌐 웹으로 보기 (설치 없이)', 'https://momentplan-buglow-2026.surge.sh']].map(([lab, url]) => <div key={url} data-applink="1" style={{ marginBottom: 10 }}>
+          <div style={{ fontSize: 13, marginBottom: 4 }}>{tr(lab)}</div>
+          <div style={{ fontSize: 11.5, color: 'rgba(255,255,255,0.8)', wordBreak: 'break-all', marginBottom: 5 }}>{url}</div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{b(tr('열기'), () => openInApp(url), false, 'o' + url)}{b(tr('주소 복사'), async () => { try { await navigator.clipboard.writeText(url); alert(tr('주소를 복사했어요 — 카톡·문자에 붙여넣기 하세요')); } catch { window.prompt(tr('아래 주소를 복사하세요'), url); } }, false, 'c' + url)}{typeof navigator !== 'undefined' && navigator.share ? b(tr('📤 공유'), () => navigator.share({ title: 'MomentPlan', url }).catch(() => {}), false, 's' + url) : null}</div>
+        </div>)}<div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', lineHeight: 1.5 }}>{tr('폰 앱 설치 파일은 처음 한 번만 받으면 돼요. 그다음부터는 앱이 알아서 업데이트해요.')}</div></>)}
       </div>
     </div>
   );
@@ -922,6 +927,92 @@ function dwgGroups(list) {
   return Object.keys(out).sort((a, b) => a === '기타' ? 1 : b === '기타' ? -1 : a.localeCompare(b, 'ko', { numeric: true })).map(k => ({ key: k, items: out[k] }));
 }
 /* v599: 폰 팀 문서함·팀 사진 — 팀원 모두 같은 내용. 문서는 눌러서 내려받기/열기, 사진은 날짜별·눌러 크게, '📷 찍어서 올리기'(권한 '사진') */
+/* v604: 🗓 근태 (폰) — 신청·내 연차·결재함·메시지·공용 양식·우리 부서(보기). 직원 정보·근태 설정은 PC에서 */
+const HR_KINDS = [['annual', '연차'], ['half_am', '오전 반차'], ['half_pm', '오후 반차'], ['quarter', '반반차(2시간)'], ['sick', '병가'], ['overtime', '야근'], ['holiday', '특근(휴일 근무)'], ['other', '기타(공가·경조 등)']];
+const hrKind = k => tr((HR_KINDS.find(x => x[0] === k) || [k, k])[1]);
+const HR_ST = { pending: ['⏳ 결재 중', '#f59e0b'], approved: ['✅ 승인', '#22c55e'], rejected: ['⛔ 반려', '#ef4444'], cancelled: ['↩ 취소', '#94a3b8'] };
+const hrHours = k => k === 'overtime' || k === 'holiday';
+const hrFixed = k => k === 'half_am' || k === 'half_pm' ? 0.5 : k === 'quarter' ? 0.25 : null;
+const hrName = (uid, ppl, email) => { const p = (ppl || []).find(x => x.user_id === uid); return (p && (p.name || String(p.email || '').split('@')[0])) || String(email || '').split('@')[0] || '?'; };
+const hrWho = (s, ppl) => s.who === 'dept' ? tr('부서 관리자') : s.who === 'hr' ? tr('인사담당') : s.who === 'owner' ? tr('대표') : String(s.who || '').startsWith('user:') ? hrName(String(s.who).slice(5), ppl) : String(s.who || '');
+const hrErr = e => { const m = String((e && (e.message || e.error)) || e || ''); return /NO_PERM|row-level|policy|permission/i.test(m) ? tr('권한이 없어요') : /NOT_PENDING/.test(m) ? tr('이미 처리된 건이에요') : /does not exist|schema cache|Could not find the function|relation/i.test(m) ? tr('서버 설정이 아직이에요 (관리자 PC에서 설정 필요)') : m; };
+const hrAmt = l => hrHours(l.kind) ? (Number(l.hours) || 0) + 'h' : (Number(l.days) || 0) + tr('일');
+const hrDates = l => l.end_date && l.end_date !== l.start_date ? l.start_date.slice(5) + ' ~ ' + l.end_date.slice(5) : l.start_date.slice(5);
+function hrWorkDays(a, b) { if (!a || !b || b < a) return 0; let n = 0; const d = new Date(a + 'T00:00:00'), e = new Date(b + 'T00:00:00'); for (let i = 0; d <= e && i < 400; i++) { const w = d.getDay(); if (w !== 0 && w !== 6) n++; d.setDate(d.getDate() + 1); } return n; }
+function HrPhone() {
+  const [teams, setTeams] = useState(null); const [tid, setTid] = useState(null); const [uid, setUid] = useState(null); const [sub, setSub] = useState('req');
+  const [me, setMe] = useState(null); const [ppl, setPpl] = useState([]); const [leaves, setLeaves] = useState([]); const [todo, setTodo] = useState([]); const [msgs, setMsgs] = useState([]); const [forms, setForms] = useState([]); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
+  const td = new Date(); const tds = td.getFullYear() + '-' + String(td.getMonth() + 1).padStart(2, '0') + '-' + String(td.getDate()).padStart(2, '0');
+  const [f, setF] = useState({ kind: 'annual', start: tds, end: tds, days: 1, hours: 2, reason: '' }); const [memo, setMemo] = useState({}); const [rep, setRep] = useState({}); const [open1, setOpen1] = useState(null);
+  const load = async (t0) => { setErr(''); try { const u = await currentUser(); setUid(u && u.id); const ts = await myTeams(); setTeams(ts); if (!ts.length) return; const t = t0 || (tid && ts.some(x => x.team_id === tid) ? tid : ts[0].team_id); if (t !== tid) setTid(t); const [m, p, l, tdo, ms, fo] = await Promise.all([hrRpc('hr_me', { p_team: t }), hrRpc('hr_people', { p_team: t }), hrLeaves(t), hrRpc('hr_todo', { p_team: t }), hrMsgs(t), teamItems(t, 'hrform').catch(() => [])]); setMe(m); setPpl(Array.isArray(p) ? p : []); setLeaves(l); setTodo(Array.isArray(tdo) ? tdo : []); setMsgs(ms); setForms(fo); } catch (e) { setErr(hrErr(e)); } };
+  useEffect(() => { load(); }, []);
+  useEffect(() => { if (!tid) return; return subscribeHr(tid, () => load(tid)); }, [tid]);
+  useEffect(() => { const fx = hrFixed(f.kind); if (fx != null) setF(x => ({ ...x, days: fx, end: x.start })); else if (!hrHours(f.kind)) setF(x => ({ ...x, days: hrWorkDays(x.start, x.end) })); }, [f.kind, f.start, f.end]);
+  useEffect(() => { if (sub !== 'msg' || !me || !me.unread || !tid) return; hrRpc('hr_read_msgs', { p_team: tid }).then(() => load(tid), () => {}); }, [sub, me && me.unread]);
+  const run = async (fn, ok) => { setBusy(true); try { await fn(); if (ok) alert(ok); await load(tid); } catch (e) { alert(hrErr(e)); } setBusy(false); };
+  const box = { background: 'rgba(255,255,255,0.05)', borderRadius: 10, padding: '10px 12px', marginBottom: 8 };
+  const small = { fontSize: 12, color: 'rgba(255,255,255,0.8)' };
+  const inS = { fontSize: 15, padding: '8px 9px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.3)', background: '#151a22', color: '#fff', colorScheme: 'dark' };
+  const bS = (on, c) => ({ padding: '9px 12px', borderRadius: 9, border: '1px solid ' + (c || (on ? '#38bdf8' : 'rgba(255,255,255,0.25)')), background: on ? 'rgba(56,189,248,0.22)' : 'rgba(255,255,255,0.06)', color: '#fff', fontSize: 14 });
+  const chip = st => { const s = HR_ST[st] || [st, '#94a3b8']; return <span style={{ fontSize: 12, padding: '1px 7px', borderRadius: 10, border: '1px solid ' + s[1], color: s[1], whiteSpace: 'nowrap' }}>{tr(s[0])}</span>; };
+  const chain = l => <div style={small}>{(l.steps || []).map((s, i) => (i ? ' → ' : '') + hrWho(s, ppl) + ' ' + (s.ok === true ? '✅' : s.ok === false ? '⛔' + (s.memo ? ' “' + s.memo + '”' : '') : (l.status === 'pending' && i === l.step ? '⏳' : '·'))).join('')}</div>;
+  if (teams && !teams.length) return <div style={{ padding: 16, ...small }}>{tr('아직 팀이 없어요 — 관리자에게 이메일 초대를 받고, 그 이메일로 로그인하세요')}</div>;
+  if (err) return <div style={{ padding: 16, fontSize: 14, color: '#fde68a' }}>🗓 {err}</div>;
+  if (!me) return <div style={{ padding: 16, ...small }}>{tr('불러오는 중…')}</div>;
+  const myP = ppl.find(p => p.user_id === uid); const bal = myP && myP.bal; const canStaff = me.is_admin || me.dept_admin;
+  const tabs = [['req', tr('✍ 신청')], ['todo', tr('✅ 결재') + (todo.length ? ' ' + todo.length : '')], ['msg', tr('💬 메시지') + (me.unread ? ' ' + me.unread : '')], ['forms', tr('📄 양식')]].concat(canStaff ? [['staff', tr('👥 직원')]] : []);
+  let body = null;
+  if (sub === 'req') {
+    const mine = leaves.filter(l => l.user_id === uid);
+    const submit = () => { const h = hrHours(f.kind); if (h ? !(Number(f.hours) > 0) : !(Number(f.days) > 0)) { alert(tr('일수·시간을 확인해 주세요')); return; } run(() => hrRpc('hr_request', { p_team: tid, p_kind: f.kind, p_start: f.start, p_end: h || hrFixed(f.kind) != null ? f.start : (f.end < f.start ? f.start : f.end), p_days: h ? 0 : Number(f.days), p_hours: h ? Number(f.hours) : 0, p_reason: f.reason.trim() }), tr('📨 신청했어요')).then(() => setF(x => ({ ...x, reason: '' }))); };
+    body = <>
+      <div data-hrbal="1" style={{ ...box, background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.4)' }}>
+        {!bal || bal.total == null ? <div style={{ fontSize: 14 }}>{tr('🌴 입사일이 아직 등록되지 않았어요 — 인사담당에게 요청하세요')}</div> : <>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}><b style={{ fontSize: 15 }}>{tr('🌴 남은 연차')}</b><b style={{ fontSize: 26, color: '#4ade80' }}>{bal.remain}</b><span>{tr('일')}</span></div>
+          <div style={small}>{tr('발생') + ' ' + bal.granted + (Number(bal.adjust) ? ' (' + (bal.adjust > 0 ? '+' : '') + bal.adjust + ')' : '') + ' · ' + tr('사용') + ' ' + bal.used + ' · ' + tr('결재 중') + ' ' + bal.pending + ' · ' + bal.from + ' ~ ' + bal.to}</div>
+        </>}
+      </div>
+      <div style={{ ...box, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <select data-hrkind="1" value={f.kind} onChange={e => setF(x => ({ ...x, kind: e.target.value }))} style={inS}>{HR_KINDS.map(k => <option key={k[0]} value={k[0]}>{tr(k[1])}</option>)}</select>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input data-hrstart="1" type="date" value={f.start} onChange={e => setF(x => ({ ...x, start: e.target.value, end: x.end < e.target.value ? e.target.value : x.end }))} style={{ ...inS, flex: 1, minWidth: 0 }} />{hrHours(f.kind) || hrFixed(f.kind) != null ? null : <>~<input data-hrend="1" type="date" value={f.end} onChange={e => setF(x => ({ ...x, end: e.target.value }))} style={{ ...inS, flex: 1, minWidth: 0 }} /></>}</div>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>{hrHours(f.kind) ? <><input type="number" step="0.5" value={f.hours} onChange={e => setF(x => ({ ...x, hours: e.target.value }))} style={{ ...inS, width: 80 }} />{tr('시간')}</> : <><input data-hrdays="1" type="number" step="0.25" value={f.days} disabled={hrFixed(f.kind) != null} onChange={e => setF(x => ({ ...x, days: e.target.value }))} style={{ ...inS, width: 80 }} />{tr('일')} <span style={small}>{tr('(주말 빼고 자동 — 공휴일은 직접 빼 주세요)')}</span></>}</div>
+        <input data-hrreason="1" value={f.reason} onChange={e => setF(x => ({ ...x, reason: e.target.value }))} placeholder={tr('사유 (예: 가족 행사, 납기 대응)')} style={inS} />
+        <button data-hrsubmit="1" disabled={busy} onClick={submit} style={{ ...bS(true), fontWeight: 700 }}>{busy ? tr('보내는 중…') : tr('📨 신청하기')}</button>
+        <div style={small}>{tr('결재 순서') + ': ' + ((me.config || {}).steps || []).map(s => hrWho({ who: s }, ppl)).join(' → ')}</div>
+      </div>
+      {mine.map(l => <div key={l.id} data-hrmine="1" style={box}><div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>{chip(l.status)}<b>{hrKind(l.kind)}</b><span>{hrDates(l) + ' · ' + hrAmt(l)}</span><span style={{ flex: 1 }} />{l.status === 'pending' ? <button onClick={() => window.confirm(tr('이 신청을 취소할까요?')) && run(() => hrRpc('hr_cancel', { p_id: l.id }))} style={bS(false)}>{tr('↩ 취소')}</button> : null}</div>{l.reason ? <div style={small}>“{l.reason}”</div> : null}{chain(l)}</div>)}
+    </>;
+  } else if (sub === 'todo') {
+    const list = leaves.filter(l => todo.includes(l.id));
+    body = list.length ? list.map(l => { const p = ppl.find(x => x.user_id === l.user_id); const b = p && p.bal; return <div key={l.id} data-hrtodo="1" style={{ ...box, border: '1px solid rgba(245,158,11,0.5)' }}>
+      <div style={{ display: 'flex', gap: 6, alignItems: 'baseline', flexWrap: 'wrap' }}><b style={{ fontSize: 15 }}>{hrName(l.user_id, ppl)}</b>{p && p.dept ? <span style={small}>{p.dept}</span> : null}<b style={{ color: '#fde68a' }}>{hrKind(l.kind)}</b><span>{hrDates(l) + ' · ' + hrAmt(l)}</span></div>
+      {b && b.remain != null ? <div style={small}>{tr('남은 연차') + ' ' + b.remain + tr('일') + ' · ' + tr('결재 중') + ' ' + b.pending}</div> : null}
+      {l.reason ? <div style={{ fontSize: 13.5, margin: '3px 0' }}>“{l.reason}”</div> : null}{chain(l)}
+      <input value={memo[l.id] || ''} onChange={e => setMemo(m => ({ ...m, [l.id]: e.target.value }))} placeholder={tr('의견 (반려 사유 등, 선택)')} style={{ ...inS, width: '100%', boxSizing: 'border-box', margin: '6px 0' }} />
+      <div style={{ display: 'flex', gap: 6 }}><button data-hrok="1" disabled={busy} onClick={() => run(() => hrRpc('hr_decide', { p_id: l.id, p_ok: true, p_memo: memo[l.id] || '' }), tr('승인했어요'))} style={{ ...bS(false, '#22c55e'), flex: 1, background: 'rgba(34,197,94,0.2)' }}>{tr('✅ 승인')}</button><button disabled={busy} onClick={() => run(() => hrRpc('hr_decide', { p_id: l.id, p_ok: false, p_memo: memo[l.id] || '' }), tr('반려했어요'))} style={{ ...bS(false, '#ef4444'), flex: 1 }}>{tr('⛔ 반려')}</button></div>
+    </div>; }) : <div style={{ padding: 20, textAlign: 'center', ...small }}>{tr('결재할 신청이 없어요 ✓')}</div>;
+  } else if (sub === 'msg') {
+    const th = {}; msgs.forEach(m => { const o2 = m.from_user === uid ? m.to_user : m.from_user; (th[o2] = th[o2] || []).push(m); });
+    const ks = Object.keys(th).sort((a, b) => String(th[b][th[b].length - 1].created_at).localeCompare(String(th[a][th[a].length - 1].created_at)));
+    const send = k => (rep[k] || '').trim() && run(() => hrRpc('hr_send_msg', { p_team: tid, p_to: k, p_leave: null, p_body: rep[k].trim() }).then(() => setRep(r => ({ ...r, [k]: '' }))));
+    body = ks.length ? ks.map(k => { const ms = th[k]; return <div key={k} data-hrthread="1" style={box}><b>💬 {hrName(k, ppl, (ms.find(m => m.from_user === k) || {}).from_email || (ms.find(m => m.to_user === k) || {}).to_email)}</b>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, margin: '6px 0' }}>{ms.map(m => { const mine = m.from_user === uid; return <div key={m.id} style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '85%', padding: '6px 10px', borderRadius: 10, fontSize: 14, background: mine ? 'rgba(96,165,250,0.25)' : 'rgba(255,255,255,0.08)' }}>{m.body}<span style={{ fontSize: 10.5, color: 'rgba(255,255,255,0.7)', marginLeft: 6 }}>{String(m.created_at).replace('T', ' ').slice(5, 16)}</span></div>; })}</div>
+      <div style={{ display: 'flex', gap: 6 }}><input value={rep[k] || ''} onChange={e => setRep(r => ({ ...r, [k]: e.target.value }))} placeholder={tr('답장')} style={{ ...inS, flex: 1, minWidth: 0 }} /><button onClick={() => send(k)} style={bS(true)}>{tr('보내기')}</button></div></div>; }) : <div style={{ padding: 20, textAlign: 'center', ...small }}>{tr('메시지가 없어요')}</div>;
+  } else if (sub === 'forms') {
+    body = <><div style={{ ...small, marginBottom: 8 }}>{tr('회사 공용 양식 — 누구나 내려받을 수 있어요 (올리기는 PC에서)')}</div>{forms.length ? forms.sort((a, b) => a.name.localeCompare(b.name, 'ko')).map(r => <div key={r.id} onClick={async () => { const u = await teamSignedUrl((r.data || {}).file, r.name); if (u) openInApp(u); else alert(tr('파일을 못 받았어요')); }} style={{ ...box, display: 'flex', gap: 8, alignItems: 'center', cursor: 'pointer' }}><span style={{ fontSize: 22 }}>📄</span><span style={{ flex: 1 }}>{r.name}</span><span style={small}>⬇</span></div>) : <div style={{ padding: 20, textAlign: 'center', ...small }}>{tr('아직 공용 양식이 없어요')}</div>}</>;
+  } else if (sub === 'staff') {
+    body = <><div style={{ ...small, marginBottom: 8 }}>{tr('누르면 신청 기록 · 직원 정보 고치기·설정은 PC에서')}</div>{ppl.map(p => { const b = p.bal || {}; const op = open1 === p.user_id; const pl = leaves.filter(l => l.user_id === p.user_id); return <div key={p.user_id} data-hrstaff="1" style={box} onClick={() => setOpen1(op ? null : p.user_id)}>
+      <div style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}><b>{p.name || String(p.email || '').split('@')[0]}</b><span style={small}>{(p.dept || '') + (p.position ? ' · ' + p.position : '')}</span><span style={{ flex: 1 }} /><span style={{ fontSize: 13 }}>{b.remain == null ? tr('입사일 미등록') : tr('남음') + ' '}</span>{b.remain == null ? null : <b style={{ color: b.remain < 0 ? '#f87171' : '#4ade80' }}>{b.remain}</b>}</div>
+      {op ? <div style={{ marginTop: 6 }} onClick={e => e.stopPropagation()}>{pl.length ? pl.slice(0, 20).map(l => <div key={l.id} style={{ display: 'flex', gap: 6, fontSize: 13, padding: '2px 0', flexWrap: 'wrap' }}>{chip(l.status)}<b>{hrKind(l.kind)}</b>{hrDates(l) + ' · ' + hrAmt(l)}</div>) : <div style={small}>{tr('신청 기록 없음')}</div>}
+        {p.user_id !== uid ? <div style={{ display: 'flex', gap: 6, marginTop: 6 }}><input value={rep[p.user_id] || ''} onChange={e => setRep(r => ({ ...r, [p.user_id]: e.target.value }))} placeholder={tr('이 직원에게 메시지')} style={{ ...inS, flex: 1, minWidth: 0 }} /><button onClick={() => (rep[p.user_id] || '').trim() && run(() => hrRpc('hr_send_msg', { p_team: tid, p_to: p.user_id, p_leave: null, p_body: rep[p.user_id].trim() }).then(() => setRep(r => ({ ...r, [p.user_id]: '' }))), tr('보냈어요'))} style={bS(true)}>{tr('보내기')}</button></div> : null}</div> : null}
+    </div>; })}</>;
+  }
+  return <div style={{ padding: '10px 12px' }}>
+    {(teams || []).length > 1 ? <select value={tid || ''} onChange={e => { setTid(e.target.value); setMe(null); load(e.target.value); }} style={{ ...inS, marginBottom: 8 }}>{teams.map(t => <option key={t.team_id} value={t.team_id}>{t.name}</option>)}</select> : null}
+    <div style={{ display: 'flex', gap: 5, marginBottom: 10, flexWrap: 'wrap' }}>{tabs.map(([k, l]) => <button key={k} data-hrsub={k} onClick={() => setSub(k)} style={{ ...bS(sub === k), padding: '7px 10px', fontSize: 13.5, ...((k === 'todo' && todo.length) || (k === 'msg' && me.unread) ? { border: '1px solid #ef4444' } : {}) }}>{l}</button>)}</div>
+    {body}
+  </div>;
+}
 function TeamShare({ kind }) {
   const [teams, setTeams] = useState(null); const [tid, setTid] = useState(null); const [rows, setRows] = useState(null); const [err, setErr] = useState(''); const [q, setQ] = useState(''); const [cap, setCap] = useState(''); const [busy, setBusy] = useState(''); const [ver, setVer] = useState({});
   const load = async () => { setErr(''); await acceptInvites(); const ts = await myTeams(); setTeams(ts); if (!ts.length) { setRows([]); return; } const t = tid && ts.some(x => x.team_id === tid) ? tid : ts[0].team_id; if (t !== tid) setTid(t); try { setRows(await teamItems(t, kind)); } catch (e) { setErr(/relation|does not exist|schema/i.test(String(e && e.message)) ? tr('서버 설정이 아직이에요 (관리자 PC에서 설정 필요)') : tr('불러오지 못했어요')); setRows([]); } };
@@ -952,7 +1043,7 @@ function TeamShare({ kind }) {
 }
 /* v603: 보기만 권한 — 워터마크(내 이메일·시각), 캡처 막기, 🖍 표시하기 */
 function Wm() { const [em, setEm] = useState(''); useEffect(() => { currentUser().then(u => setEm((u && u.email) || '')); }, []); const t = (em || 'MomentPlan') + ' · ' + new Date().toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='260' height='130'><text x='6' y='78' transform='rotate(-22 130 65)' font-family='sans-serif' font-size='13' fill='rgba(220,38,38,0.3)'>" + t.replace(/[<&']/g, '') + "</text></svg>"; return <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', backgroundImage: 'url("data:image/svg+xml;utf8,' + encodeURIComponent(svg) + '")', backgroundRepeat: 'repeat' }} />; }
-function SecureGate({ low, children }) { const [ok, setOk] = useState(!low ? true : null); useEffect(() => { if (!low) return; let on = true; setSecure(true).then(r => on && setOk(r)); return () => { on = false; setSecure(false); }; }, [low]); if (!low) return children; if (ok === null) return <div style={{ padding: 16, textAlign: 'center', fontSize: 13 }}>{tr('불러오는 중…')}</div>; if (!ok) return <div style={{ padding: 16, textAlign: 'center', fontSize: 13.5, color: '#fde68a', lineHeight: 1.6 }}>{tr('🔒 보안 보기 전용이에요 — 캡처 막기가 되는 새 앱 버전(설치형)에서만 볼 수 있어요. 설정 ⚙ → 업데이트 확인')}</div>; return children; }
+function SecureGate({ low, children }) { const [ok, setOk] = useState(!low ? true : null); useEffect(() => { if (!low) return; let on = true; setSecure(true).then(r => on && setOk(r)); return () => { on = false; setSecure(false); }; }, [low]); if (!low) return children; if (ok === null) return <div style={{ padding: 16, textAlign: 'center', fontSize: 13 }}>{tr('불러오는 중…')}</div>; if (!ok) return null; /* v604: 캡처를 못 막는 옛 앱·웹이면 보기만 등급 내용은 조용히 숨김 */ return children; }
 function MarkPad({ url, item, kind, teamId, onClose }) {
   const [strokes, setStrokes] = useState([]); const [note, setNote] = useState(''); const [busy, setBusy] = useState(false); const box = React.useRef(null); const cur = React.useRef(null); const [, force] = useState(0);
   const pt = e => { const r = box.current.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; };

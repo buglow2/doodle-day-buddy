@@ -308,4 +308,66 @@ PC의 업무 양식에서 만든 건이 여기에 보여요|Jobs made in the PC 
 못 보냈어요 (권한 확인)|Couldn't send (check permission)|送れませんでした(権限を確認)|发送失败(请检查权限)|傳送失敗(請檢查權限)|Senden fehlgeschlagen (Berechtigung prüfen)|No se pudo enviar (revisa permisos)
 🖍 표시하기|🖍 Mark up|🖍 マークする|🖍 标记|🖍 標記|🖍 Markieren|🖍 Marcar
 보기 권한만 있어 파일을 열 수 없어요|You only have view access, so the file can't be opened|閲覧権限のみのためファイルを開けません|只有查看权限,无法打开文件|只有檢視權限,無法開啟檔案|Nur Ansichtsrecht — Datei kann nicht geöffnet werden|Solo tienes permiso de ver; no se puede abrir el archivo
+🗓 근태|🗓 Attendance|🗓 勤怠|🗓 考勤|🗓 差勤|🗓 Anwesenheit|🗓 Asistencia
+부서 관리자|Dept. manager|部署管理者|部门主管|部門主管|Abteilungsleiter|Jefe de departamento
+인사담당|HR|人事担当|人事负责人|人事負責人|Personalabteilung|RR. HH.
+대표|CEO|代表|代表|代表|Geschäftsführer|Director
+권한이 없어요|No permission|権限がありません|没有权限|沒有權限|Keine Berechtigung|Sin permiso
+이미 처리된 건이에요|Already processed|すでに処理済みです|已处理|已處理|Bereits bearbeitet|Ya procesado
+일| d|日|天|天| T.| d
+연차|Annual leave|年次休暇|年假|特休|Urlaub|Vacaciones
+오전 반차|Half day (AM)|午前半休|上午半天假|上午半天假|Halber Tag (vormittags)|Medio día (mañana)
+오후 반차|Half day (PM)|午後半休|下午半天假|下午半天假|Halber Tag (nachmittags)|Medio día (tarde)
+반반차(2시간)|Quarter day (2 h)|4分の1休(2時間)|四分之一天(2小时)|四分之一天(2小時)|Viertel Tag (2 Std.)|Cuarto de día (2 h)
+병가|Sick leave|病気休暇|病假|病假|Krankheit|Baja por enfermedad
+야근|Overtime|残業|加班|加班|Überstunden|Horas extra
+특근(휴일 근무)|Holiday work|休日出勤|节假日加班|假日加班|Feiertagsarbeit|Trabajo en festivo
+기타(공가·경조 등)|Other (official, family events…)|その他(公休・慶弔など)|其他(公假、婚丧等)|其他(公假、婚喪等)|Sonstiges (Amtlich, Familie…)|Otro (oficial, familiar…)
+⏳ 결재 중|⏳ Pending|⏳ 決裁中|⏳ 审批中|⏳ 審核中|⏳ Ausstehend|⏳ Pendiente
+✅ 승인|✅ Approve|✅ 承認|✅ 批准|✅ 核准|✅ Genehmigen|✅ Aprobar
+⛔ 반려|⛔ Reject|⛔ 差し戻し|⛔ 驳回|⛔ 退回|⛔ Ablehnen|⛔ Rechazar
+↩ 취소|↩ Cancel|↩ 取消|↩ 撤销|↩ 撤銷|↩ Zurückziehen|↩ Cancelar
+✍ 신청|✍ Request|✍ 申請|✍ 申请|✍ 申請|✍ Antrag|✍ Solicitar
+✅ 결재|✅ Approvals|✅ 決裁|✅ 审批|✅ 審核|✅ Genehmigungen|✅ Aprobaciones
+💬 메시지|💬 Messages|💬 メッセージ|💬 消息|💬 訊息|💬 Nachrichten|💬 Mensajes
+📄 양식|📄 Forms|📄 様式|📄 表格|📄 表單|📄 Formulare|📄 Formularios
+👥 직원|👥 Staff|👥 社員|👥 员工|👥 員工|👥 Mitarbeiter|👥 Personal
+일수·시간을 확인해 주세요|Check the days/hours|日数・時間を確認してください|请确认天数/时间|請確認天數/時間|Tage/Stunden prüfen|Revisa los días/horas
+📨 신청했어요|📨 Request sent|📨 申請しました|📨 已提交申请|📨 已送出申請|📨 Antrag gesendet|📨 Solicitud enviada
+🌴 입사일이 아직 등록되지 않았어요 — 인사담당에게 요청하세요|🌴 Your hire date isn't registered yet — ask HR|🌴 入社日がまだ登録されていません — 人事担当に依頼してください|🌴 尚未登记入职日期 — 请联系人事|🌴 尚未登記到職日 — 請聯絡人事|🌴 Eintrittsdatum fehlt — bitte an die Personalabteilung wenden|🌴 Falta tu fecha de alta — pídelo a RR. HH.
+🌴 남은 연차|🌴 Leave left|🌴 残りの年休|🌴 剩余年假|🌴 剩餘特休|🌴 Resturlaub|🌴 Vacaciones restantes
+발생|Granted|付与|发放|給予|Gewährt|Concedidos
+사용|Used|使用|已用|已用|Genommen|Usados
+결재 중|Pending|決裁中|审批中|審核中|Ausstehend|Pendiente
+시간|hours|時間|小时|小時|Std.|horas
+(주말 빼고 자동 — 공휴일은 직접 빼 주세요)|(weekends excluded automatically — remove public holidays yourself)|(週末は自動で除外 — 祝日は手動で引いてください)|(自动排除周末 — 公休日请自行扣除)|(自動排除週末 — 國定假日請自行扣除)|(Wochenenden automatisch — Feiertage selbst abziehen)|(fines de semana excluidos — resta los festivos tú)
+사유 (예: 가족 행사, 납기 대응)|Reason (e.g. family event, deadline)|理由(例: 家族行事、納期対応)|事由(例:家庭活动、赶交期)|事由(例:家庭活動、趕交期)|Grund (z. B. Familienfeier, Termin)|Motivo (p. ej. evento familiar, plazo)
+📨 신청하기|📨 Submit request|📨 申請する|📨 提交申请|📨 送出申請|📨 Antrag senden|📨 Enviar solicitud
+결재 순서|Approval order|決裁順|审批顺序|審核順序|Genehmigungsreihenfolge|Orden de aprobación
+이 신청을 취소할까요?|Cancel this request?|この申請を取り消しますか?|要撤销这个申请吗?|要撤銷這個申請嗎?|Diesen Antrag zurückziehen?|¿Cancelar esta solicitud?
+남은 연차|Leave left|残りの年休|剩余年假|剩餘特休|Resturlaub|Vacaciones restantes
+의견 (반려 사유 등, 선택)|Comment (reason for rejection etc., optional)|意見(差し戻し理由など、任意)|意见(驳回理由等,可选)|意見(退回理由等,選填)|Kommentar (z. B. Ablehnungsgrund, optional)|Comentario (motivo de rechazo, opcional)
+승인했어요|Approved|承認しました|已批准|已核准|Genehmigt|Aprobado
+반려했어요|Rejected|差し戻しました|已驳回|已退回|Abgelehnt|Rechazado
+결재할 신청이 없어요 ✓|Nothing to approve ✓|決裁待ちはありません ✓|没有待审批的申请 ✓|沒有待審核的申請 ✓|Nichts zu genehmigen ✓|Nada que aprobar ✓
+답장|Reply|返信|回复|回覆|Antworten|Responder
+보내기|Send|送信|发送|傳送|Senden|Enviar
+메시지가 없어요|No messages|メッセージはありません|没有消息|沒有訊息|Keine Nachrichten|Sin mensajes
+회사 공용 양식 — 누구나 내려받을 수 있어요 (올리기는 PC에서)|Company forms — anyone can download (upload on the PC)|会社の共通様式 — 誰でもダウンロードできます(アップロードはPCで)|公司通用表格 — 任何人都可下载(上传请在电脑)|公司通用表單 — 任何人都可下載(上傳請在電腦)|Firmenformulare — für alle zum Herunterladen (Hochladen am PC)|Formularios de la empresa — cualquiera puede descargarlos (se suben en el PC)
+아직 공용 양식이 없어요|No forms yet|共通様式はまだありません|还没有通用表格|還沒有通用表單|Noch keine Formulare|Aún no hay formularios
+누르면 신청 기록 · 직원 정보 고치기·설정은 PC에서|Tap for request history · edit staff info and settings on the PC|タップで申請履歴 · 社員情報の修正・設定はPCで|点击查看申请记录 · 员工信息和设置请在电脑修改|點擊查看申請紀錄 · 員工資訊和設定請在電腦修改|Tippen für Antragsverlauf · Mitarbeiterdaten & Einstellungen am PC|Toca para ver el historial · datos y ajustes en el PC
+입사일 미등록|No hire date|入社日未登録|未登记入职日期|未登記到職日|Kein Eintrittsdatum|Sin fecha de alta
+남음|Left|残り|剩余|剩餘|Rest|Quedan
+신청 기록 없음|No requests|申請履歴なし|没有申请记录|沒有申請紀錄|Keine Anträge|Sin solicitudes
+이 직원에게 메시지|Message this employee|この社員にメッセージ|给该员工发消息|傳訊息給這位員工|Nachricht an diese Person|Mensaje a este empleado
+보냈어요|Sent|送信しました|已发送|已傳送|Gesendet|Enviado
+🔗 앱 주소 (설치·공유용)|🔗 App links (install & share)|🔗 アプリのアドレス(インストール・共有用)|🔗 应用地址(安装·分享)|🔗 應用程式網址(安裝·分享)|🔗 App-Links (Installieren & Teilen)|🔗 Enlaces de la app (instalar y compartir)
+📲 폰 앱 설치 파일 (안드로이드)|📲 Phone app installer (Android)|📲 スマホアプリのインストールファイル(Android)|📲 手机应用安装包(安卓)|📲 手機應用程式安裝檔(Android)|📲 Handy-App-Installer (Android)|📲 Instalador de la app (Android)
+💻 PC 설치 파일 (윈도우)|💻 PC installer (Windows)|💻 PCインストールファイル(Windows)|💻 电脑安装包(Windows)|💻 電腦安裝檔(Windows)|💻 PC-Installer (Windows)|💻 Instalador para PC (Windows)
+🌐 웹으로 보기 (설치 없이)|🌐 Open on the web (no install)|🌐 Webで見る(インストール不要)|🌐 网页版(无需安装)|🌐 網頁版(免安裝)|🌐 Im Web öffnen (ohne Installation)|🌐 Ver en la web (sin instalar)
+열기|Open|開く|打开|開啟|Öffnen|Abrir
+주소 복사|Copy link|アドレスをコピー|复制地址|複製網址|Link kopieren|Copiar enlace
+주소를 복사했어요 — 카톡·문자에 붙여넣기 하세요|Link copied — paste it into a chat or text|アドレスをコピーしました — メッセージに貼り付けてください|已复制地址 — 粘贴到聊天或短信中|已複製網址 — 貼到聊天或簡訊中|Link kopiert — in Chat oder SMS einfügen|Enlace copiado — pégalo en un chat o SMS
+아래 주소를 복사하세요|Copy the link below|下のアドレスをコピーしてください|请复制下面的地址|請複製下面的網址|Link unten kopieren|Copia el enlace de abajo
+폰 앱 설치 파일은 처음 한 번만 받으면 돼요. 그다음부터는 앱이 알아서 업데이트해요.|You only need the phone installer once. After that the app updates itself.|スマホのインストールファイルは最初の1回だけ。その後はアプリが自動で更新します。|手机安装包只需下载一次,之后应用会自动更新。|手機安裝檔只需下載一次,之後應用程式會自動更新。|Den Installer brauchst du nur einmal. Danach aktualisiert sich die App selbst.|Solo necesitas el instalador una vez. Después la app se actualiza sola.
 """
