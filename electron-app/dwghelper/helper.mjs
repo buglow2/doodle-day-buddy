@@ -19,9 +19,9 @@ const cleanText = s => String(s || '')
   .replace(/[{}]/g, '')
   .replace(/%%[cC]/g, 'Ø').replace(/%%[dD]/g, '°').replace(/%%[pP]/g, '±').replace(/%%%/g, '%');
 
-function render(buf) {
+function render(buf, isDxf) {
   return lib().then(L => {
-    const ptr = L.dwg_read_data(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), Dwg_File_Type.DWG);
+    const ptr = L.dwg_read_data(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), isDxf ? Dwg_File_Type.DXF : Dwg_File_Type.DWG);
     if (ptr == null) throw new Error('read');
     const db = L.convert(ptr);
     try { L.dwg_free(ptr); } catch (e) {}
@@ -99,7 +99,7 @@ rl.on('line', line => {
       const q = JSON.parse(line); id = q.id;
       if (q.ping) { await lib(); process.stdout.write(JSON.stringify({ id, ok: true, node: process.version, arch: process.arch }) + '\n'); return; }
       const buf = fs.readFileSync(q.file);
-      const r = await render(buf);
+      const r = await render(buf, /\.dxf$/i.test(q.file) || (buf.length > 20 && !/^AC10/.test(buf.subarray(0, 6).toString('latin1'))));
       process.stdout.write(JSON.stringify({ id, ok: true, ...r }) + '\n');
     } catch (e) {
       process.stdout.write(JSON.stringify({ id, ok: false, err: String((e && e.message) || e) }) + '\n');
