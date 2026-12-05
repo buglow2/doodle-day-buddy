@@ -6952,7 +6952,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.168";
+const DDB_VERSION = "1.00.169";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -8505,8 +8505,11 @@ function um({
                     })
                 })]
             }), o.jsx(DDBTileBar, {}), o.jsx("span", {
-                className: "text-white/40 text-[10px] px-2 select-none font-mono flex-shrink-0",
-                children: "v605"
+                className: "text-white/80 hover:text-white text-[10px] px-2 select-none font-mono flex-shrink-0 cursor-pointer",
+                title: "누르면 새 버전이 있는지 지금 확인 (" + DDB_VERSION + ")",
+                "data-ddb-vermark": "1",
+                onClick: () => window.dispatchEvent(new CustomEvent("ddb-check-update")),
+                children: "v606"
             }), (() => {
                 const S = [{
                     k: "cal",
@@ -22246,23 +22249,28 @@ function UP9() {
     return O.useEffect(() => {
         const DDB_REPO = "buglow2/doodle-day-buddy";
         const cmp = (l, c) => { const u = String(l).split(".").map(Number), h = String(c).split(".").map(Number); for (let d = 0; d < 3; d++) { if ((u[d] ?? 0) > (h[d] ?? 0)) return 1; if ((u[d] ?? 0) < (h[d] ?? 0)) return -1; } return 0; };
-        const decide = n => { if (!n || !n.latest_version) return; const a = localStorage.getItem("ddb_skip_ver"); if (cmp(n.latest_version, DDB_VERSION) > 0 && a !== n.latest_version) t(n); };
+        let _man = false; const say = m => { try { window.dispatchEvent(new CustomEvent("ddb-toast", { detail: m })); } catch (e) {} let d = document.getElementById("ddb-upd-say"); if (!d) { d = document.createElement("div"); d.id = "ddb-upd-say"; d.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:2147483646;background:#1e293b;color:#fff;border:1px solid #60a5fa;border-radius:10px;padding:10px 14px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.5)"; document.body.appendChild(d); } d.textContent = m; clearTimeout(window.__ddbUpdSayT); window.__ddbUpdSayT = setTimeout(() => { try { d.remove(); } catch (e) {} }, 4000); };
+        const decide = n => { if (!n || !n.latest_version) { if (_man) say("업데이트 정보를 못 받았어요 — 인터넷 연결을 확인해 주세요"); _man = false; return; } const a = localStorage.getItem("ddb_skip_ver"); const newer = cmp(n.latest_version, DDB_VERSION) > 0; if (newer && (a !== n.latest_version || _man)) t(n); else if (_man) say("✓ 최신 버전이에요 (" + DDB_VERSION + ")"); _man = false; };
         const fallbackMeta = () => { try { const r = $a(); if (!r) return; r.from("app_meta").select("latest_version,download_url,notes").eq("id", 1).single().then(({ data: n }) => decide(n)).catch(() => {}); } catch {} };
         let _tm = null, _dead = false;
         const check = () => { if (_dead) return; try {
             fetch("https://api.github.com/repos/" + DDB_REPO + "/releases/latest", { headers: { Accept: "application/vnd.github+json" }, cache: "no-store" })
                 .then(res => res.ok ? res.json() : Promise.reject(res.status))
-                .then(j => { const ver = String(j.tag_name || "").replace(/^v/i, "").trim(); if (!ver) return fallbackMeta(); const assets = Array.isArray(j.assets) ? j.assets : []; const ua = (navigator.userAgent || ""); let pick; if (/Mac/i.test(ua)) pick = a => /\.dmg$/i.test(a.name); else if (/Windows NT (5|6\.0|6\.1)/i.test(ua)) pick = a => /win7/i.test(a.name) && /\.exe$/i.test(a.name); else pick = a => /win10-11/i.test(a.name) && /\.exe$/i.test(a.name); const inst = assets.filter(a => a && a.name && /\.(exe|dmg)$/i.test(a.name)); const hit = inst.find(pick) || (/Mac/i.test(ua) ? null : inst.find(a => /win10-11.*\.exe$/i.test(a.name))); if (!hit || !hit.browser_download_url) { if (cmp(ver, DDB_VERSION) > 0) { _tm = setTimeout(check, 4 * 60 * 1000); } return; } decide({ latest_version: ver, download_url: hit.browser_download_url, notes: "" }); _tm = setTimeout(check, 60 * 60 * 1000); })
+                .then(j => { const ver = String(j.tag_name || "").replace(/^v/i, "").trim(); if (!ver) return fallbackMeta(); const assets = Array.isArray(j.assets) ? j.assets : []; const ua = (navigator.userAgent || ""); let pick; if (/Mac/i.test(ua)) pick = a => /\.dmg$/i.test(a.name); else if (/Windows NT (5|6\.0|6\.1)/i.test(ua)) pick = a => /win7/i.test(a.name) && /\.exe$/i.test(a.name); else pick = a => /win10-11/i.test(a.name) && /\.exe$/i.test(a.name); const inst = assets.filter(a => a && a.name && /\.(exe|dmg)$/i.test(a.name)); const hit = inst.find(pick) || (/Mac/i.test(ua) ? null : inst.find(a => /win10-11.*\.exe$/i.test(a.name))); if (!hit || !hit.browser_download_url) { if (cmp(ver, DDB_VERSION) > 0) { _tm = setTimeout(check, 4 * 60 * 1000); } return; } decide({ latest_version: ver, download_url: hit.browser_download_url, notes: "" }); _tm = setTimeout(check, 30 * 60 * 1000); })
                 .catch(() => { fallbackMeta(); _tm = setTimeout(check, 60 * 60 * 1000); });
         } catch { fallbackMeta(); } };
         check();
-        return () => { _dead = true; if (_tm) clearTimeout(_tm); };
+        /* v606: 앱을 켜 둔 채로 있어도 새 버전을 놓치지 않게 — 창으로 돌아올 때(10분에 한 번) 다시 확인, 버전 표시(v6xx)를 누르면 바로 확인 */
+        let _lastF = Date.now(); const onFocus = () => { if (Date.now() - _lastF < 10 * 60 * 1000) return; _lastF = Date.now(); if (_tm) clearTimeout(_tm); check(); };
+        const onMan = () => { _man = true; _lastF = Date.now(); if (_tm) clearTimeout(_tm); check(); };
+        window.addEventListener("focus", onFocus); window.addEventListener("ddb-check-update", onMan);
+        return () => { _dead = true; if (_tm) clearTimeout(_tm); window.removeEventListener("focus", onFocus); window.removeEventListener("ddb-check-update", onMan); };
     }, []), e ? o.jsxs("div", {
         style: {
             position: "fixed",
             right: 16,
             bottom: 16,
-            zIndex: 99998,
+            zIndex: 2147483645,
             width: 300,
             background: "rgba(20,16,36,0.98)",
             border: "1px solid rgba(96,165,250,0.5)",
