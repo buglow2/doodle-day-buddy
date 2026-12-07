@@ -6969,7 +6969,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.170";
+const DDB_VERSION = "1.00.171";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -8526,7 +8526,7 @@ function um({
                 title: "누르면 새 버전이 있는지 지금 확인 (" + DDB_VERSION + ")",
                 "data-ddb-vermark": "1",
                 onClick: () => window.dispatchEvent(new CustomEvent("ddb-check-update")),
-                children: "v607"
+                children: "v608"
             }), (() => {
                 const S = [{
                     k: "cal",
@@ -22552,4 +22552,6 @@ class qO extends F2.Component {
         }) : this.props.children
     }
 }
+/* v608: 캐릭터 비서 — 앱이 뜬 뒤 따로 불러옴(three.js는 별도 파일로 나뉘어 처음 화면을 느리게 하지 않음) */
+try { if (typeof window !== "undefined" && !window.__ddbMascotBoot) { window.__ddbMascotBoot = 1; window.__ddbMascotApi = { client: () => $a(), myTeams: f => ddbMyTeams(f) }; setTimeout(() => { import("./mascot.js").then(m => m.startMascot(window.__ddbMascotApi)).catch(e => { try { console.warn("mascot", e); } catch (e2) {} }); }, 2500); } } catch (e) {}
 export { qO as ErrorBoundary, XO as App, Kk as AppProvider, qS as AuthProvider };
