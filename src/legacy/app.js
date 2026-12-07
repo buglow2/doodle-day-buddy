@@ -5084,6 +5084,37 @@ function DDBCountrySetup() {
         o.jsx("button", { onClick: done, className: "w-full py-2.5 rounded-lg bg-blue-500 hover:bg-blue-400 text-white text-sm font-semibold cursor-pointer border-none", children: "시작하기 / Start" })
     ] }) }), document.body);
 }
+/* v609: 캐릭터 기념샵 — 포인트(1시간 1pt, 서버 지갑)로 소품 사서 꾸미기. 데이터·3D는 mascot.js(window.__ddbMascot.shop) */
+function DDBMascotShop() {
+    const [open, setOpen] = O.useState(false); const [, tick] = O.useState(0); const [tab, setTab] = O.useState("all"); const [msg, setMsg] = O.useState(""); const [busy, setBusy] = O.useState("");
+    O.useEffect(() => { const op = () => setOpen(true); const rf = () => tick(x => x + 1); window.addEventListener("ddb-mascot-shop", op); window.addEventListener("ddb-mascot-wallet", rf); return () => { window.removeEventListener("ddb-mascot-shop", op); window.removeEventListener("ddb-mascot-wallet", rf); }; }, []);
+    if (!open) return null;
+    const M = window.__ddbMascot; const sh = M && M.shop; if (!sh) return null;
+    const st = sh.status(); const owned = new Set(st.owned || []); const eq = st.equipped || {};
+    const list = sh.items.filter(it => tab === "all" || it.slot === tab);
+    const btn = (label, fn, kind, dis) => o.jsx("button", { disabled: !!dis, onClick: fn, style: { padding: "3px 8px", borderRadius: 6, fontSize: 12, cursor: dis ? "default" : "pointer", border: "1px solid " + (kind === "buy" ? "#f59e0b" : kind === "on" ? "#22c55e" : "rgba(255,255,255,.25)"), background: kind === "buy" ? (dis ? "rgba(245,158,11,.25)" : "#f59e0b") : kind === "on" ? "rgba(34,197,94,.2)" : "rgba(255,255,255,.06)", color: kind === "buy" ? (dis ? "rgba(255,255,255,.7)" : "#1f2937") : "#f1f5f9", fontWeight: 600 } , children: label });
+    const buy = async it => { if (!st.loggedIn) { setMsg("로그인하면 포인트가 쌓이고 살 수 있어요"); return; } if (!confirm(it.icon + " " + it.name + "을(를) " + it.price + "pt에 살까요?")) return; setBusy(it.id); const r = await sh.buy(it.id); setBusy(""); setMsg(r.ok ? it.name + " 샀어요! 바로 착용했어요 🎉" : "못 샀어요: " + r.err); };
+    const body = o.jsxs("div", { style: { display: "flex", flexDirection: "column", height: "100%", color: "#f1f5f9", fontSize: 13 }, children: [
+        o.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", borderBottom: "1px solid rgba(255,255,255,.12)", flexWrap: "wrap" }, children: [
+            o.jsx("span", { style: { fontWeight: 700, fontSize: 14 }, children: (st.hasModel ? st.animalName : "캐릭터") + " 꾸미기" }),
+            o.jsx("span", { style: { padding: "2px 10px", borderRadius: 999, background: "rgba(245,158,11,.2)", border: "1px solid rgba(245,158,11,.6)", fontWeight: 700 }, children: "💰 " + (st.points == null ? "-" : st.points) + " pt" }),
+            o.jsx("span", { style: { color: "rgba(255,255,255,.85)", fontSize: 12 }, children: st.loggedIn ? "앱을 쓰는 동안 1시간마다 1pt가 쌓여요" : "로그인하면 1시간마다 1pt가 쌓여요(지금은 무료 소품만)" })
+        ] }),
+        st.err && o.jsx("div", { style: { padding: "6px 10px", color: "#fca5a5", fontSize: 12 }, children: "포인트 지갑을 못 불러왔어요 — 관리자가 mascot-setup.sql을 다시 실행해야 해요 (" + st.err + ")" }),
+        o.jsx("div", { style: { display: "flex", gap: 6, padding: "8px 10px" }, children: [["all", "전체"]].concat(Object.keys(sh.slots).map(k => [k, sh.slots[k]])).map(([k, t]) => o.jsx("button", { onClick: () => setTab(k), style: { padding: "3px 12px", borderRadius: 999, fontSize: 12, cursor: "pointer", border: "1px solid " + (tab === k ? "#60a5fa" : "rgba(255,255,255,.2)"), background: tab === k ? "rgba(96,165,250,.25)" : "transparent", color: "#f1f5f9", fontWeight: 600 }, children: t }, k)) }),
+        o.jsx("div", { style: { flex: 1, overflow: "auto", padding: "0 10px 10px", display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(128px,1fr))", gap: 8, alignContent: "start" }, children: list.map(it => { const has = owned.has(it.id); const on = eq[it.slot] === it.id; const poor = !has && st.points != null && st.points < it.price; return o.jsxs("div", { style: { border: "1px solid " + (on ? "#22c55e" : "rgba(255,255,255,.15)"), borderRadius: 10, padding: 8, background: on ? "rgba(34,197,94,.1)" : "rgba(255,255,255,.04)", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }, children: [
+            o.jsx("div", { style: { fontSize: 30, lineHeight: "36px" }, children: it.icon }),
+            o.jsx("div", { style: { fontWeight: 700 }, children: it.name }),
+            o.jsx("div", { style: { fontSize: 11, color: "rgba(255,255,255,.85)" }, children: sh.slots[it.slot] + " · " + (has ? (on ? "착용 중" : "보유") : (it.price === 0 ? "무료" : "💰 " + it.price + "pt")) }),
+            o.jsxs("div", { style: { display: "flex", gap: 4, flexWrap: "wrap", justifyContent: "center" }, children: [
+                !st.hasModel ? null : has ? (on ? btn("벗기", () => sh.equip(it.slot, null), "on") : btn("착용", () => sh.equip(it.slot, it.id))) : btn("입어 보기", () => sh.preview(it.id)),
+                !has && btn(busy === it.id ? "사는 중…" : "사기", () => buy(it), "buy", poor || busy === it.id || !st.loggedIn)
+            ] })
+        ] }, it.id); }) }),
+        msg && o.jsx("div", { style: { padding: "6px 10px", borderTop: "1px solid rgba(255,255,255,.12)", color: "#fde68a", fontSize: 12 }, children: msg })
+    ] });
+    return o.jsx(DDBFloatWin, { id: "mascotshop", title: "🛍 기념샵", init: () => ({ x: Math.max(20, innerWidth - 640), y: Math.max(20, innerHeight - 620), w: 600, h: 540 }), minW: 360, minH: 300, onClose: () => setOpen(false), children: body });
+}
 function DDBAnnivBanner() {
     const { state, dispatch } = vt();
     O.useEffect(() => { try { document.documentElement.setAttribute("data-ddbskin", (state.settings && state.settings.uiSkin) || "classic"); } catch (e) {} }, [state.settings && state.settings.uiSkin]);
@@ -5099,6 +5130,8 @@ function DDBAnnivBanner() {
         .filter(x => x.left >= 0 && x.left <= daysBefore && (daily || x.left <= 1))
         .sort((a, b) => a.left - b.left);
     if (dismissed || items.length === 0) return null;
+    /* v609: 캐릭터 비서가 다가오는 기념일·피드백 메모를 말할 수 있게 넘겨 줌 */
+    O.useEffect(() => { try { const dd = (state.ddays || []).map(d => { const info = ddbPinInfo(d); return info ? { t: d.title || "기념일", left: info.daysLeft, nth: info.nth, yearly: !!d.isYearly, countUp: !!d.countUp } : null; }).filter(x => x && x.left >= 0 && x.left <= 30).sort((a, b) => a.left - b.left); const fb = (state.feedbackMemos || []).filter(m => m && !m.isDismissed && !m.completedAt && String(m.content || "").trim()).map(m => ({ id: m.id, content: String(m.content || "") })); window.__ddbMascotCtx = { ddays: dd, feedback: fb }; } catch (e) {} }, [state.ddays, state.feedbackMemos]);
     const phrase = x => { const nm = x.d.title || "기념일"; const ny = x.d.countUp ? " " + (x.nth + x.left) + "일" : x.d.isYearly && x.nth > 0 ? " " + x.nth + "주년" : ""; if (x.left === 0) return "🎉 오늘은 " + nm + ny + " 입니다!"; if (x.left === 1) return "⏰ " + nm + ny + " 하루 남았습니다"; return "📌 " + nm + ny + " " + x.left + "일 남았습니다"; };
     const top = items.slice(0, 2);
     const closeToday = () => { try { localStorage.setItem("ddb_anniv_dismiss", ddbLocalDay()); } catch (e) {} setDismissed(true); };
@@ -6969,7 +7002,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.171";
+const DDB_VERSION = "1.00.172";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -8526,7 +8559,7 @@ function um({
                 title: "누르면 새 버전이 있는지 지금 확인 (" + DDB_VERSION + ")",
                 "data-ddb-vermark": "1",
                 onClick: () => window.dispatchEvent(new CustomEvent("ddb-check-update")),
-                children: "v608"
+                children: "v609"
             }), (() => {
                 const S = [{
                     k: "cal",
@@ -22260,7 +22293,7 @@ function YO() {
             }), o.jsx(ST, {
                 open: f,
                 onClose: () => x(!1)
-            }), o.jsx(DDBTeamModal, {}), o.jsx(DDBAnnounceModal, {}), o.jsx(DDBMemoOverview, {}), o.jsx(DDBDdList, {}), o.jsx(DDBImageEditor, {}), o.jsx(DDBTableWindow, {}), o.jsx(DDBWorkForm, {}), o.jsx(DDBDwgLib, {}), o.jsx(DDBDwgFab, {}), o.jsx(DDBTeamShare, {}), o.jsx(DDBTableDropZones, {}), o.jsx(DDBPomodoro, {}), o.jsx(DDBGantt, {}), o.jsx(DDBFeedbackLog, {}), o.jsx(DDBMemoPopup, {}), o.jsx(DDBReceiptTool, {}), o.jsx(DDBCountrySetup, {}), o.jsx(DDBAnnivBanner, {}), o.jsx(DDBTimerClock, {}), o.jsx(DDBRecoverBanner, {}), o.jsx(DDBStorageGuard, {}), o.jsx(DDBQuickEdge, {}), o.jsx(DDBAiFlusher, {}), o.jsx(DDBAiDigest, {}), o.jsx(DDBCaptureSettings, {}), o.jsx(DDBPrintPreview, {}), o.jsx(DDBThemeStyle, {}), o.jsx(DDBDesignEditor, {}), o.jsx(DDBCalBtnMenu, {}), o.jsx(DDBHotkeys, {}), o.jsx(DDBPaintBanner, {})]
+            }), o.jsx(DDBTeamModal, {}), o.jsx(DDBAnnounceModal, {}), o.jsx(DDBMemoOverview, {}), o.jsx(DDBDdList, {}), o.jsx(DDBImageEditor, {}), o.jsx(DDBTableWindow, {}), o.jsx(DDBWorkForm, {}), o.jsx(DDBDwgLib, {}), o.jsx(DDBDwgFab, {}), o.jsx(DDBTeamShare, {}), o.jsx(DDBTableDropZones, {}), o.jsx(DDBPomodoro, {}), o.jsx(DDBGantt, {}), o.jsx(DDBFeedbackLog, {}), o.jsx(DDBMemoPopup, {}), o.jsx(DDBReceiptTool, {}), o.jsx(DDBCountrySetup, {}), o.jsx(DDBAnnivBanner, {}), o.jsx(DDBMascotShop, {}), o.jsx(DDBTimerClock, {}), o.jsx(DDBRecoverBanner, {}), o.jsx(DDBStorageGuard, {}), o.jsx(DDBQuickEdge, {}), o.jsx(DDBAiFlusher, {}), o.jsx(DDBAiDigest, {}), o.jsx(DDBCaptureSettings, {}), o.jsx(DDBPrintPreview, {}), o.jsx(DDBThemeStyle, {}), o.jsx(DDBDesignEditor, {}), o.jsx(DDBCalBtnMenu, {}), o.jsx(DDBHotkeys, {}), o.jsx(DDBPaintBanner, {})]
         })
     })
 }
