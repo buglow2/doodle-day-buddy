@@ -26,7 +26,7 @@ const saveCfg = () => { try { localStorage.setItem(SK, JSON.stringify(cfg)); } c
 
 // ── 이 PC 보관(IndexedDB) ──
 let _dbP = null;
-function db() { if (_dbP) return _dbP; _dbP = new Promise((res, rej) => { try { const r = indexedDB.open('ddb_mascot', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('glb', { keyPath: 'id' }); } catch (e) {} }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); _dbP.catch(() => { _dbP = null; }); return _dbP; }
+function db() { if (_dbP) return _dbP; const open = v => new Promise((res, rej) => { try { const r = v ? indexedDB.open('ddb_mascot', v) : indexedDB.open('ddb_mascot'); r.onupgradeneeded = () => { try { if (!r.result.objectStoreNames.contains('glb')) r.result.createObjectStore('glb', { keyPath: 'id' }); } catch (e) {} }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); _dbP = open(0).then(d => { if (d.objectStoreNames.contains('glb')) return d; const v = d.version + 1; d.close(); return open(v); }); _dbP.catch(() => { _dbP = null; }); return _dbP; } // 보관함(glb)이 없는 DB면 버전 올려 만듦
 async function idbList() { try { const d = await db(); return await new Promise(res => { const out = []; const rq = d.transaction('glb').objectStore('glb').openCursor(); rq.onsuccess = e => { const c = e.target.result; if (!c) return res(out); out.push({ id: c.value.id, name: c.value.name, size: c.value.size }); c.continue(); }; rq.onerror = () => res(out); }); } catch (e) { return []; } }
 async function idbRec(id) { try { const d = await db(); return await new Promise(res => { const rq = d.transaction('glb').objectStore('glb').get(id); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null); }); } catch (e) { return null; } }
 async function idbGet(id) { try { const d = await db(); return await new Promise(res => { const rq = d.transaction('glb').objectStore('glb').get(id); rq.onsuccess = () => res(rq.result ? rq.result.buf : null); rq.onerror = () => res(null); }); } catch (e) { return null; } }
@@ -393,6 +393,7 @@ async function loadAnimal(id) {
     if (!glOk) { showPh('이 PC에서는 3D 캐릭터를 띄울 수 없어요(그래픽 기능 꺼짐)'); return false; }
     let buf = null; const ca = CAT.find(a => a.id === id); const rec = await idbRec(id);
     if (rec && (!ca || !rec.pub || rec.v === ca.updated_at)) buf = rec.buf; // 이 PC에 있고 최신이면 그대로
+    if (!buf) buf = await fetchBundled(id, ca); // 설치파일에 같이 들어 있는 기본 동물(dist/mascot/)
     if (!buf && ca && animalOwned(id)) { if (cvs && cvs.style.display === 'block') say('새 친구를 데려오는 중이에요… 🐾', { prio: 1, ms: 6000 }); buf = await fetchAnimal(id); }
     if (!buf && rec) buf = rec.buf;
     if (!buf) { await cloudSync(); buf = await idbGet(id); } if (!buf) return false;
@@ -615,6 +616,7 @@ async function boot() {
     if (booting) return; booting = true;
     try {
         await Promise.race([Promise.all([loadCatalog(), loadWallet()]), new Promise(r => setTimeout(r, 6000))]);
+        if (!CAT.length) { const L = await bundleList(); if (L.length) CAT = L.map((b, i) => ({ id: b.id, name: b.name || b.id, price: 0, is_default: true, sort: b.sort || i + 1, updated_at: b.updated_at || 'bundle' })); }
         let list = await idbList(); if (!list.length && !CAT.length) { await cloudSync(); list = await idbList(); }
         const can = id => list.some(r => r.id === id) || (CAT.some(a => a.id === id) && animalOwned(id));
         if (!list.length && !CAT.some(a => animalOwned(a.id))) { showPh(); say(adminSt.is_admin || !adminSt.has_admin ? '안녕하세요, 주인님! 기념샵 🛠 관리 탭에서 동물 캐릭터(.glb)를 올려 주세요 🐾' : '안녕하세요! 캐릭터 친구들을 준비하고 있어요 🐾 (🐾 누르면 기념샵)', { prio: 1, ms: 12000 }); return; }
@@ -642,7 +644,7 @@ export function startMascot(api) {
     if (cfg.on) boot(); else applyOn();
     setTimeout(teamWatch, 5000);
     window.addEventListener('mousemove', e => { if (!cvs || !model || !inBox(e)) { hoverOn = false; return; } const n = performance.now(); if (n - (window.__ddbMhv || 0) < 150) return; window.__ddbMhv = n; onHover(e); }, { passive: true });
-    setInterval(earnTick, 5 * 60000); setTimeout(() => { loadWallet(); earnTick(); }, 8000);
+    setInterval(() => { earnTick(); attendTick(); }, 5 * 60000); setTimeout(() => { loadWallet(); earnTick(); attendTick(); }, 8000);
     window.__ddbMascot = { say, startStroll: () => startStroll(), state: () => state, load: loadAnimal, cfg, talkAny, talkQuiz, talkDday, talkFeedback, wear, poke: () => { pokes = [Date.now()]; onClickChar(); }, _d: () => ({ R, S, cam, model, ANCH, rig, flipG, head }),
         shop: { items: ITEMS, slots: SLOT_NAMES, tiers: TIERS, status: shopStatus, buy: shopBuy, equip: shopEquip, preview: shopPreview, refresh: () => { loadWallet(); loadCatalog(); }, animals: animalList, buyAnimal, selectAnimal, admin: { state: () => adminSt, claim: adminClaim, save: adminSave, del: adminDel } } };
     window.addEventListener('ddb-mascot-bonus', onBonus);
@@ -664,6 +666,11 @@ let prevT = null;
 function shopPreview(id) { const it = ITEM[id]; if (!it || !model) return; clearTimeout(prevT); wear(it.slot, id); if (state === 'home' && !onceAct) playOnce(happyClip(), () => playIdle(), 'happy'); prevT = setTimeout(() => { wear(it.slot, wornIds()[it.slot] || null); }, 6000); }
 function openShop(tab) { loadWallet(); loadCatalog(); try { window.dispatchEvent(new CustomEvent('ddb-mascot-shop', { detail: { tab: typeof tab === 'string' ? tab : '' } })); } catch (e) {} }
 // ── v610: 동물 목록·구매·관리자 ──
+// v611: 설치파일에 같이 넣은 기본 동물(CI가 서버에서 받아 dist/mascot/<id>.glb + list.json으로 넣음) — 인터넷·서버 없이도 바로
+let BUNDLE = null;
+async function bundleList() { if (BUNDLE) return BUNDLE; try { const r = await fetch('./mascot/list.json', { cache: 'no-cache' }); BUNDLE = r.ok ? await r.json() : []; } catch (e) { BUNDLE = []; } if (!Array.isArray(BUNDLE)) BUNDLE = []; return BUNDLE; }
+async function fetchBundled(id, ca) { const L = await bundleList(); const b = L.find(x => x.id === id); if (!b) return null; if (ca && b.updated_at && ca.updated_at && b.updated_at !== ca.updated_at) return null; try { const r = await fetch('./mascot/' + id + '.glb'); if (!r.ok) return null; const buf = await r.arrayBuffer(); const h = new Uint8Array(buf, 0, 4); if (String.fromCharCode(h[0], h[1], h[2], h[3]) !== 'glTF') return null; await idbPut({ id, name: b.name || id, buf: buf.slice(0), size: buf.byteLength, t: Date.now(), v: (ca && ca.updated_at) || b.updated_at || 'bundle', pub: 1 }); return buf; } catch (e) { return null; } }
+async function attendTick() { const x2 = await cloudUser(); if (!x2) return; const today = new Date().toDateString(); if (window.__ddbAttendDay === today) return; try { const { data, error } = await x2.c.rpc('mascot_attend'); if (error) return; window.__ddbAttendDay = today; const r = typeof data === 'string' ? JSON.parse(data) : data; wallet = Object.assign(wallet || {}, { points: r.points || 0, owned: r.owned || [] }); fireWallet(); if (r.earned > 0) setTimeout(() => say(r.earned > 5 ? '🎉 ' + r.streak + '일 연속 출석! 보너스 +' + r.earned + 'pt 💰' : '📅 출석 체크 완료! +5pt (연속 ' + r.streak + '일째)' + (r.streak % 7 ? ' · 7일 연속이면 +30pt 더!' : ''), { anim: happyClip(), expr: 'happy', prio: 1, ms: 9000 }), 9000); } catch (e) {} }
 async function loadCatalog() { const c = API && API.client && API.client(); if (!c) return CAT; try { const { data, error } = await c.from('mascot_animals').select('id,name,price,is_default,sort,size,updated_at').order('sort').order('id'); if (!error && Array.isArray(data)) { CAT = data; try { localStorage.setItem('ddb_mascot_cat', JSON.stringify(CAT)); } catch (e) {} } } catch (e) {} try { const { data, error } = await c.rpc('mascot_admin_state'); if (!error && data) adminSt = typeof data === 'string' ? JSON.parse(data) : data; } catch (e) {} fireWallet(); return CAT; }
 function animalOwned(id) { const a = CAT.find(x => x.id === id); if (!a) return true; return a.is_default || adminSt.is_admin || (((wallet && wallet.owned) || []).indexOf('animal:' + id) >= 0); }
 async function fetchAnimal(id) { const a = CAT.find(x => x.id === id); const c = API && API.client && API.client(); if (!a || !c) return null; try { const r = await c.storage.from('mascot-pub').download('animals/' + id + '.glb'); if (r.error || !r.data) return null; const buf = await r.data.arrayBuffer(); await idbPut({ id, name: a.name, buf: buf.slice(0), size: buf.byteLength, t: Date.now(), v: a.updated_at, pub: 1 }); return buf; } catch (e) { return null; } }

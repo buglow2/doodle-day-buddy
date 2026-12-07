@@ -91,6 +91,8 @@ jobs:
         run: |
           rm -rf electron-app/dist
           cp -R dist electron-app/dist
+      - name: 기본 캐릭터 넣기(서버에서 받아 설치파일 안에만)
+        run: node tools/fetch-mascots.mjs electron-app/dist
       - name: 의존성 설치
         working-directory: electron-app
         run: npm install --no-audit --no-fund
@@ -124,6 +126,8 @@ jobs:
         run: |
           if (Test-Path electron-app/dist) { Remove-Item -Recurse -Force electron-app/dist }
           Copy-Item -Recurse dist electron-app/dist
+      - name: 기본 캐릭터 넣기(서버에서 받아 설치파일 안에만)
+        run: node tools/fetch-mascots.mjs electron-app/dist
       - name: 의존성 설치
         working-directory: electron-app
         run: npm install --no-audit --no-fund
@@ -162,6 +166,8 @@ jobs:
         run: |
           if (Test-Path electron-app/dist) { Remove-Item -Recurse -Force electron-app/dist }
           Copy-Item -Recurse dist electron-app/dist
+      - name: 기본 캐릭터 넣기(서버에서 받아 설치파일 안에만)
+        run: node tools/fetch-mascots.mjs electron-app/dist
       - name: 의존성 설치
         working-directory: electron-app
         run: npm install --no-audit --no-fund

@@ -5136,7 +5136,7 @@ function DDBMascotShop() {
         o.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", borderBottom: "1px solid rgba(255,255,255,.12)", flexWrap: "wrap" }, children: [
             o.jsx("span", { style: { fontWeight: 700, fontSize: 14 }, children: (st.hasModel ? st.animalName : "캐릭터") + " 꾸미기" }),
             o.jsx("span", { style: { padding: "2px 10px", borderRadius: 999, background: "rgba(245,158,11,.2)", border: "1px solid rgba(245,158,11,.6)", fontWeight: 700 }, children: "💰 " + (st.points == null ? "-" : st.points.toLocaleString()) + " pt" }),
-            o.jsx("span", { style: { color: "rgba(255,255,255,.85)", fontSize: 12 }, children: st.loggedIn ? "쓰는 1시간마다 1pt · 하루 이상 걸린 할 일 완료 +1 · 피드백 마무리 +2(하루 최대 20)" : "로그인하면 포인트가 쌓여요(지금은 기본 캐릭터·무료 소품만)" })
+            o.jsx("span", { style: { color: "rgba(255,255,255,.85)", fontSize: 12 }, children: st.loggedIn ? "출석 +5 (7일 연속 +30) · 쓰는 1시간마다 1pt · 하루 이상 걸린 할 일 완료 +1 · 피드백 마무리 +2" : "로그인하면 포인트가 쌓여요(지금은 기본 캐릭터·무료 소품만)" })
         ] }),
         st.err && o.jsx("div", { style: { padding: "6px 10px", color: "#fca5a5", fontSize: 12 }, children: "포인트 지갑을 못 불러왔어요 — 관리자가 mascot-setup.sql을 다시 실행해야 해요 (" + st.err + ")" }),
         o.jsx("div", { style: { display: "flex", gap: 6, padding: "8px 10px", flexWrap: "wrap" }, children: tabs.map(([k, t]) => o.jsx("button", { onClick: () => setTab(k), style: { padding: "3px 12px", borderRadius: 999, fontSize: 12, cursor: "pointer", border: "1px solid " + (tab === k ? "#60a5fa" : "rgba(255,255,255,.2)"), background: tab === k ? "rgba(96,165,250,.25)" : "transparent", color: "#f1f5f9", fontWeight: 600 }, children: t }, k)) }),
@@ -7035,7 +7035,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.173";
+const DDB_VERSION = "1.00.174";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -8592,7 +8592,7 @@ function um({
                 title: "누르면 새 버전이 있는지 지금 확인 (" + DDB_VERSION + ")",
                 "data-ddb-vermark": "1",
                 onClick: () => window.dispatchEvent(new CustomEvent("ddb-check-update")),
-                children: "v610"
+                children: "v611"
             }), (() => {
                 const S = [{
                     k: "cal",
