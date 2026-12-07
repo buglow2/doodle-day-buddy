@@ -13,7 +13,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 const NAMES = { redpanda: '레서판다', wombat: '웜뱃', gopher: '고퍼' };
 const ORDER = ['redpanda', 'wombat', 'gopher'];
 const idOf = fn => { const s = String(fn || '').toLowerCase(); if (/panda|레서/.test(s)) return 'redpanda'; if (/wombat|웜뱃/.test(s)) return 'wombat'; if (/gopher|고퍼/.test(s)) return 'gopher'; const k = s.replace(/\.glb$/, '').replace(/[^a-z0-9]/g, '').slice(0, 24); return 'c_' + (k || Date.now()); };
-const nameOf = (id, rec) => NAMES[id] || (rec && rec.name ? String(rec.name).replace(/\.glb$/i, '') : id);
+const nameOf = (id, rec) => { const a = CAT.find(x => x.id === id); return a ? a.name : (NAMES[id] || (rec && rec.name ? String(rec.name).replace(/\.glb$/i, '') : id)); };
+// v610: 관리자가 올린 동물 목록(서버 mascot_animals) — 이 PC에 캐시
+let CAT = (() => { try { return JSON.parse(localStorage.getItem('ddb_mascot_cat') || '[]'); } catch (e) { return []; } })(); let adminSt = { is_admin: false, has_admin: true };
 const Z = 2147483000; // 앱 창(DDBFloatWin 2147483500~)보다 아래
 const IDLE_MS = 3 * 60 * 1000;
 
@@ -26,6 +28,7 @@ const saveCfg = () => { try { localStorage.setItem(SK, JSON.stringify(cfg)); } c
 let _dbP = null;
 function db() { if (_dbP) return _dbP; _dbP = new Promise((res, rej) => { try { const r = indexedDB.open('ddb_mascot', 1); r.onupgradeneeded = () => { try { r.result.createObjectStore('glb', { keyPath: 'id' }); } catch (e) {} }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }); _dbP.catch(() => { _dbP = null; }); return _dbP; }
 async function idbList() { try { const d = await db(); return await new Promise(res => { const out = []; const rq = d.transaction('glb').objectStore('glb').openCursor(); rq.onsuccess = e => { const c = e.target.result; if (!c) return res(out); out.push({ id: c.value.id, name: c.value.name, size: c.value.size }); c.continue(); }; rq.onerror = () => res(out); }); } catch (e) { return []; } }
+async function idbRec(id) { try { const d = await db(); return await new Promise(res => { const rq = d.transaction('glb').objectStore('glb').get(id); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null); }); } catch (e) { return null; } }
 async function idbGet(id) { try { const d = await db(); return await new Promise(res => { const rq = d.transaction('glb').objectStore('glb').get(id); rq.onsuccess = () => res(rq.result ? rq.result.buf : null); rq.onerror = () => res(null); }); } catch (e) { return null; } }
 async function idbPut(rec) { const d = await db(); await new Promise((res, rej) => { const tx = d.transaction('glb', 'readwrite'); tx.objectStore('glb').put(rec); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
 async function idbDel(id) { try { const d = await db(); await new Promise(res => { const tx = d.transaction('glb', 'readwrite'); tx.objectStore('glb').delete(id); tx.oncomplete = res; tx.onerror = res; }); } catch (e) {} }
@@ -113,30 +116,52 @@ function mkExpr(K) {
 const EXPR_OF = { defeat_02: 'gloom', depressed: 'gloom', flee_01: 'scared', afraid: 'scared', fire: 'effort', cheer: 'happy', jump: 'happy', flip: 'happy', dribble: 'happy', crossover_dribble: 'happy', dance_01: 'happy', dance_02: 'happy', dance_03: 'happy', dance_04: 'happy', dance_05: 'happy', dance_06: 'happy', swagger: 'smug', complain_01: 'angry', cry: 'sad', fall: 'dizzy', basketball_shot: 'happy', play_video_game: 'happy', 'press-up': 'effort', angry_01: 'angry', angry_02: 'angry', angry_03: 'angry', box_01: 'angry', box_02: 'angry', box_03: 'angry', defeat_03: 'sad', clap: 'happy', agree: '' };
 // ── 기념샵 소품(코드로 만든 3D) — 위치는 캐릭터마다 얼굴을 직접 재서(광선) 맞춤: measureAnchors ──
 const ITEMS = [
-    { id: 'glasses', slot: 'eyes', price: 0, icon: '👓', name: '동그란 안경' },
-    { id: 'sun', slot: 'eyes', price: 10, icon: '🕶', name: '선글라스' },
-    { id: 'heartgl', slot: 'eyes', price: 15, icon: '💗', name: '하트 안경' },
-    { id: 'stargl', slot: 'eyes', price: 20, icon: '⭐', name: '별 안경' },
-    { id: 'ribbon', slot: 'head', price: 8, icon: '🎀', name: '리본' },
-    { id: 'flower', slot: 'head', price: 8, icon: '🌸', name: '꽃핀' },
-    { id: 'beanie', slot: 'head', price: 10, icon: '🧶', name: '비니' },
-    { id: 'party', slot: 'head', price: 15, icon: '🥳', name: '파티 모자' },
-    { id: 'chef', slot: 'head', price: 20, icon: '🍳', name: '셰프 모자' },
-    { id: 'straw', slot: 'head', price: 25, icon: '👒', name: '밀짚모자' },
-    { id: 'santa', slot: 'head', price: 25, icon: '🎅', name: '산타 모자' },
-    { id: 'headset', slot: 'head', price: 30, icon: '🎧', name: '헤드셋' },
-    { id: 'crown', slot: 'head', price: 40, icon: '👑', name: '왕관' },
-    { id: 'mask', slot: 'face', price: 5, icon: '😷', name: '마스크' },
-    { id: 'mustache', slot: 'face', price: 12, icon: '🧔', name: '콧수염' },
-    { id: 'bowtie', slot: 'neck', price: 12, icon: '🤵', name: '나비넥타이' },
-    { id: 'scarf', slot: 'neck', price: 20, icon: '🧣', name: '목도리' },
-    { id: 'medal', slot: 'neck', price: 30, icon: '🏅', name: '금메달' }
+    // 일반 25~100
+    { id: 'glasses', slot: 'eyes', price: 0, tier: 'c', icon: '👓', name: '동그란 안경' },
+    { id: 'ribbon', slot: 'head', price: 25, tier: 'c', icon: '🎀', name: '리본' },
+    { id: 'flower', slot: 'head', price: 25, tier: 'c', icon: '🌸', name: '꽃핀' },
+    { id: 'mask', slot: 'face', price: 30, tier: 'c', icon: '😷', name: '마스크' },
+    { id: 'beanie', slot: 'head', price: 40, tier: 'c', icon: '🧶', name: '비니' },
+    { id: 'party', slot: 'head', price: 50, tier: 'c', icon: '🥳', name: '파티 모자' },
+    { id: 'sun', slot: 'eyes', price: 60, tier: 'c', icon: '🕶', name: '선글라스' },
+    { id: 'bowtie', slot: 'neck', price: 60, tier: 'c', icon: '🤵', name: '나비넥타이' },
+    { id: 'mustache', slot: 'face', price: 70, tier: 'c', icon: '🧔', name: '콧수염' },
+    { id: 'heartgl', slot: 'eyes', price: 80, tier: 'c', icon: '💗', name: '하트 안경' },
+    { id: 'stargl', slot: 'eyes', price: 90, tier: 'c', icon: '⭐', name: '별 안경' },
+    { id: 'scarf', slot: 'neck', price: 100, tier: 'c', icon: '🧣', name: '목도리' },
+    // 고급 150~800
+    { id: 'headband', slot: 'head', price: 150, tier: 'r', icon: '💪', name: '운동 머리띠' },
+    { id: 'chef', slot: 'head', price: 200, tier: 'r', icon: '🍳', name: '셰프 모자' },
+    { id: 'straw', slot: 'head', price: 250, tier: 'r', icon: '👒', name: '밀짚모자' },
+    { id: 'bunny', slot: 'head', price: 300, tier: 'r', icon: '🐰', name: '토끼 귀' },
+    { id: 'catears', slot: 'head', price: 300, tier: 'r', icon: '🐱', name: '고양이 귀' },
+    { id: 'santa', slot: 'head', price: 350, tier: 'r', icon: '🎅', name: '산타 모자' },
+    { id: 'headset', slot: 'head', price: 400, tier: 'r', icon: '🎧', name: '헤드셋' },
+    { id: 'monocle', slot: 'eyes', price: 450, tier: 'r', icon: '🧐', name: '외눈 안경' },
+    { id: 'tophat', slot: 'head', price: 500, tier: 'r', icon: '🎩', name: '실크햇' },
+    { id: 'gradcap', slot: 'head', price: 600, tier: 'r', icon: '🎓', name: '학사모' },
+    { id: 'medal', slot: 'neck', price: 700, tier: 'r', icon: '🏅', name: '금메달' },
+    { id: 'necklace', slot: 'neck', price: 800, tier: 'r', icon: '📿', name: '진주 목걸이' },
+    // 희귀 1000~3000
+    { id: 'crown', slot: 'head', price: 1000, tier: 'e', icon: '👑', name: '왕관' },
+    { id: 'devil', slot: 'head', price: 1500, tier: 'e', icon: '😈', name: '악마 뿔' },
+    { id: 'halo', slot: 'head', price: 1500, tier: 'e', icon: '😇', name: '천사 고리' },
+    { id: 'viking', slot: 'head', price: 2000, tier: 'e', icon: '⚔️', name: '바이킹 투구' },
+    { id: 'wizard', slot: 'head', price: 2500, tier: 'e', icon: '🧙', name: '마법사 모자' },
+    { id: 'wings', slot: 'back', price: 3000, tier: 'e', icon: '🕊', name: '천사 날개' },
+    // 전설 5000~10000
+    { id: 'diasun', slot: 'eyes', price: 5000, tier: 'l', icon: '💎', name: '다이아 선글라스' },
+    { id: 'cape', slot: 'back', price: 6000, tier: 'l', icon: '🦸', name: '왕의 망토' },
+    { id: 'rainbowhalo', slot: 'head', price: 7000, tier: 'l', icon: '🌈', name: '무지개 고리' },
+    { id: 'goldwings', slot: 'back', price: 8000, tier: 'l', icon: '✨', name: '황금 날개' },
+    { id: 'royalcrown', slot: 'head', price: 10000, tier: 'l', icon: '🏆', name: '전설의 왕관' }
 ];
+const TIERS = { c: { name: '일반', col: '#94a3b8' }, r: { name: '고급', col: '#60a5fa' }, e: { name: '희귀', col: '#c084fc' }, l: { name: '전설', col: '#fbbf24' } };
 const ITEM = {}; ITEMS.forEach(i => ITEM[i.id] = i);
-const SLOT_NAMES = { eyes: '눈', head: '머리', face: '얼굴', neck: '목' };
+const SLOT_NAMES = { eyes: '눈', head: '머리', face: '얼굴', neck: '목', back: '등' };
 // 동물별 미세 조정(단위 = 그 동물 머리 반폭 기준) — 화면으로 확인하며 맞춘 값
 const ADJ = { redpanda: {}, wombat: {}, gopher: {} };
-const MAT = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: .55, metalness: .05, ...(o || {}) });
+const MAT = (c, o) => { const p = { color: c, roughness: .55, metalness: .05, ...(o || {}) }; if (p.metalness > 0.4) { p.metalness = 0.4; p.roughness = Math.max(p.roughness, 0.35); } return new THREE.MeshStandardMaterial(p); }; // 주변 반사 없으면 금속이 검게 보여서 금속성 낮춤
 const MS = (g, m, p, r, s) => { const x = new THREE.Mesh(g, m); if (p) x.position.set(p[0], p[1], p[2]); if (r) x.rotation.set(r[0], r[1], r[2]); if (s) x.scale.set(s[0], s[1], s[2]); return x; };
 function heartShape(k) { const s = new THREE.Shape(); const P = (a, b) => [a * k, b * k]; s.moveTo(...P(0, -0.12)); s.bezierCurveTo(...P(-0.03, -0.08), ...P(-0.17, -0.03), ...P(-0.15, 0.06)); s.bezierCurveTo(...P(-0.13, 0.14), ...P(-0.03, 0.14), ...P(0, 0.07)); s.bezierCurveTo(...P(0.03, 0.14), ...P(0.13, 0.14), ...P(0.15, 0.06)); s.bezierCurveTo(...P(0.17, -0.03), ...P(0.03, -0.08), ...P(0, -0.12)); return s; }
 function starShape(r1, r2) { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? r2 : r1; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i) s.lineTo(x, y); else s.moveTo(x, y); } s.closePath(); return s; }
@@ -164,9 +189,37 @@ function buildItem(id, P) {
     else if (id === 'bowtie') { const m = MAT(0xdc2626); for (const s of [-1, 1]) g.add(MS(new THREE.ConeGeometry(0.085, 0.16, 16), m, [s * 0.085, 0, f + 0.03], [0, 0, s * Math.PI / 2])); g.add(MS(new THREE.SphereGeometry(0.045, 12, 10), MAT(0xb91c1c), [0, 0, f + 0.04])); }
     else if (id === 'scarf') { const m = MAT(0x2563eb, { roughness: .95 }); g.add(MS(new THREE.TorusGeometry(f * 1.12 + 0.04, 0.1, 12, 40), m, [0, 0, 0], [Math.PI / 2, 0, 0], [1, 1, 0.85])); g.add(MS(new THREE.BoxGeometry(0.13, 0.32, 0.05), m, [0.16, -0.17, f + 0.04], [0.1, 0, 0.12])); for (const yy of [-0.1, -0.24]) g.add(MS(new THREE.BoxGeometry(0.135, 0.03, 0.055), MAT(0xffffff), [0.16 + (yy + 0.17) * -0.12, yy, f + 0.045], [0.1, 0, 0.12])); }
     else if (id === 'medal') { const rib = MAT(0x2563eb); const mz = fm + 0.07; for (const s of [-1, 1]) g.add(MS(new THREE.BoxGeometry(0.05, 0.24, 0.012), rib, [s * 0.07, -0.08, (f + mz) / 2 + 0.03], [-Math.atan2(mz - f, 0.22), 0, s * 0.45])); g.add(MS(new THREE.CylinderGeometry(0.1, 0.1, 0.025, 28), MAT(0xffc83d, { metalness: .85, roughness: .25 }), [0, -0.21, mz], [Math.PI / 2, 0, 0])); g.add(MS(new THREE.ShapeGeometry(starShape(0.06, 0.028)), MAT(0xfff3b0, { metalness: .5 }), [0, -0.21, mz + 0.016])); }
+    else buildItem2(id, P, g);
     g.traverse(o => { if (o.isMesh) { o.frustumCulled = false; } });
     return g;
 }
+// v610 새 소품(고급·희귀·전설) — 단위는 buildItem과 같음. 'back'(등) 단위: 원점=등 위쪽 겉면, 몸 반깊이 P.bd
+function spr(ch, sz) { const s = sprite(ch, sz); s.material.opacity = 1; s.material.depthTest = true; return s; }
+function sparkles(g, n, r, y, sz) { const ss = []; for (let i = 0; i < n; i++) { const s = spr(i % 2 ? '✨' : '⭐', sz); s.userData.ph = i / n; g.add(s); ss.push(s); } const prev = g.userData.tick; g.userData.tick = T => { prev && prev(T); ss.forEach((s, i) => { const a = T * 1.2 + s.userData.ph * Math.PI * 2; s.position.set(Math.cos(a) * r, y + Math.sin(T * 2 + i) * 0.04, Math.sin(a) * r); const k = 0.6 + 0.4 * Math.abs(Math.sin(T * 3 + i)); s.scale.setScalar(sz * k); }); }; }
+function wingShape() { const s = new THREE.Shape(); s.moveTo(0, 0); s.bezierCurveTo(0.15, 0.25, 0.45, 0.45, 0.75, 0.42); s.bezierCurveTo(0.7, 0.3, 0.72, 0.22, 0.62, 0.16); s.bezierCurveTo(0.6, 0.06, 0.5, 0.02, 0.45, -0.05); s.bezierCurveTo(0.38, -0.12, 0.3, -0.18, 0.2, -0.2); s.bezierCurveTo(0.12, -0.15, 0.05, -0.08, 0, 0); return s; }
+function buildItem2(id, P, g) {
+    const T = P.T || 0.45, kz = (P.D || 0.56) / 0.56, f = P.f || 0.4, ER = P.er || 0.16, bd = P.bd || 0.4;
+    const band = (col, R2) => MS(new THREE.TorusGeometry(R2 || 0.62, 0.035, 8, 36, Math.PI), MAT(col), [0, T - (R2 || 0.62) + 0.05, 0]);
+    if (id === 'headband') { g.add(MS(new THREE.TorusGeometry(0.6, 0.06, 10, 40), MAT(0xef4444, { roughness: .9 }), [0, -0.01, 0], [Math.PI / 2, 0, 0], [1, kz, 1])); g.add(MS(new THREE.BoxGeometry(0.05, 0.2, 0.04), MAT(0xef4444), [0.5, -0.02, -0.3 * kz], [0, 0.6, 0.3])); g.add(MS(new THREE.BoxGeometry(0.05, 0.2, 0.04), MAT(0xef4444), [0.55, -0.05, -0.25 * kz], [0, 0.6, -0.3])); }
+    else if (id === 'bunny') { g.add(band(0xf9a8d4)); for (const s of [-1, 1]) { const e = new THREE.Group(); e.add(MS(new THREE.SphereGeometry(0.5, 20, 14), MAT(0xffffff, { roughness: .9 }), [0, 0.22, 0], null, [0.12, 0.3, 0.06])); e.add(MS(new THREE.SphereGeometry(0.5, 20, 14), MAT(0xf9a8d4), [0, 0.22, 0.02], null, [0.07, 0.24, 0.04])); e.position.set(s * 0.2, T + 0.02, 0); e.rotation.z = -s * 0.18; g.add(e); } }
+    else if (id === 'catears') { g.add(band(0x1f2937)); for (const s of [-1, 1]) { const e = new THREE.Group(); e.add(MS(new THREE.ConeGeometry(0.15, 0.26, 4), MAT(0x1f2937), [0, 0.13, 0], [0, Math.PI / 4, 0], [1, 1, 0.45])); e.add(MS(new THREE.ConeGeometry(0.09, 0.17, 4), MAT(0xf9a8d4), [0, 0.11, 0.03], [0, Math.PI / 4, 0], [1, 1, 0.3])); e.position.set(s * 0.3, T - 0.04, 0.02); e.rotation.z = -s * 0.35; g.add(e); } }
+    else if (id === 'monocle') { const gold = MAT(0xd4a72c, { metalness: .8, roughness: .3 }); g.add(MS(new THREE.TorusGeometry(ER, 0.024, 12, 36), gold, [0.2, 0, 0])); g.add(MS(new THREE.CircleGeometry(ER, 36), MAT(0xe0f2fe, { transparent: true, opacity: 0.25 }), [0.2, 0, 0.004])); for (let i = 0; i < 10; i++) { const t = i / 9; g.add(MS(new THREE.SphereGeometry(0.012, 6, 5), gold, [0.2 + ER * 0.8 + t * 0.1, -ER * 0.6 - t * 0.35 + Math.sin(t * Math.PI) * 0.05, -t * 0.06])); } }
+    else if (id === 'tophat') { const b = MAT(0x111827, { roughness: .6 }); g.add(MS(new THREE.CylinderGeometry(0.62, 0.62, 0.03, 36), b, [0, T - 0.04, 0], null, [1, 1, kz])); g.add(MS(new THREE.CylinderGeometry(0.38, 0.36, 0.55, 32), b, [0, T + 0.24, 0], null, [1, 1, kz])); g.add(MS(new THREE.CylinderGeometry(0.385, 0.385, 0.09, 32), MAT(0xb91c1c), [0, T + 0.03, 0], null, [1, 1, kz])); }
+    else if (id === 'gradcap') { const b = MAT(0x111827, { roughness: .7 }); g.add(MS(new THREE.CylinderGeometry(0.46, 0.5, 0.2, 32), b, [0, T - 0.02, 0], null, [1, 1, kz])); g.add(MS(new THREE.BoxGeometry(1.0, 0.04, 1.0), b, [0, T + 0.1, 0], [0, Math.PI / 4, 0])); g.add(MS(new THREE.SphereGeometry(0.04, 10, 8), MAT(0xfacc15), [0, T + 0.13, 0])); g.add(MS(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), MAT(0xfacc15), [0.38, T - 0.04, 0.38])); g.add(MS(new THREE.ConeGeometry(0.04, 0.1, 8), MAT(0xfacc15), [0.38, T - 0.22, 0.38])); }
+    else if (id === 'necklace') { const pm = MAT(0xfdf6ec, { metalness: .3, roughness: .15 }); const R2 = f * 1.08 + 0.03; for (let i = 0; i <= 22; i++) { const a = Math.PI + (i / 22) * Math.PI; const x = Math.cos(a) * R2, z = -Math.sin(a) * R2; const fr = Math.max(0, z / R2); g.add(MS(new THREE.SphereGeometry(i === 11 ? 0.05 : 0.032, 10, 8), pm, [x, -0.1 * fr * fr, z])); } }
+    else if (id === 'devil') { const m = MAT(0xb91c1c, { roughness: .4 }); for (const s of [-1, 1]) { const h = new THREE.Group(); h.add(MS(new THREE.ConeGeometry(0.08, 0.28, 16), m, [0, 0.14, 0])); h.position.set(s * 0.26, T - 0.06, 0.12); h.rotation.set(-0.25, 0, -s * 0.45); g.add(h); } }
+    else if (id === 'halo') { const h = MS(new THREE.TorusGeometry(0.36, 0.035, 12, 48), MAT(0xffe27a, { emissive: 0xffd34d, emissiveIntensity: 0.9, metalness: .4 }), [0, T + 0.28, 0], [Math.PI / 2, 0, 0]); g.add(h); g.userData.tick = T2 => { h.position.y = T + 0.28 + Math.sin(T2 * 2) * 0.03; h.rotation.z = T2 * 0.6; }; }
+    else if (id === 'viking') { const met = MAT(0xcbd5e1, { metalness: .3, roughness: .4 }); const h = Math.max(0.35, T + 0.06); g.add(MS(new THREE.SphereGeometry(0.62, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), met, [0, 0, 0], null, [1, h / 0.62, kz])); g.add(MS(new THREE.TorusGeometry(0.62, 0.06, 10, 40), MAT(0x78350f), [0, 0.02, 0], [Math.PI / 2, 0, 0], [1, kz, 1])); g.add(MS(new THREE.BoxGeometry(0.06, 0.02, 0.62 * kz * 2), MAT(0x78350f), [0, h * 0.98, 0], [0.0, 0, 0])); const hm = MAT(0xfef3c7, { roughness: .5 }); for (const s of [-1, 1]) { const c = new THREE.Group(); c.add(MS(new THREE.ConeGeometry(0.09, 0.42, 16), hm, [0, 0.21, 0])); c.position.set(s * 0.6, h * 0.45, 0); c.rotation.z = -s * 0.9; g.add(c); } }
+    else if (id === 'wizard') { const m = MAT(0x4c1d95, { roughness: .8 }); g.add(MS(new THREE.CylinderGeometry(0.85, 0.85, 0.03, 40), m, [0, T * 0.4, 0], null, [1, 1, kz])); const c = MS(new THREE.ConeGeometry(0.52, 1.05, 32), m, [0, T * 0.4 + 0.5, -0.05], [-0.25, 0, 0.12], [1, 1, kz]); g.add(c); for (let i = 0; i < 5; i++) { const st = MS(new THREE.ShapeGeometry(starShape(0.07, 0.03)), MAT(0xfde047, { emissive: 0xfde047, emissiveIntensity: .6, side: THREE.DoubleSide }), [Math.sin(i * 1.3) * 0.25, T * 0.4 + 0.2 + i * 0.15, 0.34 - i * 0.05]); g.add(st); } }
+    else if (id === 'wings' || id === 'goldwings') { const gold = id === 'goldwings'; const m = MAT(gold ? 0xffc83d : 0xffffff, { roughness: gold ? .3 : .9, metalness: gold ? .7 : 0, emissive: gold ? 0x7a5200 : 0x000000, side: THREE.DoubleSide }); const ws = []; for (const s of [-1, 1]) { const w = new THREE.Group(); const sh = MS(new THREE.ExtrudeGeometry(wingShape(), { depth: 0.03, bevelEnabled: false }), m, [0, 0, 0]); sh.scale.set(s * 1.1, 1.1, 1); w.add(sh); w.position.set(s * 0.1, 0.1, -0.04); w.rotation.y = s * 0.55; g.add(w); ws.push([w, s]); } g.userData.tick = T2 => ws.forEach(([w, s]) => { w.rotation.y = s * (0.55 + Math.sin(T2 * (gold ? 3 : 2.2)) * 0.18); }); if (gold) sparkles(g, 4, 0.7, 0.3, 0.14); }
+    else if (id === 'cape') { const m = MAT(0xb91c1c, { roughness: .85, side: THREE.DoubleSide }); const L = 1.05; const cp = MS(new THREE.CylinderGeometry(bd * 1.15, bd * 1.6, L, 24, 6, true, Math.PI / 2, Math.PI), m, [0, -L / 2 + 0.08, bd]); g.add(cp); g.add(MS(new THREE.TorusGeometry(bd * 1.15, 0.045, 8, 30, Math.PI), MAT(0xffc83d, { metalness: .8, roughness: .3 }), [0, 0.08, bd], [Math.PI / 2, 0, Math.PI])); g.add(MS(new THREE.SphereGeometry(0.06, 12, 10), MAT(0xffc83d, { metalness: .8 }), [-bd * 1.1, 0.08, bd + 0.15])); g.add(MS(new THREE.SphereGeometry(0.06, 12, 10), MAT(0xffc83d, { metalness: .8 }), [bd * 1.1, 0.08, bd + 0.15])); g.userData.tick = T2 => { cp.rotation.x = Math.sin(T2 * 1.6) * 0.04; }; }
+    else if (id === 'diasun') { const fr = MAT(0xdbeafe, { metalness: .9, roughness: .1, emissive: 0x3b82f6, emissiveIntensity: .25 }); for (const s of [-1, 1]) { g.add(MS(new THREE.CircleGeometry(ER, 36), MAT(0x3b0764, { metalness: .6, roughness: .1, transparent: true, opacity: .92 }), [s * 0.2, 0, 0.004], null, [1, 0.8, 1])); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; g.add(MS(new THREE.OctahedronGeometry(0.03), fr, [s * 0.2 + Math.cos(a) * ER, Math.sin(a) * ER * 0.8, 0.01])); } } g.add(MS(new THREE.BoxGeometry(0.1, 0.025, 0.02), fr, [0, 0.03, 0])); eyeArms(g, 0xdbeafe, 0); sparkles(g, 3, 0.42, 0.1, 0.1); }
+    else if (id === 'rainbowhalo') { const ring = new THREE.Group(); const cols = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x3b82f6, 0x6366f1, 0xa855f7]; cols.forEach((c, i) => ring.add(MS(new THREE.TorusGeometry(0.3 + i * 0.022, 0.012, 8, 48), MAT(c, { emissive: c, emissiveIntensity: .7 }), [0, 0, 0]))); ring.position.set(0, T + 0.3, 0); ring.rotation.x = Math.PI / 2; g.add(ring); sparkles(g, 5, 0.45, T + 0.3, 0.1); const pt = g.userData.tick; g.userData.tick = T2 => { pt && pt(T2); ring.rotation.z = T2 * 0.8; ring.position.y = T + 0.3 + Math.sin(T2 * 2) * 0.03; }; }
+    else if (id === 'royalcrown') { const gold = MAT(0xffc83d, { metalness: .9, roughness: .2, emissive: 0x6b4a00, emissiveIntensity: .4 }); g.add(MS(new THREE.SphereGeometry(0.4, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), MAT(0x7f1d1d, { roughness: .9 }), [0, T, 0], null, [1, 0.55, 1])); g.add(MS(new THREE.CylinderGeometry(0.42, 0.4, 0.22, 36, 1, true), gold, [0, T + 0.05, 0])); g.add(MS(new THREE.TorusGeometry(0.41, 0.03, 8, 40), gold, [0, T - 0.06, 0], [Math.PI / 2, 0, 0])); const gems = [0xe11d48, 0x2563eb, 0x16a34a, 0xa855f7]; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 2; g.add(MS(new THREE.ConeGeometry(0.07, 0.22, 12), gold, [Math.cos(a) * 0.42, T + 0.27, Math.sin(a) * 0.42])); g.add(MS(new THREE.SphereGeometry(0.035, 10, 8), MAT(gems[i % 4], { emissive: gems[i % 4], emissiveIntensity: .6 }), [Math.cos(a) * 0.43, T + 0.05, Math.sin(a) * 0.43])); } g.add(MS(new THREE.OctahedronGeometry(0.075), MAT(0x93c5fd, { emissive: 0x60a5fa, emissiveIntensity: .8, metalness: .5 }), [0, T + 0.07, 0.44])); g.add(MS(new THREE.SphereGeometry(0.06, 12, 10), gold, [0, T + 0.3, 0])); sparkles(g, 6, 0.55, T + 0.25, 0.12); }
+    else return false;
+    return true;
+}
+
 
 // 얼굴 위치 재기(쉬는 자세에서 광선으로): 눈 앞면·머리 정수리·머리 폭·코끝·목(턱 아래 가장 들어간 곳)
 let ANCH = {}, worn = {};
@@ -212,6 +265,10 @@ function measureNeck(K) { // 평소 자세에서: 코끝 아래로 내려가며 
     const nb = bz(neck.y) ?? (neck.z - 0.3 * K); const nzc = (neck.z + nb) / 2; const chestZ = fz(neck.y - 0.21 * s) ?? neck.z;
     let neckB = null; model.traverse(o => { if (o.isBone && /Neck$/.test(o.name) && !neckB) neckB = o; });
     ANCH.neck = _mk('neck', V(nw.x, neck.y, nzc), s, neckB || head, { f: (neck.z - nzc) / s, fm: (chestZ - nzc) / s });
+    // 등: 목 조금 아래 높이에서 뒤쪽 겉면(날개·망토)
+    let spine = null; model.traverse(o => { if (o.isBone && /Spine2$/.test(o.name) && !spine) spine = o; });
+    const by = neck.y - 0.12 * s; const bkz = bz(by), fkz = fz(by);
+    if (bkz != null) { const bdd = fkz != null ? (fkz - bkz) / 2 / s : 0.4; ANCH.back = _mk('back', V(nw.x, by, bkz), s, spine || neckB || head, { bd: Math.max(0.2, Math.min(0.9, bdd)) }); }
     Object.assign(window.__ddbMascotAnch || {}, { neck: neck.y, f: (neck.z - nzc) / s });
 }
 function wear(slot, id) { // 소품 착용(없애려면 id=null)
@@ -288,7 +345,7 @@ function buildDom() {
     bub.addEventListener('click', e => { e.stopPropagation(); const f = bubOnClick; bubOnClick = null; let keep = false; if (f) { try { keep = f() === true; } catch (er) {} } if (!keep) hideBubble(); });
     bub.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); openMenu(e.clientX, e.clientY); });
     ph = document.createElement('div'); ph.className = 'ph'; ph.textContent = '🐾'; ph.style.display = 'none'; root.appendChild(ph);
-    ph.addEventListener('click', e => { e.stopPropagation(); if (!cfg.on) { cfg.on = true; saveCfg(); applyOn(); return; } pickFiles(); });
+    ph.addEventListener('click', e => { e.stopPropagation(); if (!cfg.on) { cfg.on = true; saveCfg(); applyOn(); return; } if (!CAT.length && !adminSt.is_admin && adminSt.has_admin === false) { openShop('admin'); return; } if (!CAT.length) pickFiles(); else openShop(adminSt.is_admin ? 'admin' : 'animal'); });
     ph.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); openMenu(e.clientX, e.clientY); });
     sizeBox(); x = homeX(); y = homeY(); place();
     try { R = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'low-power' }); R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(CW, CH); R.outputColorSpace = THREE.SRGBColorSpace; R.setClearColor(0x000000, 0); cvs = R.domElement; root.insertBefore(cvs, bub); }
@@ -334,7 +391,11 @@ function disposeModel() { if (!model) return; try { flipG.remove(model); model.t
 function parseGlb(buf) { return new Promise((res, rej) => { try { new GLTFLoader().parse(buf, '', res, rej); } catch (e) { rej(e); } }); }
 async function loadAnimal(id) {
     if (!glOk) { showPh('이 PC에서는 3D 캐릭터를 띄울 수 없어요(그래픽 기능 꺼짐)'); return false; }
-    let buf = await idbGet(id); if (!buf) { await cloudSync(); buf = await idbGet(id); } if (!buf) return false;
+    let buf = null; const ca = CAT.find(a => a.id === id); const rec = await idbRec(id);
+    if (rec && (!ca || !rec.pub || rec.v === ca.updated_at)) buf = rec.buf; // 이 PC에 있고 최신이면 그대로
+    if (!buf && ca && animalOwned(id)) { if (cvs && cvs.style.display === 'block') say('새 친구를 데려오는 중이에요… 🐾', { prio: 1, ms: 6000 }); buf = await fetchAnimal(id); }
+    if (!buf && rec) buf = rec.buf;
+    if (!buf) { await cloudSync(); buf = await idbGet(id); } if (!buf) return false;
     let g; try { g = await parseGlb(buf.slice(0)); } catch (e) { say('캐릭터 파일을 읽지 못했어요: ' + (e && e.message || e), { prio: 2 }); return false; }
     disposeModel(); loadedId = id; model = g.scene; flipG.rotation.set(0, 0, 0); flipG.position.set(0, 0.5, 0); flipG.scale.set(1, 1, 1); rig.rotation.set(0, 0, 0);
     model.traverse(o => { if (o.isMesh) { o.frustumCulled = false; meshes.push(o); } if (o.isBone && /Head$/.test(o.name) && !head) head = o; });
@@ -404,6 +465,7 @@ function loop() {
     // 손으로 하는 덤블링(공중제비)
     if (flipT >= 0) { flipT += dt / 1.0; const t = Math.min(1, flipT); const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; flipG.rotation.x = Math.PI * 2 * e; flipG.position.y = 0.5 + 4 * t * (1 - t) * 0.22; if (t >= 1) { flipT = -1; flipG.rotation.x = 0; flipG.position.y = 0.5; const cb = flipCb; flipCb = null; setExpr(''); cb && cb(); } }
     for (const k in EX) { const o = EX[k]; const f = Math.min(1, (now - exT0) / 300); o.userData.v = (o.userData.from || 0) + ((exT[k] || 0) - (o.userData.from || 0)) * f; setOp(o, o.userData.v); if (o.userData.v < 0.01) continue; animExpr(k, o, T); }
+    for (const k in worn) { const w = worn[k]; if (w && w.userData.tick) { try { w.userData.tick(T); } catch (e) {} } }
     if (bub.style.display !== 'none' && bubbleUntil && Date.now() > bubbleUntil) hideBubble();
     R.render(S, cam);
 }
@@ -479,10 +541,10 @@ async function openMenu(cx, cy) {
     const sep = () => { const d = document.createElement('div'); d.className = 'sep'; m.appendChild(d); };
     const hd = t => { const d = document.createElement('div'); d.className = 'hd'; d.textContent = t; m.appendChild(d); };
     hd('캐릭터 바꾸기');
-    const ids = list.map(r => r.id).sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
-    if (!ids.length) item('(아직 넣은 캐릭터 없음)', () => {}, true);
-    ids.forEach(id => item((id === cfg.animal && model ? '✔ ' : '　 ') + nameOf(id, list.find(r => r.id === id)), async () => { cfg.animal = id; saveCfg(); if (await loadAnimal(id)) say('짜잔! ' + nameOf(id) + '(으)로 바꿨어요 🐾', { anim: happyClip(), expr: 'happy' }); }));
-    item('📂 캐릭터 파일(.glb) 넣기…', pickFiles);
+    const ids = CAT.map(a => a.id).concat(list.map(r => r.id).filter(id => !CAT.some(a => a.id === id)).sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99)));
+    if (!ids.length) item('(아직 캐릭터 없음)', () => {}, true);
+    ids.forEach(id => { const ok = animalOwned(id); const ca = CAT.find(a => a.id === id); if (ok) item((id === loadedId && model ? '✔ ' : '　 ') + nameOf(id, list.find(r => r.id === id)), () => selectAnimal(id)); else item('🔒 ' + nameOf(id) + '  · 💰' + (ca ? ca.price : '?') + 'pt (기념샵)', () => openShop('animal')); });
+    if (adminSt.is_admin || !CAT.length) item('📂 이 PC에 캐릭터 파일(.glb) 넣기…', pickFiles);
     if (model) { sep(); item('🛍 기념샵 가기' + (wallet ? '  (💰 ' + wallet.points + 'pt)' : ''), openShop); const w = wornIds(); if (Object.values(w).some(Boolean)) item('🧺 소품 모두 벗기', () => { cfg.equip[loadedId] = {}; saveCfg(); wearAll(); fireWallet(); }); }
     sep(); hd('크기'); [[0.8, '작게'], [1, '보통'], [1.3, '크게']].forEach(([v, t]) => item((cfg.size === v ? '✔ ' : '　 ') + t, () => { cfg.size = v; saveCfg(); sizeBox(); x = homeX(); y = homeY(); place(); }));
     sep();
@@ -495,7 +557,7 @@ async function openMenu(cx, cy) {
     item((cfg.stay ? '✔ ' : '　 ') + '📍 제자리에 서 있기(산책 안 함)', () => { cfg.stay = !cfg.stay; saveCfg(); if (cfg.stay && state !== 'home') { state = 'back'; flipT = -1; flipG.rotation.x = 0; flipG.position.y = 0.5; playWalk(true); } });
     if (model && !cfg.stay) item('🚶 지금 산책 보내기', () => { if (state === 'home') startStroll(); });
     item('↩ 원래 자리(오른쪽 아래)로', () => { cfg.right = 18; cfg.bottom = 6; saveCfg(); if (state === 'home') { x = homeX(); y = homeY(); place(); } });
-    if (model && loadedId) item('🗑 이 캐릭터 파일 지우기', async () => { if (!confirm(nameOf(loadedId) + ' 캐릭터 파일을 이 PC와 내 클라우드에서 지울까요?')) return; const id = loadedId; await idbDel(id); await cloudDel(id); disposeModel(); const rest = (await idbList()).map(r => r.id); cfg.animal = rest[0] || 'redpanda'; saveCfg(); if (!rest.length || !(await loadAnimal(cfg.animal))) showPh(); });
+    if (model && loadedId && !CAT.some(c => c.id === loadedId)) item('🗑 이 캐릭터 파일 지우기', async () => { if (!confirm(nameOf(loadedId) + ' 캐릭터 파일을 이 PC와 내 클라우드에서 지울까요?')) return; const id = loadedId; await idbDel(id); await cloudDel(id); disposeModel(); const rest = (await idbList()).map(r => r.id); cfg.animal = rest[0] || 'redpanda'; saveCfg(); if (!rest.length || !(await loadAnimal(cfg.animal))) showPh(); });
     item('🙈 캐릭터 숨기기 (오른쪽 아래 🐾 누르면 다시)', () => { cfg.on = false; saveCfg(); applyOn(); });
     document.body.appendChild(m);
     const r = m.getBoundingClientRect(); let lx = cx, ly = cy; if (lx + r.width > window.innerWidth - 4) lx = window.innerWidth - r.width - 4; if (ly + r.height > window.innerHeight - 4) ly = window.innerHeight - r.height - 4; m.style.left = Math.max(4, lx) + 'px'; m.style.top = Math.max(4, ly) + 'px';
@@ -552,9 +614,12 @@ let booted = false, booting = false;
 async function boot() {
     if (booting) return; booting = true;
     try {
-        let list = await idbList(); if (!list.length) { await cloudSync(); list = await idbList(); }
-        if (!list.length) { showPh(); say('안녕하세요, 주인님! 저를 데려오려면 캐릭터 파일(.glb)을 넣어 주세요 🐾\n(🐾 누르기 또는 오른쪽 클릭)', { prio: 1, ms: 12000 }); return; }
-        const id = list.some(r => r.id === cfg.animal) ? cfg.animal : (list.some(r => r.id === 'redpanda') ? 'redpanda' : list[0].id);
+        await Promise.race([Promise.all([loadCatalog(), loadWallet()]), new Promise(r => setTimeout(r, 6000))]);
+        let list = await idbList(); if (!list.length && !CAT.length) { await cloudSync(); list = await idbList(); }
+        const can = id => list.some(r => r.id === id) || (CAT.some(a => a.id === id) && animalOwned(id));
+        if (!list.length && !CAT.some(a => animalOwned(a.id))) { showPh(); say(adminSt.is_admin || !adminSt.has_admin ? '안녕하세요, 주인님! 기념샵 🛠 관리 탭에서 동물 캐릭터(.glb)를 올려 주세요 🐾' : '안녕하세요! 캐릭터 친구들을 준비하고 있어요 🐾 (🐾 누르면 기념샵)', { prio: 1, ms: 12000 }); return; }
+        const firstDef = (CAT.find(a => a.is_default) || {}).id;
+        const id = can(cfg.animal) ? cfg.animal : (can('redpanda') ? 'redpanda' : (firstDef && can(firstDef) ? firstDef : (list[0] || CAT.find(a => animalOwned(a.id))).id));
         if (id !== cfg.animal) { cfg.animal = id; saveCfg(); }
         if (await loadAnimal(id) && !booted) { booted = true; setTimeout(() => say(greetNow(id)), 1200); setTimeout(() => { if (state === 'home') talkDday(); }, 25000); }
     } finally { booting = false; }
@@ -579,7 +644,8 @@ export function startMascot(api) {
     window.addEventListener('mousemove', e => { if (!cvs || !model || !inBox(e)) { hoverOn = false; return; } const n = performance.now(); if (n - (window.__ddbMhv || 0) < 150) return; window.__ddbMhv = n; onHover(e); }, { passive: true });
     setInterval(earnTick, 5 * 60000); setTimeout(() => { loadWallet(); earnTick(); }, 8000);
     window.__ddbMascot = { say, startStroll: () => startStroll(), state: () => state, load: loadAnimal, cfg, talkAny, talkQuiz, talkDday, talkFeedback, wear, poke: () => { pokes = [Date.now()]; onClickChar(); }, _d: () => ({ R, S, cam, model, ANCH, rig, flipG, head }),
-        shop: { items: ITEMS, slots: SLOT_NAMES, status: shopStatus, buy: shopBuy, equip: shopEquip, preview: shopPreview, refresh: loadWallet } };
+        shop: { items: ITEMS, slots: SLOT_NAMES, tiers: TIERS, status: shopStatus, buy: shopBuy, equip: shopEquip, preview: shopPreview, refresh: () => { loadWallet(); loadCatalog(); }, animals: animalList, buyAnimal, selectAnimal, admin: { state: () => adminSt, claim: adminClaim, save: adminSave, del: adminDel } } };
+    window.addEventListener('ddb-mascot-bonus', onBonus);
 }
 // ── 기념샵: 포인트(서버 지갑 mascot_wallet) ──
 function fireWallet() { try { window.dispatchEvent(new CustomEvent('ddb-mascot-wallet')); } catch (e) {} }
@@ -590,10 +656,27 @@ async function earnTick() { // 지난 1시간 안에 마우스·키보드를 썼
     try { const { data, error } = await x2.c.rpc('mascot_earn'); if (error) return; const d = typeof data === 'string' ? JSON.parse(data) : data; wallet = { points: d.points || 0, owned: d.owned || [] }; fireWallet(); if (d.earned && model && Math.random() < 0.5) say('💰 1pt 받았어요! (지금 ' + d.points + 'pt) 기념샵에서 꾸며 주세요~', { ms: 5000 }); else if (!d.earned && d.last_earn) lastEarnTry = Math.max(now - 59 * 60000, new Date(d.last_earn).getTime()); } catch (e) {}
 }
 function ownedSet() { const o = new Set(ITEMS.filter(i => i.price === 0).map(i => i.id)); ((wallet && wallet.owned) || []).forEach(i => o.add(i)); Object.values(cfg.equip || {}).forEach(w => Object.values(w || {}).forEach(i => i && o.add(i))); return o; }
-function shopStatus() { return { points: wallet ? wallet.points : null, err: wallet && wallet.err || '', loggedIn: !!wallet, owned: Array.from(ownedSet()), equipped: Object.assign({}, wornIds()), animal: loadedId, animalName: nameOf(loadedId), hasModel: !!model }; }
+function shopStatus() { return { isAdmin: !!adminSt.is_admin, hasAdmin: adminSt.has_admin !== false, points: wallet ? wallet.points : null, err: wallet && wallet.err || '', loggedIn: !!wallet, owned: Array.from(ownedSet()), equipped: Object.assign({}, wornIds()), animal: loadedId, animalName: nameOf(loadedId), hasModel: !!model }; }
 async function shopBuy(id) { const it = ITEM[id]; if (!it) return { ok: false, err: '없는 물건' }; const x2 = await cloudUser(); if (!x2) return { ok: false, err: '로그인이 필요해요' };
     try { const { data, error } = await x2.c.rpc('mascot_buy', { p_item: id }); if (error) { const m = String(error.message || error); return { ok: false, err: /not enough/.test(m) ? '포인트가 모자라요' : /already/.test(m) ? '이미 가지고 있어요' : /function|does not exist|schema cache/.test(m) ? '관리자가 mascot-setup.sql을 다시 실행해야 해요' : m }; } const d = typeof data === 'string' ? JSON.parse(data) : data; wallet = { points: d.points || 0, owned: d.owned || [] }; shopEquip(it.slot, id); if (model) say(it.icon + ' ' + it.name + ' 고마워요! 어울려요? 😊', { anim: happyClip(), expr: 'happy', prio: 2 }); return { ok: true }; } catch (e) { return { ok: false, err: String(e && e.message || e) }; } }
 function shopEquip(slot, id) { if (id && !ownedSet().has(id)) return false; cfg.equip = cfg.equip || {}; const w = Object.assign({}, cfg.equip[loadedId] || {}); w[slot] = id || null; cfg.equip[loadedId] = w; saveCfg(); wear(slot, id || null); fireWallet(); return true; }
 let prevT = null;
 function shopPreview(id) { const it = ITEM[id]; if (!it || !model) return; clearTimeout(prevT); wear(it.slot, id); if (state === 'home' && !onceAct) playOnce(happyClip(), () => playIdle(), 'happy'); prevT = setTimeout(() => { wear(it.slot, wornIds()[it.slot] || null); }, 6000); }
-function openShop() { loadWallet(); try { window.dispatchEvent(new CustomEvent('ddb-mascot-shop')); } catch (e) {} }
+function openShop(tab) { loadWallet(); loadCatalog(); try { window.dispatchEvent(new CustomEvent('ddb-mascot-shop', { detail: { tab: typeof tab === 'string' ? tab : '' } })); } catch (e) {} }
+// ── v610: 동물 목록·구매·관리자 ──
+async function loadCatalog() { const c = API && API.client && API.client(); if (!c) return CAT; try { const { data, error } = await c.from('mascot_animals').select('id,name,price,is_default,sort,size,updated_at').order('sort').order('id'); if (!error && Array.isArray(data)) { CAT = data; try { localStorage.setItem('ddb_mascot_cat', JSON.stringify(CAT)); } catch (e) {} } } catch (e) {} try { const { data, error } = await c.rpc('mascot_admin_state'); if (!error && data) adminSt = typeof data === 'string' ? JSON.parse(data) : data; } catch (e) {} fireWallet(); return CAT; }
+function animalOwned(id) { const a = CAT.find(x => x.id === id); if (!a) return true; return a.is_default || adminSt.is_admin || (((wallet && wallet.owned) || []).indexOf('animal:' + id) >= 0); }
+async function fetchAnimal(id) { const a = CAT.find(x => x.id === id); const c = API && API.client && API.client(); if (!a || !c) return null; try { const r = await c.storage.from('mascot-pub').download('animals/' + id + '.glb'); if (r.error || !r.data) return null; const buf = await r.data.arrayBuffer(); await idbPut({ id, name: a.name, buf: buf.slice(0), size: buf.byteLength, t: Date.now(), v: a.updated_at, pub: 1 }); return buf; } catch (e) { return null; } }
+async function selectAnimal(id) { if (!animalOwned(id)) { openShop('animal'); return false; } cfg.animal = id; saveCfg(); const ok = await loadAnimal(id); if (ok) say('짜잔! ' + nameOf(id) + '(으)로 바꿨어요 🐾', { anim: happyClip(), expr: 'happy' }); else say(nameOf(id) + ' 파일을 못 받았어요(인터넷·로그인 확인) 😢', { prio: 2 }); fireWallet(); return ok; }
+async function buyAnimal(id) { const a = CAT.find(x => x.id === id); if (!a) return { ok: false, err: '없는 동물' }; const x2 = await cloudUser(); if (!x2) return { ok: false, err: '로그인이 필요해요' };
+    try { const { data, error } = await x2.c.rpc('mascot_buy_animal', { p_id: id }); if (error) { const m = String(error.message || error); return { ok: false, err: /not enough/.test(m) ? '포인트가 모자라요' : /already/.test(m) ? '이미 가지고 있어요' : /function|does not exist|schema cache/.test(m) ? '관리자가 mascot-setup.sql을 다시 실행해야 해요' : m }; } const d = typeof data === 'string' ? JSON.parse(data) : data; wallet = { points: d.points || 0, owned: d.owned || [] }; fireWallet(); await selectAnimal(id); return { ok: true }; } catch (e) { return { ok: false, err: String(e && e.message || e) }; } }
+function animalList() { return CAT.map(a => ({ ...a, owned: animalOwned(a.id), using: loadedId === a.id })); }
+async function adminClaim() { const x2 = await cloudUser(); if (!x2) return { ok: false, err: '로그인이 필요해요' }; try { const { data, error } = await x2.c.rpc('mascot_claim_admin'); if (error) return { ok: false, err: String(error.message || error) }; await loadCatalog(); return { ok: !!data, err: data ? '' : '이미 다른 관리자가 있어요' }; } catch (e) { return { ok: false, err: String(e && e.message || e) }; } }
+async function adminSave(o) { // o = { id, name, price, isDefault, sort, file(File) }
+    const x2 = await cloudUser(); if (!x2) return { ok: false, err: '로그인이 필요해요' }; const id = String(o.id || '').trim().toLowerCase(); if (!/^[a-z0-9_]{2,24}$/.test(id)) return { ok: false, err: '영문 ID는 영어 소문자·숫자·_ 2~24자' };
+    let size = null;
+    try { if (o.file) { const buf = await o.file.arrayBuffer(); const h = new Uint8Array(buf, 0, 4); if (String.fromCharCode(h[0], h[1], h[2], h[3]) !== 'glTF') return { ok: false, err: 'GLB 파일이 아니에요' }; const { error } = await x2.c.storage.from('mascot-pub').upload('animals/' + id + '.glb', new Blob([buf], { type: 'model/gltf-binary' }), { upsert: true, contentType: 'model/gltf-binary' }); if (error) return { ok: false, err: '파일 올리기 실패: ' + (error.message || error) }; size = buf.byteLength; await idbDel(id); }
+        const { error } = await x2.c.rpc('mascot_animal_save', { p_id: id, p_name: String(o.name || id), p_price: Math.max(0, parseInt(o.price, 10) || 0), p_default: !!o.isDefault, p_sort: parseInt(o.sort, 10) || 0, p_size: size }); if (error) return { ok: false, err: String(error.message || error) };
+        await loadCatalog(); if (size && id === loadedId) await loadAnimal(id); return { ok: true }; } catch (e) { return { ok: false, err: String(e && e.message || e) }; } }
+async function adminDel(id) { const x2 = await cloudUser(); if (!x2) return { ok: false, err: '로그인이 필요해요' }; try { await x2.c.storage.from('mascot-pub').remove(['animals/' + id + '.glb']); const { error } = await x2.c.rpc('mascot_animal_del', { p_id: id }); if (error) return { ok: false, err: String(error.message || error) }; await loadCatalog(); return { ok: true }; } catch (e) { return { ok: false, err: String(e && e.message || e) }; } }
+async function onBonus(e) { const d = (e && e.detail) || {}; if (!d.kind || !d.ref) return; const x2 = await cloudUser(); if (!x2) return; try { const { data, error } = await x2.c.rpc('mascot_bonus', { p_kind: d.kind, p_ref: String(d.ref).slice(0, 60) }); if (error) return; const r = typeof data === 'string' ? JSON.parse(data) : data; wallet = { points: r.points || 0, owned: r.owned || [] }; fireWallet(); if (r.earned > 0 && model) say(d.kind === 'todo' ? '👏 오래 걸린 일 마무리하셨네요! 보너스 +' + r.earned + 'pt 💰' : '📝 피드백 마무리 고마워요! 보너스 +' + r.earned + 'pt 💰', { anim: happyClip(), expr: 'happy', prio: 1 }); } catch (er) {} }

@@ -5084,36 +5084,67 @@ function DDBCountrySetup() {
         o.jsx("button", { onClick: done, className: "w-full py-2.5 rounded-lg bg-blue-500 hover:bg-blue-400 text-white text-sm font-semibold cursor-pointer border-none", children: "시작하기 / Start" })
     ] }) }), document.body);
 }
-/* v609: 캐릭터 기념샵 — 포인트(1시간 1pt, 서버 지갑)로 소품 사서 꾸미기. 데이터·3D는 mascot.js(window.__ddbMascot.shop) */
+/* v609~610: 캐릭터 기념샵 — 포인트(1시간 1pt·할 일/피드백 보너스, 서버 지갑)로 소품·동물 사기. 데이터·3D는 mascot.js(window.__ddbMascot.shop) */
 function DDBMascotShop() {
     const [open, setOpen] = O.useState(false); const [, tick] = O.useState(0); const [tab, setTab] = O.useState("all"); const [msg, setMsg] = O.useState(""); const [busy, setBusy] = O.useState("");
-    O.useEffect(() => { const op = () => setOpen(true); const rf = () => tick(x => x + 1); window.addEventListener("ddb-mascot-shop", op); window.addEventListener("ddb-mascot-wallet", rf); return () => { window.removeEventListener("ddb-mascot-shop", op); window.removeEventListener("ddb-mascot-wallet", rf); }; }, []);
+    const [nw, setNw] = O.useState({ id: "", name: "", price: 0, isDefault: true, sort: 0, file: null }); const [ed, setEd] = O.useState({});
+    O.useEffect(() => { const op = e => { setOpen(true); const t = e && e.detail && e.detail.tab; if (t) setTab(t); }; const rf = () => tick(x => x + 1); window.addEventListener("ddb-mascot-shop", op); window.addEventListener("ddb-mascot-wallet", rf); return () => { window.removeEventListener("ddb-mascot-shop", op); window.removeEventListener("ddb-mascot-wallet", rf); }; }, []);
     if (!open) return null;
     const M = window.__ddbMascot; const sh = M && M.shop; if (!sh) return null;
-    const st = sh.status(); const owned = new Set(st.owned || []); const eq = st.equipped || {};
-    const list = sh.items.filter(it => tab === "all" || it.slot === tab);
-    const btn = (label, fn, kind, dis) => o.jsx("button", { disabled: !!dis, onClick: fn, style: { padding: "3px 8px", borderRadius: 6, fontSize: 12, cursor: dis ? "default" : "pointer", border: "1px solid " + (kind === "buy" ? "#f59e0b" : kind === "on" ? "#22c55e" : "rgba(255,255,255,.25)"), background: kind === "buy" ? (dis ? "rgba(245,158,11,.25)" : "#f59e0b") : kind === "on" ? "rgba(34,197,94,.2)" : "rgba(255,255,255,.06)", color: kind === "buy" ? (dis ? "rgba(255,255,255,.7)" : "#1f2937") : "#f1f5f9", fontWeight: 600 } , children: label });
+    const st = sh.status(); const owned = new Set(st.owned || []); const eq = st.equipped || {}; const TI = sh.tiers || {};
+    const animals = sh.animals ? sh.animals() : [];
+    const showAdmin = st.isAdmin || (st.loggedIn && !st.hasAdmin);
+    const tabs = [["all", "전체"], ["animal", "🐾 동물"]].concat(Object.keys(sh.slots).map(k => [k, sh.slots[k]])).concat(showAdmin ? [["admin", "🛠 관리"]] : []);
+    const btn = (label, fn, kind, dis) => o.jsx("button", { disabled: !!dis, onClick: fn, style: { padding: "3px 8px", borderRadius: 6, fontSize: 12, cursor: dis ? "default" : "pointer", border: "1px solid " + (kind === "buy" ? "#f59e0b" : kind === "on" ? "#22c55e" : kind === "del" ? "#ef4444" : "rgba(255,255,255,.25)"), background: kind === "buy" ? (dis ? "rgba(245,158,11,.25)" : "#f59e0b") : kind === "on" ? "rgba(34,197,94,.2)" : kind === "del" ? "rgba(239,68,68,.15)" : "rgba(255,255,255,.06)", color: kind === "buy" ? (dis ? "rgba(255,255,255,.75)" : "#1f2937") : "#f1f5f9", fontWeight: 600 }, children: label });
+    const inp = (v, on, w, ph, type) => o.jsx("input", { value: v, placeholder: ph || "", type: type || "text", onChange: e => on(type === "number" ? e.target.value : e.target.value), style: { width: w || 90, padding: "3px 6px", borderRadius: 5, border: "1px solid rgba(255,255,255,.25)", background: "rgba(0,0,0,.3)", color: "#f1f5f9", fontSize: 12 } });
     const buy = async it => { if (!st.loggedIn) { setMsg("로그인하면 포인트가 쌓이고 살 수 있어요"); return; } if (!confirm(it.icon + " " + it.name + "을(를) " + it.price + "pt에 살까요?")) return; setBusy(it.id); const r = await sh.buy(it.id); setBusy(""); setMsg(r.ok ? it.name + " 샀어요! 바로 착용했어요 🎉" : "못 샀어요: " + r.err); };
+    const buyA = async a => { if (!st.loggedIn) { setMsg("로그인하면 포인트가 쌓이고 살 수 있어요"); return; } if (!confirm("🐾 " + a.name + "을(를) " + a.price + "pt에 데려올까요?")) return; setBusy(a.id); const r = await sh.buyAnimal(a.id); setBusy(""); setMsg(r.ok ? a.name + " 데려왔어요! 🎉" : "못 샀어요: " + r.err); };
+    const badge = t => { const x = TI[t] || { name: "", col: "#94a3b8" }; return o.jsx("span", { style: { fontSize: 10, padding: "0 6px", borderRadius: 999, border: "1px solid " + x.col, color: x.col, fontWeight: 700 }, children: x.name }); };
+    const itemCard = it => { const has = owned.has(it.id); const on = eq[it.slot] === it.id; const poor = !has && st.points != null && st.points < it.price; const tc = (TI[it.tier] || {}).col || "#94a3b8"; return o.jsxs("div", { style: { border: "1px solid " + (on ? "#22c55e" : it.tier === "l" ? "rgba(251,191,36,.7)" : "rgba(255,255,255,.15)"), boxShadow: it.tier === "l" ? "0 0 12px rgba(251,191,36,.35)" : "none", borderRadius: 10, padding: 8, background: on ? "rgba(34,197,94,.1)" : "rgba(255,255,255,.04)", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }, children: [
+        o.jsx("div", { style: { fontSize: 30, lineHeight: "36px" }, children: it.icon }), o.jsx("div", { style: { fontWeight: 700, textAlign: "center" }, children: it.name }), badge(it.tier),
+        o.jsxs("div", { style: { fontSize: 11, color: "rgba(255,255,255,.85)" }, children: [sh.slots[it.slot] + " · ", has ? (on ? "착용 중" : "보유") : (it.price === 0 ? "무료" : o.jsx("b", { style: { color: tc }, children: "💰 " + it.price.toLocaleString() + "pt" }))] }),
+        o.jsxs("div", { style: { display: "flex", gap: 4, flexWrap: "wrap", justifyContent: "center" }, children: [!st.hasModel ? null : has ? (on ? btn("벗기", () => sh.equip(it.slot, null), "on") : btn("착용", () => sh.equip(it.slot, it.id))) : btn("입어 보기", () => sh.preview(it.id)), !has && btn(busy === it.id ? "사는 중…" : "사기", () => buy(it), "buy", poor || busy === it.id || !st.loggedIn)] })
+    ] }, it.id); };
+    const animalCard = a => { const poor = !a.owned && st.points != null && st.points < a.price; return o.jsxs("div", { style: { border: "1px solid " + (a.using ? "#22c55e" : "rgba(255,255,255,.15)"), borderRadius: 10, padding: 8, background: a.using ? "rgba(34,197,94,.1)" : "rgba(255,255,255,.04)", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }, children: [
+        o.jsx("div", { style: { fontSize: 30, lineHeight: "36px" }, children: a.owned ? "🐾" : "🔒" }), o.jsx("div", { style: { fontWeight: 700 }, children: a.name }),
+        o.jsx("div", { style: { fontSize: 11, color: "rgba(255,255,255,.85)" }, children: a.is_default ? "기본 캐릭터" : a.owned ? "보유" : "💰 " + a.price.toLocaleString() + "pt" }),
+        a.owned ? (a.using ? btn("함께하는 중", () => {}, "on", true) : btn("이 친구로 바꾸기", () => sh.selectAnimal(a.id))) : btn(busy === a.id ? "사는 중…" : "데려오기", () => buyA(a), "buy", poor || busy === a.id || !st.loggedIn)
+    ] }, a.id); };
+    const adm = sh.admin;
+    const adminPane = () => !st.isAdmin ? o.jsxs("div", { style: { padding: 12, display: "flex", flexDirection: "column", gap: 8 }, children: [o.jsx("div", { children: "아직 관리자가 없어요. 이 계정을 관리자로 등록하면 동물 캐릭터를 올리고 가격·기본 여부를 정할 수 있어요. (가장 먼저 누른 1명만 등록돼요)" }), btn("이 계정을 관리자로 등록", async () => { const r = await adm.claim(); setMsg(r.ok ? "관리자로 등록됐어요" : "등록 못 함: " + r.err); tick(x => x + 1); }, "buy")] }) :
+        o.jsxs("div", { style: { padding: "0 10px 10px", display: "flex", flexDirection: "column", gap: 8 }, children: [
+            o.jsx("div", { style: { fontWeight: 700, marginTop: 4 }, children: "➕ 새 동물 올리기 (GLB)" }),
+            o.jsxs("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }, children: [
+                o.jsx("input", { type: "file", accept: ".glb", onChange: e => { const f = e.target.files && e.target.files[0]; if (!f) return; const g = String(f.name).toLowerCase(); const guess = /panda/.test(g) ? "redpanda" : /wombat/.test(g) ? "wombat" : /gopher/.test(g) ? "gopher" : g.replace(/\.glb$/, "").replace(/[^a-z0-9]/g, "").slice(0, 20); setNw(p => ({ ...p, file: f, id: p.id || guess })); }, style: { color: "#f1f5f9", fontSize: 12, maxWidth: 210 } }),
+                inp(nw.id, v => setNw(p => ({ ...p, id: v })), 100, "영문 ID"), inp(nw.name, v => setNw(p => ({ ...p, name: v })), 100, "이름"), inp(nw.price, v => setNw(p => ({ ...p, price: v })), 70, "가격", "number"),
+                o.jsxs("label", { style: { fontSize: 12, display: "flex", gap: 4, alignItems: "center" }, children: [o.jsx("input", { type: "checkbox", checked: nw.isDefault, onChange: e => setNw(p => ({ ...p, isDefault: e.target.checked })) }), "기본(무료)"] }),
+                btn(busy === "new" ? "올리는 중…" : "올리기", async () => { if (!nw.file) { setMsg("GLB 파일을 골라 주세요"); return; } setBusy("new"); const r = await adm.save({ ...nw, sort: animals.length + 1 }); setBusy(""); setMsg(r.ok ? "올렸어요!" : "실패: " + r.err); if (r.ok) setNw({ id: "", name: "", price: 0, isDefault: true, sort: 0, file: null }); }, "buy", busy === "new")
+            ] }),
+            o.jsx("div", { style: { fontSize: 11, color: "rgba(255,255,255,.85)" }, children: "영문 ID가 redpanda·wombat·gopher면 그 동물 성격(대사·동작)이 붙어요. 같은 ID로 다시 올리면 파일이 바뀌고 모든 PC가 새로 받아요." }),
+            o.jsx("div", { style: { fontWeight: 700, marginTop: 6 }, children: "📋 올린 동물" }),
+            animals.length ? animals.map(a => { const e = ed[a.id] || { name: a.name, price: a.price, isDefault: a.is_default, sort: a.sort }; const set = patch => setEd(p => ({ ...p, [a.id]: { ...e, ...patch } })); return o.jsxs("div", { style: { display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", padding: "6px 8px", border: "1px solid rgba(255,255,255,.12)", borderRadius: 8 }, children: [
+                o.jsx("span", { style: { width: 80, fontFamily: "monospace", fontSize: 12 }, children: a.id }), inp(e.name, v => set({ name: v }), 100), inp(e.price, v => set({ price: v }), 70, "", "number"), inp(e.sort, v => set({ sort: v }), 44, "순서", "number"),
+                o.jsxs("label", { style: { fontSize: 12, display: "flex", gap: 4, alignItems: "center" }, children: [o.jsx("input", { type: "checkbox", checked: !!e.isDefault, onChange: ev => set({ isDefault: ev.target.checked }) }), "기본"] }),
+                o.jsx("span", { style: { fontSize: 11, color: "rgba(255,255,255,.8)" }, children: a.size ? (a.size / 1048576).toFixed(1) + "MB" : "" }),
+                btn("저장", async () => { const r = await adm.save({ id: a.id, ...e }); setMsg(r.ok ? a.id + " 저장했어요" : "실패: " + r.err); }),
+                o.jsx("label", { style: { fontSize: 12, cursor: "pointer", padding: "3px 8px", border: "1px solid rgba(255,255,255,.25)", borderRadius: 6 }, children: ["파일 바꾸기", o.jsx("input", { type: "file", accept: ".glb", style: { display: "none" }, onChange: async ev => { const f = ev.target.files && ev.target.files[0]; if (!f) return; setBusy(a.id); const r = await adm.save({ id: a.id, ...e, file: f }); setBusy(""); setMsg(r.ok ? a.id + " 파일 바꿨어요" : "실패: " + r.err); } })] }),
+                btn("삭제", async () => { if (!confirm(a.name + "을(를) 목록과 서버에서 지울까요? (이미 산 사람도 못 받게 돼요)")) return; const r = await adm.del(a.id); setMsg(r.ok ? "지웠어요" : "실패: " + r.err); }, "del")
+            ] }, a.id); }) : o.jsx("div", { style: { fontSize: 12, color: "rgba(255,255,255,.85)" }, children: "아직 없어요. 위에서 GLB를 올려 주세요." })
+        ] });
+    const items = sh.items.filter(it => tab === "all" || it.slot === tab).slice().sort((a, b) => a.price - b.price);
     const body = o.jsxs("div", { style: { display: "flex", flexDirection: "column", height: "100%", color: "#f1f5f9", fontSize: 13 }, children: [
         o.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 10, padding: "8px 10px", borderBottom: "1px solid rgba(255,255,255,.12)", flexWrap: "wrap" }, children: [
             o.jsx("span", { style: { fontWeight: 700, fontSize: 14 }, children: (st.hasModel ? st.animalName : "캐릭터") + " 꾸미기" }),
-            o.jsx("span", { style: { padding: "2px 10px", borderRadius: 999, background: "rgba(245,158,11,.2)", border: "1px solid rgba(245,158,11,.6)", fontWeight: 700 }, children: "💰 " + (st.points == null ? "-" : st.points) + " pt" }),
-            o.jsx("span", { style: { color: "rgba(255,255,255,.85)", fontSize: 12 }, children: st.loggedIn ? "앱을 쓰는 동안 1시간마다 1pt가 쌓여요" : "로그인하면 1시간마다 1pt가 쌓여요(지금은 무료 소품만)" })
+            o.jsx("span", { style: { padding: "2px 10px", borderRadius: 999, background: "rgba(245,158,11,.2)", border: "1px solid rgba(245,158,11,.6)", fontWeight: 700 }, children: "💰 " + (st.points == null ? "-" : st.points.toLocaleString()) + " pt" }),
+            o.jsx("span", { style: { color: "rgba(255,255,255,.85)", fontSize: 12 }, children: st.loggedIn ? "쓰는 1시간마다 1pt · 하루 이상 걸린 할 일 완료 +1 · 피드백 마무리 +2(하루 최대 20)" : "로그인하면 포인트가 쌓여요(지금은 기본 캐릭터·무료 소품만)" })
         ] }),
         st.err && o.jsx("div", { style: { padding: "6px 10px", color: "#fca5a5", fontSize: 12 }, children: "포인트 지갑을 못 불러왔어요 — 관리자가 mascot-setup.sql을 다시 실행해야 해요 (" + st.err + ")" }),
-        o.jsx("div", { style: { display: "flex", gap: 6, padding: "8px 10px" }, children: [["all", "전체"]].concat(Object.keys(sh.slots).map(k => [k, sh.slots[k]])).map(([k, t]) => o.jsx("button", { onClick: () => setTab(k), style: { padding: "3px 12px", borderRadius: 999, fontSize: 12, cursor: "pointer", border: "1px solid " + (tab === k ? "#60a5fa" : "rgba(255,255,255,.2)"), background: tab === k ? "rgba(96,165,250,.25)" : "transparent", color: "#f1f5f9", fontWeight: 600 }, children: t }, k)) }),
-        o.jsx("div", { style: { flex: 1, overflow: "auto", padding: "0 10px 10px", display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(128px,1fr))", gap: 8, alignContent: "start" }, children: list.map(it => { const has = owned.has(it.id); const on = eq[it.slot] === it.id; const poor = !has && st.points != null && st.points < it.price; return o.jsxs("div", { style: { border: "1px solid " + (on ? "#22c55e" : "rgba(255,255,255,.15)"), borderRadius: 10, padding: 8, background: on ? "rgba(34,197,94,.1)" : "rgba(255,255,255,.04)", display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }, children: [
-            o.jsx("div", { style: { fontSize: 30, lineHeight: "36px" }, children: it.icon }),
-            o.jsx("div", { style: { fontWeight: 700 }, children: it.name }),
-            o.jsx("div", { style: { fontSize: 11, color: "rgba(255,255,255,.85)" }, children: sh.slots[it.slot] + " · " + (has ? (on ? "착용 중" : "보유") : (it.price === 0 ? "무료" : "💰 " + it.price + "pt")) }),
-            o.jsxs("div", { style: { display: "flex", gap: 4, flexWrap: "wrap", justifyContent: "center" }, children: [
-                !st.hasModel ? null : has ? (on ? btn("벗기", () => sh.equip(it.slot, null), "on") : btn("착용", () => sh.equip(it.slot, it.id))) : btn("입어 보기", () => sh.preview(it.id)),
-                !has && btn(busy === it.id ? "사는 중…" : "사기", () => buy(it), "buy", poor || busy === it.id || !st.loggedIn)
-            ] })
-        ] }, it.id); }) }),
+        o.jsx("div", { style: { display: "flex", gap: 6, padding: "8px 10px", flexWrap: "wrap" }, children: tabs.map(([k, t]) => o.jsx("button", { onClick: () => setTab(k), style: { padding: "3px 12px", borderRadius: 999, fontSize: 12, cursor: "pointer", border: "1px solid " + (tab === k ? "#60a5fa" : "rgba(255,255,255,.2)"), background: tab === k ? "rgba(96,165,250,.25)" : "transparent", color: "#f1f5f9", fontWeight: 600 }, children: t }, k)) }),
+        tab === "admin" ? o.jsx("div", { style: { flex: 1, overflow: "auto" }, children: adminPane() }) :
+        o.jsx("div", { style: { flex: 1, overflow: "auto", padding: "0 10px 10px", display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(128px,1fr))", gap: 8, alignContent: "start" }, children: (tab === "animal" ? (animals.length ? animals.map(animalCard) : [o.jsx("div", { style: { gridColumn: "1/-1", fontSize: 12, color: "rgba(255,255,255,.85)" }, children: "아직 올라온 동물이 없어요." }, "none")]) : (tab === "all" ? animals.filter(a => !a.owned).map(animalCard) : []).concat(items.map(itemCard))) }),
         msg && o.jsx("div", { style: { padding: "6px 10px", borderTop: "1px solid rgba(255,255,255,.12)", color: "#fde68a", fontSize: 12 }, children: msg })
     ] });
-    return o.jsx(DDBFloatWin, { id: "mascotshop", title: "🛍 기념샵", init: () => ({ x: Math.max(20, innerWidth - 640), y: Math.max(20, innerHeight - 620), w: 600, h: 540 }), minW: 360, minH: 300, onClose: () => setOpen(false), children: body });
+    return o.jsx(DDBFloatWin, { id: "mascotshop", title: "🛍 기념샵", init: () => ({ x: Math.max(20, innerWidth - 700), y: Math.max(20, innerHeight - 640), w: 660, h: 580 }), minW: 380, minH: 300, onClose: () => setOpen(false), children: body });
 }
 function DDBAnnivBanner() {
     const { state, dispatch } = vt();
@@ -6849,6 +6880,7 @@ function Gk(e, t) {
                 ...e, feedbackMemos: [...e.feedbackMemos ?? [], t.memo]
             };
         case "COMPLETE_FEEDBACK_MEMO":
+            try { const _m = (e.feedbackMemos ?? []).find(r => r.id === t.id); if (_m && !_m.completedAt && Date.now() - new Date(_m.createdAt).getTime() >= 864e5) setTimeout(() => window.dispatchEvent(new CustomEvent("ddb-mascot-bonus", { detail: { kind: "fb", ref: _m.id } })), 0); } catch (er) {} /* v610: 하루 이상 된 피드백 마무리 → 캐릭터 포인트 보너스 */
             return {
                 ...e, feedbackMemos: (e.feedbackMemos ?? []).map(r => r.id === t.id ? {
                     ...r,
@@ -6883,6 +6915,7 @@ function Gk(e, t) {
                 ...e, todos: (e.todos ?? []).filter(r => r.id !== t.id)
             };
         case "TOGGLE_TODO":
+            try { const _t = (e.todos ?? []).find(r => r.id === t.id); if (_t && !_t.completedAt && Date.now() - new Date(_t.createdAt).getTime() >= 864e5) setTimeout(() => window.dispatchEvent(new CustomEvent("ddb-mascot-bonus", { detail: { kind: "todo", ref: _t.id } })), 0); } catch (er) {} /* v610: 하루 이상 걸린 할 일 완료 → 보너스 */
             return {
                 ...e, todos: (e.todos ?? []).map(r => r.id === t.id ? {
                     ...r,
@@ -7002,7 +7035,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.172";
+const DDB_VERSION = "1.00.173";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -8120,7 +8153,7 @@ function AT() {
                         className: "text-white/25 text-[9px] flex-shrink-0",
                         children: ["#", R + 1]
                     }), o.jsx("button", {
-                        onClick: () => { if (!se && n.todoAutoDelete) t({ type: "DELETE_TODO", id: F.id }); else t({ type: "TOGGLE_TODO", id: F.id }); },
+                        onClick: () => { if (!se && n.todoAutoDelete) { try { if (Date.now() - new Date(F.createdAt).getTime() >= 864e5) window.dispatchEvent(new CustomEvent("ddb-mascot-bonus", { detail: { kind: "todo", ref: F.id } })); } catch (er) {} t({ type: "DELETE_TODO", id: F.id }); } else t({ type: "TOGGLE_TODO", id: F.id }); },
                         title: n.todoAutoDelete ? "체크하면 자동 삭제됩니다" : void 0,
                         className: "flex-shrink-0",
                         style: {
@@ -8559,7 +8592,7 @@ function um({
                 title: "누르면 새 버전이 있는지 지금 확인 (" + DDB_VERSION + ")",
                 "data-ddb-vermark": "1",
                 onClick: () => window.dispatchEvent(new CustomEvent("ddb-check-update")),
-                children: "v609"
+                children: "v610"
             }), (() => {
                 const S = [{
                     k: "cal",
