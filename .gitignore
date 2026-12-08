@@ -38,3 +38,6 @@ tools/autopush.vbs
 
 # 캐릭터 GLB(유료 모델) — 공개 저장소 금지
 *.glb
+
+# 캐릭터 암호 열쇠(GitHub Secret MASCOT_KEY에 넣을 값) — 절대 커밋 금지
+mascot-key.txt

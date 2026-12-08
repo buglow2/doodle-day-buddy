@@ -4,6 +4,7 @@
 import fs from 'fs'; import path from 'path';
 const out = path.join(process.argv[2] || 'electron-app/dist', 'mascot');
 try {
+  if (fs.existsSync(path.join(out, 'list.json'))) { console.log('이미 넣음(암호 풀기) — 서버 받기 건너뜀'); process.exit(0); }
   const src = fs.readFileSync('src/legacy/app.js', 'utf8');
   const url = (src.match(/https:\/\/[a-z0-9]{16,}\.supabase\.co/) || [])[0];
   const key = (src.match(/eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/) || [])[0];

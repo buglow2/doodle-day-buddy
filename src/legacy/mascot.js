@@ -35,7 +35,7 @@ async function idbDel(id) { try { const d = await db(); await new Promise(res =>
 
 // ── 내 계정 클라우드(Storage 'mascot' 버킷: <내 사용자번호>/<id>.glb) ──
 let API = null;
-async function cloudUser() { try { const c = API && API.client && API.client(); if (!c) return null; const { data } = await c.auth.getSession(); const u = data && data.session && data.session.user; return u ? { c, u } : null; } catch (e) { return null; } }
+async function cloudUser() { try { const c = API && API.client && API.client(); if (!c) return null; const { data } = await Promise.race([c.auth.getSession(), new Promise(r => setTimeout(() => r({ data: null }), 4000))]); if (!data) return null; const u = data && data.session && data.session.user; return u ? { c, u } : null; } catch (e) { return null; } }
 async function cloudUp(id, buf) { const x = await cloudUser(); if (!x) return 'nologin'; try { const { error } = await x.c.storage.from('mascot').upload(x.u.id + '/' + id + '.glb', new Blob([buf], { type: 'model/gltf-binary' }), { upsert: true, contentType: 'model/gltf-binary' }); return error ? String(error.message || error) : ''; } catch (e) { return String(e && e.message || e); } }
 async function cloudDel(id) { const x = await cloudUser(); if (!x) return; try { await x.c.storage.from('mascot').remove([x.u.id + '/' + id + '.glb']); } catch (e) {} }
 async function cloudSync() { // 클라우드에 있고 이 PC에 없는 캐릭터 → 받아서 보관
@@ -545,7 +545,8 @@ async function openMenu(cx, cy) {
     const ids = CAT.map(a => a.id).concat(list.map(r => r.id).filter(id => !CAT.some(a => a.id === id)).sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99)));
     if (!ids.length) item('(아직 캐릭터 없음)', () => {}, true);
     ids.forEach(id => { const ok = animalOwned(id); const ca = CAT.find(a => a.id === id); if (ok) item((id === loadedId && model ? '✔ ' : '　 ') + nameOf(id, list.find(r => r.id === id)), () => selectAnimal(id)); else item('🔒 ' + nameOf(id) + '  · 💰' + (ca ? ca.price : '?') + 'pt (기념샵)', () => openShop('animal')); });
-    if (adminSt.is_admin || !CAT.length) item('📂 이 PC에 캐릭터 파일(.glb) 넣기…', pickFiles);
+    if (pickList().length > 1) item('🐾 기본 친구 다시 고르기', openPick);
+    if (adminSt.is_admin || (!CAT.length && !(BUNDLE && BUNDLE.length))) item('📂 이 PC에 캐릭터 파일(.glb) 넣기…', pickFiles);
     if (model) { sep(); item('🛍 기념샵 가기' + (wallet ? '  (💰 ' + wallet.points + 'pt)' : ''), openShop); const w = wornIds(); if (Object.values(w).some(Boolean)) item('🧺 소품 모두 벗기', () => { cfg.equip[loadedId] = {}; saveCfg(); wearAll(); fireWallet(); }); }
     sep(); hd('크기'); [[0.8, '작게'], [1, '보통'], [1.3, '크게']].forEach(([v, t]) => item((cfg.size === v ? '✔ ' : '　 ') + t, () => { cfg.size = v; saveCfg(); sizeBox(); x = homeX(); y = homeY(); place(); }));
     sep();
@@ -623,7 +624,7 @@ async function boot() {
         const firstDef = (CAT.find(a => a.is_default) || {}).id;
         const id = can(cfg.animal) ? cfg.animal : (can('redpanda') ? 'redpanda' : (firstDef && can(firstDef) ? firstDef : (list[0] || CAT.find(a => animalOwned(a.id))).id));
         if (id !== cfg.animal) { cfg.animal = id; saveCfg(); }
-        if (await loadAnimal(id) && !booted) { booted = true; setTimeout(() => say(greetNow(id)), 1200); setTimeout(() => { if (state === 'home') talkDday(); }, 25000); }
+        if (await loadAnimal(id) && !booted) { booted = true; if (!cfg.picked) setTimeout(openPick, 2500); else setTimeout(() => say(greetNow(id)), 1200); setTimeout(() => { if (state === 'home') talkDday(); }, 25000); }
     } finally { booting = false; }
 }
 export function startMascot(api) {
@@ -646,7 +647,7 @@ export function startMascot(api) {
     window.addEventListener('mousemove', e => { if (!cvs || !model || !inBox(e)) { hoverOn = false; return; } const n = performance.now(); if (n - (window.__ddbMhv || 0) < 150) return; window.__ddbMhv = n; onHover(e); }, { passive: true });
     setInterval(() => { earnTick(); attendTick(); }, 5 * 60000); setTimeout(() => { loadWallet(); earnTick(); attendTick(); }, 8000);
     window.__ddbMascot = { say, startStroll: () => startStroll(), state: () => state, load: loadAnimal, cfg, talkAny, talkQuiz, talkDday, talkFeedback, wear, poke: () => { pokes = [Date.now()]; onClickChar(); }, _d: () => ({ R, S, cam, model, ANCH, rig, flipG, head }),
-        shop: { items: ITEMS, slots: SLOT_NAMES, tiers: TIERS, status: shopStatus, buy: shopBuy, equip: shopEquip, preview: shopPreview, refresh: () => { loadWallet(); loadCatalog(); }, animals: animalList, buyAnimal, selectAnimal, admin: { state: () => adminSt, claim: adminClaim, save: adminSave, del: adminDel } } };
+        shop: { items: ITEMS, slots: SLOT_NAMES, tiers: TIERS, status: shopStatus, buy: shopBuy, equip: shopEquip, preview: shopPreview, refresh: () => { loadWallet(); loadCatalog(); }, animals: animalList, buyAnimal, selectAnimal, pickList, pickPreview, pickDone, loaded: () => loadedId, admin: { state: () => adminSt, claim: adminClaim, save: adminSave, del: adminDel } } };
     window.addEventListener('ddb-mascot-bonus', onBonus);
 }
 // ── 기념샵: 포인트(서버 지갑 mascot_wallet) ──
@@ -664,6 +665,12 @@ async function shopBuy(id) { const it = ITEM[id]; if (!it) return { ok: false, e
 function shopEquip(slot, id) { if (id && !ownedSet().has(id)) return false; cfg.equip = cfg.equip || {}; const w = Object.assign({}, cfg.equip[loadedId] || {}); w[slot] = id || null; cfg.equip[loadedId] = w; saveCfg(); wear(slot, id || null); fireWallet(); return true; }
 let prevT = null;
 function shopPreview(id) { const it = ITEM[id]; if (!it || !model) return; clearTimeout(prevT); wear(it.slot, id); if (state === 'home' && !onceAct) playOnce(happyClip(), () => playIdle(), 'happy'); prevT = setTimeout(() => { wear(it.slot, wornIds()[it.slot] || null); }, 6000); }
+// v613: 처음 시작할 때 기본 친구 고르기(app.js DDBMascotPick 창)
+const EMO = { redpanda: '🦊', wombat: '🐨', gopher: '🐹' };
+function pickList() { let L = CAT.filter(a => a.is_default); if (!L.length && BUNDLE) L = BUNDLE; return L.map(a => ({ id: a.id, name: a.name || nameOf(a.id), emoji: EMO[a.id] || '🐾', title: (PERS[a.id] || {}).title || '', using: a.id === loadedId })); }
+function openPick() { if (document.hidden || window.innerWidth < 500 || window.innerHeight < 400) { const h = () => { if (!document.hidden && window.innerWidth >= 500) { document.removeEventListener('visibilitychange', h); window.removeEventListener('resize', h); setTimeout(openPick, 800); } }; document.addEventListener('visibilitychange', h); window.addEventListener('resize', h); return; } try { window.dispatchEvent(new CustomEvent('ddb-mascot-pick')); } catch (e) {} } // 앱 창이 보일 때만 띄움(숨긴 채 열면 창 크기가 작게 기억됨)
+async function pickPreview(id) { if (id === loadedId) return true; cfg.animal = id; saveCfg(); const ok = await loadAnimal(id); if (ok) say('안녕하세요! 저는 ' + nameOf(id) + '예요 ' + (EMO[id] || '🐾') + (PERS[id] ? '\n(' + PERS[id].title + ')' : ''), { anim: happyClip(), expr: 'happy', prio: 2 }); fireWallet(); return ok; }
+async function pickDone(id) { cfg.picked = true; saveCfg(); if (id && id !== loadedId) await pickPreview(id); setTimeout(() => say(greetNow(loadedId)), 600); fireWallet(); }
 function openShop(tab) { loadWallet(); loadCatalog(); try { window.dispatchEvent(new CustomEvent('ddb-mascot-shop', { detail: { tab: typeof tab === 'string' ? tab : '' } })); } catch (e) {} }
 // ── v610: 동물 목록·구매·관리자 ──
 // v611: 설치파일에 같이 넣은 기본 동물(CI가 서버에서 받아 dist/mascot/<id>.glb + list.json으로 넣음) — 인터넷·서버 없이도 바로

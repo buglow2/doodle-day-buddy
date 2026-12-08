@@ -1,0 +1,20 @@
+[
+ {
+  "id": "redpanda",
+  "name": "레서판다",
+  "sort": 1,
+  "updated_at": "bundle-e804ad0f5886"
+ },
+ {
+  "id": "wombat",
+  "name": "웜뱃",
+  "sort": 2,
+  "updated_at": "bundle-3af51e2d8319"
+ },
+ {
+  "id": "gopher",
+  "name": "고퍼",
+  "sort": 3,
+  "updated_at": "bundle-95b9d681ed21"
+ }
+]
