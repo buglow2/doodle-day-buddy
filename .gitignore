@@ -41,3 +41,6 @@ tools/autopush.vbs
 
 # 캐릭터 암호 열쇠(GitHub Secret MASCOT_KEY에 넣을 값) — 절대 커밋 금지
 mascot-key.txt
+
+# 윈도우 바로 가기(실수로 끌어 넣은 것)
+*.lnk
