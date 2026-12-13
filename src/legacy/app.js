@@ -2905,6 +2905,7 @@ function ddbDwgQty(r) {
     } catch (e) {}
     return null;
 }
+const ddbDwgSym = r => { try { return (r && r.texts || []).some(t => /좌\s*[\/·,&]?\s*우\s*대칭|대칭\s*포함/.test(ddbDwgTxt(t.s))); } catch (e) { return false; } };
 const ddbXCol = n => { let s = ""; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
 // rows: [{ no, eq, qty }] → 엑셀(.xlsx) Uint8Array
 async function ddbDwgListXlsx(rows, notes) {
@@ -2927,7 +2928,7 @@ async function ddbDwgListXlsx(rows, notes) {
         list.forEach((r, i) => { const R = 3 + i;
             const a = ws.getCell(R, c0); a.value = r.no; a.border = box;
             const b = ws.getCell(R, c0 + 1); if (r.qty != null) b.value = r.qty; else { b.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF59D" } }; b.note = "도면에서 개수(QTY)를 못 읽었어요 — 직접 적어 주세요"; } b.border = box; b.alignment = { horizontal: "center" };
-            const c = ws.getCell(R, c0 + 2); c.border = box; if (ls) c.dataValidation = { type: "list", allowBlank: true, showErrorMessage: false, formulae: ["비고목록!$A$1:$A$" + nl.length] };
+            const c = ws.getCell(R, c0 + 2); c.border = box; if (r.note) c.value = r.note; if (ls) c.dataValidation = { type: "list", allowBlank: true, showErrorMessage: false, formulae: ["비고목록!$A$1:$A$" + nl.length] };
             const d = ws.getCell(R, c0 + 3); d.value = { formula: 'IF($' + L(3) + '$1="","",$' + L(3) + '$1)' }; d.border = box; d.alignment = { horizontal: "center" };
             const e = ws.getCell(R, c0 + 4); e.value = { formula: 'IF(OR(' + L(1) + R + '="",' + L(3) + R + '=""),"",' + L(1) + R + '*' + L(3) + R + ')' }; e.border = box; e.alignment = { horizontal: "center" }; e.font = { bold: true };
         });
@@ -3046,8 +3047,8 @@ function DDBDwgLib() {
     const runSend = async list => { if (!list.length) return; const nat = !!(window.ddbNative && window.ddbNative.saveFile); const dir = sendDir; if (nat && !dir) { setSendWin(true); return; } setSendWin(false);
         const files = [], rows = [], seen = {}; let miss = 0, got = 0, tot = 0;
         for (let n = 0; n < list.length; n++) { const it = list[n]; setBusy("✉ 도면 모으고 개수(QTY) 읽는 중… " + (n + 1) + " / " + list.length); let d = null; try { d = await ddbWfRead(it); } catch (e) {} let u8 = null; if (d && d.length) { u8 = d instanceof Uint8Array ? d : new Uint8Array(d); if (!files.some(f => f.name === it.name) && tot < 1.5e9) { files.push({ name: it.name, data: u8 }); tot += u8.length; } } else miss++;
-            let qty = null; if (u8 && /\.(dwg|dxf)$/i.test(it.name) && window.ddbNative && window.ddbNative.dwgRender && u8.length <= 80 * 1048576) { try { const r = await window.ddbNative.dwgRender(u8); if (r && r.ok) qty = ddbDwgQty(r); } catch (e) {} }
-            if (qty != null) got++; const no = ddbDwgNo(it.name); const k = no.toUpperCase(); if (seen[k]) { if (seen[k].qty == null && qty != null) seen[k].qty = qty; continue; } const row = { no, eq: ddbDwgNoEq(no), qty }; seen[k] = row; rows.push(row); }
+            let qty = null, sym = false; if (u8 && /\.(dwg|dxf)$/i.test(it.name) && window.ddbNative && window.ddbNative.dwgRender && u8.length <= 80 * 1048576) { try { const r = await window.ddbNative.dwgRender(u8); if (r && r.ok) { qty = ddbDwgQty(r); sym = ddbDwgSym(r); } } catch (e) {} }
+            if (qty != null) got++; const no = ddbDwgNo(it.name); const k = no.toUpperCase(); if (seen[k]) { if (seen[k].qty == null && qty != null) seen[k].qty = qty; continue; } const row = { no, eq: ddbDwgNoEq(no), qty, note: sym ? ((sendCfg.notes || []).find(v => /대칭/.test(v)) || "좌/우 대칭 포함") : "" }; seen[k] = row; rows.push(row); }
         let xb = null; try { setBusy("✉ 엑셀 목록 만드는 중…"); xb = await ddbDwgListXlsx(rows, sendCfg.notes); } catch (e) { setBusy(""); flash("엑셀을 만들지 못했어요: " + String((e && e.message) || e)); return; }
         const z = new Date(), p2 = v => String(v).padStart(2, "0"); const stamp = z.getFullYear() + p2(z.getMonth() + 1) + p2(z.getDate()) + "_" + p2(z.getHours()) + p2(z.getMinutes()); const eqs = Array.from(new Set(rows.map(r => r.eq))); const tag = eqs.slice(0, 3).join("·") + (eqs.length > 3 ? "외" : "");
         const xName = "도면목록_" + tag + "_" + stamp + ".xlsx", zName = "도면_" + tag + "_" + stamp + "_" + files.length + "개.zip";
@@ -7313,7 +7314,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.179";
+const DDB_VERSION = "1.00.180";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -8870,7 +8871,7 @@ function um({
                 title: "누르면 새 버전이 있는지 지금 확인 (" + DDB_VERSION + ")",
                 "data-ddb-vermark": "1",
                 onClick: () => window.dispatchEvent(new CustomEvent("ddb-check-update")),
-                children: "v616"
+                children: "v617"
             }), (() => {
                 const S = [{
                     k: "cal",
