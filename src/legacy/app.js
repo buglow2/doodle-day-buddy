@@ -2879,7 +2879,7 @@ function ddbDwgNest(groups) { const first = k => String(k || "").split(/[\s_\-]+
 /* v612: 장비 이름 — 직접 정한 것(x.equip) > 파일명 속 'MX100'·'TSM300' 같은 영문2+숫자2 > '_' 앞 이름 > 첫 낱말 */
 function ddbDwgEquip(x) { if (x.equip) return x.equip; const n = String(x.name || "").replace(/\.[^.]+$/, ""); const m = n.toUpperCase().match(/[A-Z]{2,}\d{2,}[A-Z0-9]*/); if (m) return m[0]; const i = n.indexOf("_"); if (i > 0) return n.slice(0, i).trim(); const j = n.search(/[-\s]/); return j > 0 ? n.slice(0, j) : "기타"; }
 /* ===== v616: 도면 보내기 — 선택한 도면을 ZIP + 도면 목록 엑셀(도면번호·개수(QTY)·비고 목록·SET수·총 개수, 장비별로 옆에 3칸 띄워 배치) ===== */
-const DDB_DWGSEND0 = { notes: ["좌/우 대칭 포함"], openDir: true };
+const DDB_DWGSEND0 = { notes: ["좌/우 대칭 포함"], openDir: true, mat: true };
 // 파일명 뒤쪽 '_' 다음이 도면번호 (MX100 판금_MX100-C0031-2.dwg → MX100-C0031-2)
 function ddbDwgNo(name) { const b = String(name || "").replace(/\.[^.]+$/, ""); const i = b.lastIndexOf("_"); return (i >= 0 ? b.slice(i + 1) : b).trim() || b; }
 function ddbDwgNoEq(no) { const m = String(no || "").toUpperCase().match(/^[A-Z]+\d+[A-Z0-9]*/); if (m) return m[0]; const j = String(no || "").search(/[-\s]/); return j > 0 ? String(no).slice(0, j).toUpperCase() : "기타"; }
@@ -2907,8 +2907,27 @@ function ddbDwgQty(r) {
 }
 const ddbDwgSym = r => { try { return (r && r.texts || []).some(t => /좌\s*[\/·,&]?\s*우\s*대칭|대칭\s*포함/.test(ddbDwgTxt(t.s))); } catch (e) { return false; } };
 const ddbXCol = n => { let s = ""; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
-// rows: [{ no, eq, qty }] → 엑셀(.xlsx) Uint8Array
-async function ddbDwgListXlsx(rows, notes) {
+// 도면 표제란의 재질(MAT'L·MATERIAL·재질) 칸 글자 → "GI" 등. 도면에 "GI 1.2T"처럼 두께까지 적힌 글이 있으면 그걸 씀
+const DDB_DWG_LABW = /^(Q['’`]?TY|QUANTITY|수\s*량|MAT['’`]?L|MATERIAL|재\s*질|REMARK|비\s*고|TITLE|DWG|NO|DATE|SCALE|UNIT|PROJECT|DESIGN|CHECK|APPROVED|품\s*명|도\s*번|규\s*격)\.?$/i;
+function ddbDwgMat(r) {
+    try {
+        const T = (r && r.texts || []).map(t => ({ ...t, c: ddbDwgTxt(t.s).replace(/\s+/g, " ").trim() })).filter(t => t.c && isFinite(t.x) && isFinite(t.y));
+        const bb = r.bb || [0, 0, 1, 1]; const cs = t => (t.x - bb[0]) / Math.max(1e-6, bb[2] - bb[0]) - (t.y - bb[1]) / Math.max(1e-6, bb[3] - bb[1]);
+        const labs = T.filter(t => /^(MAT['’`]?L|MATERIAL|재\s*질)\.?$/i.test(t.c.replace(/\s+/g, ""))).sort((a, b) => cs(b) - cs(a));
+        const ok = t => !DDB_DWG_LABW.test(t.c.replace(/\s+/g, "")) && !/^[\d.\s]+$/.test(t.c) && t.c.length <= 30 && !/[\\/:]/.test(t.c);
+        for (const L of labs) { const h = L.h || 1; let best = null;
+            T.forEach(n => { if (n === L || !ok(n)) return; const dx = n.x - L.x, dy = n.y - L.y; let sc = null;
+                if (dx > -h && dx < 12 * h && Math.abs(dy) < 1.6 * h) sc = dx + Math.abs(dy) * 3; // 같은 줄 오른쪽 먼저
+                else if (dy < 0 && dy > -8 * h && Math.abs(dx) < 12 * h) sc = 1000 - dy * 1.2 + Math.abs(dx) * 0.6; // 없으면 아래
+                if (sc != null && (!best || sc < best.sc)) best = { sc, v: n.c }; });
+            if (best) { const v = best.v; const esc = v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); const full = T.map(t => t.c).find(c => new RegExp("^" + esc + "\\s*\\d+(\\.\\d+)?\\s*T$", "i").test(c)); return full || v; } }
+        const inl = T.map(t => t.c.match(/^(?:MAT['’`]?L|MATERIAL|재\s*질)\s*[.:：]\s*(.+)$/i)).find(Boolean); if (inl) return inl[1].trim();
+    } catch (e) {}
+    return "";
+}
+// rows: [{ no, eq, qty, mat, note }] · opt.mat=재질 칸 넣기 → 엑셀(.xlsx) Uint8Array
+async function ddbDwgListXlsx(rows, notes, opt) {
+    opt = opt || {}; const useMat = opt.mat !== false;
     const mod = await import("exceljs"); const ExcelJS = mod.default || mod;
     const wb = new ExcelJS.Workbook(); wb.creator = "MomentPlan"; wb.calcProperties.fullCalcOnLoad = true;
     const ws = wb.addWorksheet("도면목록", { views: [{ state: "frozen", ySplit: 2 }] });
@@ -2917,25 +2936,28 @@ async function ddbDwgListXlsx(rows, notes) {
     const byEq = {}; rows.forEach(r => { (byEq[r.eq] = byEq[r.eq] || []).push(r); });
     const eqs = Object.keys(byEq).sort((a, b) => a.localeCompare(b, "ko", { numeric: true }));
     const thin = { style: "thin", color: { argb: "FF9CA3AF" } }; const box = { top: thin, left: thin, bottom: thin, right: thin };
-    const HEAD = ["도면번호", "개수", "비고", "SET수", "총 개수"]; const WID = [24, 8, 20, 8, 10];
+    const COLS = [["no", "도면번호", 22]].concat(useMat ? [["mat", "재질", 14]] : [], [["qty", "개수", 8], ["note", "비고", 20], ["set", "SET수", 8], ["tot", "총 개수", 10]]);
+    const K = {}; COLS.forEach((c, i) => { K[c[0]] = i; }); const NW = COLS.length, STEP = NW + 3;
     eqs.forEach((eq, gi) => {
-        const c0 = 1 + gi * 8; const L = k => ddbXCol(c0 + k); const list = byEq[eq].slice().sort((a, b) => a.no.localeCompare(b.no, "ko", { numeric: true }));
-        WID.forEach((w, k) => { ws.getColumn(c0 + k).width = w; });
+        const c0 = 1 + gi * STEP; const L = k => ddbXCol(c0 + K[k]); const cell = (R, k) => ws.getCell(R, c0 + K[k]); const list = byEq[eq].slice().sort((a, b) => a.no.localeCompare(b.no, "ko", { numeric: true }));
+        COLS.forEach((c, i) => { ws.getColumn(c0 + i).width = c[2]; });
         const t = ws.getCell(1, c0); t.value = eq + "  (" + list.length + "종)"; t.font = { bold: true, size: 13, color: { argb: "FF1F2937" } };
-        const sl = ws.getCell(1, c0 + 2); sl.value = "SET수 일괄 →"; sl.alignment = { horizontal: "right" }; sl.font = { size: 10, color: { argb: "FF6B7280" } };
-        const si = ws.getCell(1, c0 + 3); si.border = box; si.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF7D6" } }; si.alignment = { horizontal: "center" }; si.note = "여기에 SET수를 넣으면 아래 모든 줄에 같이 들어가요 (줄마다 따로 넣어도 돼요)";
-        HEAD.forEach((h, k) => { const c = ws.getCell(2, c0 + k); c.value = h; c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF374151" } }; c.alignment = { horizontal: "center", vertical: "middle" }; c.border = box; });
+        const sl = cell(1, "note"); sl.value = "SET수 일괄 →"; sl.alignment = { horizontal: "right" }; sl.font = { size: 10, color: { argb: "FF6B7280" } };
+        const si = cell(1, "set"); si.border = box; si.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF7D6" } }; si.alignment = { horizontal: "center" }; si.note = "여기에 SET수를 넣으면 아래 모든 줄에 같이 들어가요 (줄마다 따로 넣어도 돼요)";
+        COLS.forEach((h, k) => { const c = ws.getCell(2, c0 + k); c.value = h[1]; c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF374151" } }; c.alignment = { horizontal: "center", vertical: "middle" }; c.border = box; });
+        const S = "$" + L("set") + "$1";
         list.forEach((r, i) => { const R = 3 + i;
-            const a = ws.getCell(R, c0); a.value = r.no; a.border = box;
-            const b = ws.getCell(R, c0 + 1); if (r.qty != null) b.value = r.qty; else { b.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF59D" } }; b.note = "도면에서 개수(QTY)를 못 읽었어요 — 직접 적어 주세요"; } b.border = box; b.alignment = { horizontal: "center" };
-            const c = ws.getCell(R, c0 + 2); c.border = box; if (r.note) c.value = r.note; if (ls) c.dataValidation = { type: "list", allowBlank: true, showErrorMessage: false, formulae: ["비고목록!$A$1:$A$" + nl.length] };
-            const d = ws.getCell(R, c0 + 3); d.value = { formula: 'IF($' + L(3) + '$1="","",$' + L(3) + '$1)' }; d.border = box; d.alignment = { horizontal: "center" };
-            const e = ws.getCell(R, c0 + 4); e.value = { formula: 'IF(OR(' + L(1) + R + '="",' + L(3) + R + '=""),"",' + L(1) + R + '*' + L(3) + R + ')' }; e.border = box; e.alignment = { horizontal: "center" }; e.font = { bold: true };
+            const a = cell(R, "no"); a.value = r.no; a.border = box;
+            if (useMat) { const m = cell(R, "mat"); m.value = r.mat || null; m.border = box; m.alignment = { horizontal: "center" }; }
+            const b = cell(R, "qty"); if (r.qty != null) b.value = r.qty; else { b.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF59D" } }; b.note = "도면에서 개수(QTY)를 못 읽었어요 — 직접 적어 주세요"; } b.border = box; b.alignment = { horizontal: "center" };
+            const c = cell(R, "note"); c.border = box; if (r.note) c.value = r.note; if (ls) c.dataValidation = { type: "list", allowBlank: true, showErrorMessage: false, formulae: ["비고목록!$A$1:$A$" + nl.length] };
+            const d = cell(R, "set"); d.value = { formula: 'IF(' + S + '="","",' + S + ')' }; d.border = box; d.alignment = { horizontal: "center" };
+            const e = cell(R, "tot"); e.value = { formula: 'IF(OR(' + L("qty") + R + '="",' + L("set") + R + '=""),"",' + L("qty") + R + '*' + L("set") + R + ')' }; e.border = box; e.alignment = { horizontal: "center" }; e.font = { bold: true };
         });
-        const RS = 3 + list.length; const s0 = ws.getCell(RS, c0); s0.value = "합계"; s0.font = { bold: true }; s0.alignment = { horizontal: "right" };
-        const s1 = ws.getCell(RS, c0 + 1); s1.value = { formula: "SUM(" + L(1) + "3:" + L(1) + (RS - 1) + ")" }; s1.font = { bold: true }; s1.alignment = { horizontal: "center" };
-        const s4 = ws.getCell(RS, c0 + 4); s4.value = { formula: "SUM(" + L(4) + "3:" + L(4) + (RS - 1) + ")" }; s4.font = { bold: true }; s4.alignment = { horizontal: "center" };
-        for (let k = 5; k < 8 && gi < eqs.length - 1; k++) ws.getColumn(c0 + k).width = 4;
+        const RS = 3 + list.length; const s0 = cell(RS, "no"); s0.value = "합계"; s0.font = { bold: true }; s0.alignment = { horizontal: "right" };
+        const s1 = cell(RS, "qty"); s1.value = { formula: "SUM(" + L("qty") + "3:" + L("qty") + (RS - 1) + ")" }; s1.font = { bold: true }; s1.alignment = { horizontal: "center" };
+        const s4 = cell(RS, "tot"); s4.value = { formula: "SUM(" + L("tot") + "3:" + L("tot") + (RS - 1) + ")" }; s4.font = { bold: true }; s4.alignment = { horizontal: "center" };
+        for (let k = NW; k < STEP && gi < eqs.length - 1; k++) ws.getColumn(c0 + k).width = 4;
     });
     const buf = await wb.xlsx.writeBuffer(); return new Uint8Array(buf);
 }
@@ -2950,10 +2972,11 @@ function DDBDwgSendWin({ n, cfg, dir, onCfg, onDir, onRun, onClose }) {
         nat ? o.jsxs("div", { style: { display: "flex", gap: 8, alignItems: "center" }, children: [o.jsx("div", { "data-ddb-dwgsenddir": "1", style: { flex: 1, minWidth: 0, padding: "6px 8px", borderRadius: 6, background: "#151a22", border: "1px solid rgba(255,255,255,.25)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: dir ? "#fff" : "#fcd34d" }, title: dir || "", children: dir || "아직 안 정함 — 오른쪽 단추로 골라 주세요" }), o.jsx("button", { onClick: onDir, style: ddbBtnSt(!dir), children: dir ? "바꾸기" : "폴더 고르기" })] })
             : o.jsx("div", { style: { fontSize: 12.5, color: "#fcd34d" }, children: "이 설치본은 폴더 지정이 안 돼요 — 두 파일이 다운로드 폴더로 내려가요. 새 설치본을 설치하면 폴더를 정할 수 있어요." }),
         o.jsxs("label", { style: { display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }, children: [o.jsx("input", { type: "checkbox", "data-ddb-dwgsendopen": "1", checked: cfg.openDir !== false, onChange: e => onCfg({ ...cfg, openDir: e.target.checked }) }), "만든 뒤 그 폴더 열기"] }),
+        o.jsxs("label", { style: { display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }, children: [o.jsx("input", { type: "checkbox", "data-ddb-dwgsendmat": "1", checked: cfg.mat !== false, onChange: e => onCfg({ ...cfg, mat: e.target.checked }) }), "엑셀에 재질 칸 넣기 (도면의 MAT'L 칸을 읽어요)"] }),
         o.jsx("div", { style: lab, children: "📝 비고 목록 (엑셀 비고 칸을 누르면 ▼로 고르는 항목)" }),
         o.jsx("div", { style: { display: "flex", flexDirection: "column", gap: 4, maxHeight: 190, overflowY: "auto" }, children: (cfg.notes || []).length ? (cfg.notes || []).map((v, i) => o.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6, padding: "4px 8px", borderRadius: 6, background: "#232a36" }, children: [o.jsx("span", { style: { flex: 1 }, children: v }), o.jsx("button", { title: "위로", onClick: () => mv(i, -1), style: ddbBtnSt(), children: "↑" }), o.jsx("button", { title: "아래로", onClick: () => mv(i, 1), style: ddbBtnSt(), children: "↓" }), o.jsx("button", { title: "지우기", onClick: () => onCfg({ ...cfg, notes: cfg.notes.filter((_, k) => k !== i) }), style: ddbBtnSt(), children: "✕" })] }, v)) : o.jsx("div", { style: { fontSize: 12.5, color: "rgba(255,255,255,.8)" }, children: "항목이 없으면 비고 칸은 그냥 글자로 적어요" }) }),
         o.jsxs("div", { style: { display: "flex", gap: 6 }, children: [o.jsx("input", { "data-ddb-dwgsendnote": "1", value: nv, onChange: e => setNv(e.target.value), onKeyDown: e => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); add(); } }, placeholder: "예: 좌측만, 도장, 외주…", style: { ...ddbInpSt, flex: 1 } }), o.jsx("button", { onClick: add, style: ddbBtnSt(true), children: "＋ 추가" })] }),
-        o.jsx("div", { style: { fontSize: 12, color: "rgba(255,255,255,.82)", lineHeight: 1.5 }, children: "엑셀: 장비(MX100·MX300…)마다 [도면번호 · 개수 · 비고 · SET수 · 총 개수] 표를 옆으로 3칸씩 띄워 놓아요. 도면번호는 파일명 '_' 뒤, 작은 번호부터. 개수는 도면의 QTY 칸을 읽고, 못 읽으면 노란 칸으로 비워 둬요. 맨 위 'SET수 일괄'에 3을 넣으면 총 개수 = 개수 × 3." }),
+        o.jsx("div", { style: { fontSize: 12, color: "rgba(255,255,255,.82)", lineHeight: 1.5 }, children: "엑셀: 장비(MX100·MX300…)마다 [도면번호 · 재질 · 개수 · 비고 · SET수 · 총 개수] 표를 옆으로 3칸씩 띄워 놓아요. 도면번호는 파일명 '_' 뒤, 작은 번호부터. 개수는 도면의 QTY 칸을 읽고, 못 읽으면 노란 칸으로 비워 둬요. 맨 위 'SET수 일괄'에 3을 넣으면 총 개수 = 개수 × 3." }),
         o.jsxs("div", { style: { display: "flex", gap: 8, justifyContent: "flex-end", marginTop: "auto" }, children: [n ? o.jsx("button", { "data-ddb-dwgsendrun": "1", disabled: nat && !dir, onClick: onRun, style: { ...ddbBtnSt(true), opacity: nat && !dir ? 0.5 : 1 }, children: "✉ 선택한 " + n + "개 만들기" }) : null, o.jsx("button", { "data-ddb-esc": "1", onClick: onClose, style: ddbBtnSt(), children: "닫기 · Esc" })] })
     ] }) });
 }
@@ -3047,9 +3070,9 @@ function DDBDwgLib() {
     const runSend = async list => { if (!list.length) return; const nat = !!(window.ddbNative && window.ddbNative.saveFile); const dir = sendDir; if (nat && !dir) { setSendWin(true); return; } setSendWin(false);
         const files = [], rows = [], seen = {}; let miss = 0, got = 0, tot = 0;
         for (let n = 0; n < list.length; n++) { const it = list[n]; setBusy("✉ 도면 모으고 개수(QTY) 읽는 중… " + (n + 1) + " / " + list.length); let d = null; try { d = await ddbWfRead(it); } catch (e) {} let u8 = null; if (d && d.length) { u8 = d instanceof Uint8Array ? d : new Uint8Array(d); if (!files.some(f => f.name === it.name) && tot < 1.5e9) { files.push({ name: it.name, data: u8 }); tot += u8.length; } } else miss++;
-            let qty = null, sym = false; if (u8 && /\.(dwg|dxf)$/i.test(it.name) && window.ddbNative && window.ddbNative.dwgRender && u8.length <= 80 * 1048576) { try { const r = await window.ddbNative.dwgRender(u8); if (r && r.ok) { qty = ddbDwgQty(r); sym = ddbDwgSym(r); } } catch (e) {} }
-            if (qty != null) got++; const no = ddbDwgNo(it.name); const k = no.toUpperCase(); if (seen[k]) { if (seen[k].qty == null && qty != null) seen[k].qty = qty; continue; } const row = { no, eq: ddbDwgNoEq(no), qty, note: sym ? ((sendCfg.notes || []).find(v => /대칭/.test(v)) || "좌/우 대칭 포함") : "" }; seen[k] = row; rows.push(row); }
-        let xb = null; try { setBusy("✉ 엑셀 목록 만드는 중…"); xb = await ddbDwgListXlsx(rows, sendCfg.notes); } catch (e) { setBusy(""); flash("엑셀을 만들지 못했어요: " + String((e && e.message) || e)); return; }
+            let qty = null, sym = false, mat = ""; if (u8 && /\.(dwg|dxf)$/i.test(it.name) && window.ddbNative && window.ddbNative.dwgRender && u8.length <= 80 * 1048576) { try { const r = await window.ddbNative.dwgRender(u8); if (r && r.ok) { qty = ddbDwgQty(r); sym = ddbDwgSym(r); mat = ddbDwgMat(r); } } catch (e) {} }
+            if (qty != null) got++; const no = ddbDwgNo(it.name); const k = no.toUpperCase(); if (seen[k]) { if (seen[k].qty == null && qty != null) seen[k].qty = qty; if (!seen[k].mat && mat) seen[k].mat = mat; continue; } const row = { no, eq: ddbDwgNoEq(no), qty, mat, note: sym ? ((sendCfg.notes || []).find(v => /대칭/.test(v)) || "좌/우 대칭 포함") : "" }; seen[k] = row; rows.push(row); }
+        let xb = null; try { setBusy("✉ 엑셀 목록 만드는 중…"); xb = await ddbDwgListXlsx(rows, sendCfg.notes, { mat: sendCfg.mat !== false }); } catch (e) { setBusy(""); flash("엑셀을 만들지 못했어요: " + String((e && e.message) || e)); return; }
         const z = new Date(), p2 = v => String(v).padStart(2, "0"); const stamp = z.getFullYear() + p2(z.getMonth() + 1) + p2(z.getDate()) + "_" + p2(z.getHours()) + p2(z.getMinutes()); const eqs = Array.from(new Set(rows.map(r => r.eq))); const tag = eqs.slice(0, 3).join("·") + (eqs.length > 3 ? "외" : "");
         const xName = "도면목록_" + tag + "_" + stamp + ".xlsx", zName = "도면_" + tag + "_" + stamp + "_" + files.length + "개.zip";
         const zipB = ddbMakeZip(files.concat([{ name: xName, data: xb }])); setBusy("✉ 저장하는 중…");
@@ -7314,7 +7337,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.180";
+const DDB_VERSION = "1.00.181";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -8871,7 +8894,7 @@ function um({
                 title: "누르면 새 버전이 있는지 지금 확인 (" + DDB_VERSION + ")",
                 "data-ddb-vermark": "1",
                 onClick: () => window.dispatchEvent(new CustomEvent("ddb-check-update")),
-                children: "v617"
+                children: "v618"
             }), (() => {
                 const S = [{
                     k: "cal",
