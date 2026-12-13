@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld('ddbNative', {
   capture: () => { try { return ipcRenderer.invoke('ddb-capture'); } catch (e) { return Promise.resolve(null); } },
   clipboardImage: (u) => { try { return ipcRenderer.invoke('ddb-clipboard-image', String(u || '')); } catch (e) { return Promise.resolve(false); } },
   saveCapture: (u, dir) => { try { return ipcRenderer.invoke('ddb-save-capture', { u: String(u || ''), dir: String(dir || '') }); } catch (e) { return Promise.resolve(null); } },
+  pickDir: (title) => { try { return ipcRenderer.invoke('ddb-pick-dir', String(title || '')); } catch (e) { return Promise.resolve(null); } },
+  saveFile: (dir, name, data) => { try { return ipcRenderer.invoke('ddb-save-file', { dir: String(dir || ''), name: String(name || ''), data }); } catch (e) { return Promise.resolve(null); } },
   pickCaptureDir: () => { try { return ipcRenderer.invoke('ddb-pick-capture-dir'); } catch (e) { return Promise.resolve(null); } },
   captureRegion: () => { try { return ipcRenderer.invoke('ddb-capture-region'); } catch (e) { return Promise.resolve(false); } },
   setCapturePrefs: (obj) => { try { return ipcRenderer.invoke('ddb-cap-prefs', obj || {}); } catch (e) { return Promise.resolve(false); } },

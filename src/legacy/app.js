@@ -2878,7 +2878,85 @@ function DDBDwgFab() {
 function ddbDwgNest(groups) { const first = k => String(k || "").split(/[\s_\-]+/)[0] || k; const cnt = {}; groups.forEach(g => { if (g.key === "기타") return; const f = first(g.key); cnt[f] = (cnt[f] || 0) + 1; }); const out = [], par = {}; groups.forEach(g => { const f = first(g.key); if (g.key !== "기타" && cnt[f] >= 2) { if (!par[f]) { par[f] = { key: f, kids: [] }; out.push(par[f]); } par[f].kids.push(g); } else out.push(g); }); return out; }
 /* v612: 장비 이름 — 직접 정한 것(x.equip) > 파일명 속 'MX100'·'TSM300' 같은 영문2+숫자2 > '_' 앞 이름 > 첫 낱말 */
 function ddbDwgEquip(x) { if (x.equip) return x.equip; const n = String(x.name || "").replace(/\.[^.]+$/, ""); const m = n.toUpperCase().match(/[A-Z]{2,}\d{2,}[A-Z0-9]*/); if (m) return m[0]; const i = n.indexOf("_"); if (i > 0) return n.slice(0, i).trim(); const j = n.search(/[-\s]/); return j > 0 ? n.slice(0, j) : "기타"; }
-const DDB_DWG_ACT = { view: "👁 크게 봄", print: "🖨 출력", order: "📦 발주", dl: "⬇ 내려받음", wf: "📋 업무 양식", team: "🏢 팀에 보냄", add: "＋ 넣음" };
+/* ===== v616: 도면 보내기 — 선택한 도면을 ZIP + 도면 목록 엑셀(도면번호·개수(QTY)·비고 목록·SET수·총 개수, 장비별로 옆에 3칸 띄워 배치) ===== */
+const DDB_DWGSEND0 = { notes: ["좌/우 대칭 포함"], openDir: true };
+// 파일명 뒤쪽 '_' 다음이 도면번호 (MX100 판금_MX100-C0031-2.dwg → MX100-C0031-2)
+function ddbDwgNo(name) { const b = String(name || "").replace(/\.[^.]+$/, ""); const i = b.lastIndexOf("_"); return (i >= 0 ? b.slice(i + 1) : b).trim() || b; }
+function ddbDwgNoEq(no) { const m = String(no || "").toUpperCase().match(/^[A-Z]+\d+[A-Z0-9]*/); if (m) return m[0]; const j = String(no || "").search(/[-\s]/); return j > 0 ? String(no).slice(0, j).toUpperCase() : "기타"; }
+const ddbDwgTxt = s => String(s || "").replace(/\\P/g, "\n").replace(/\\[ACFHQTWfhpqcl][^;\\{}]*;/g, "").replace(/\\[LlOoKk]/g, "").replace(/[{}]/g, "").trim();
+// 도면 글자 중 'QTY'(또는 수량) 옆·아래 숫자 찾기 → 숫자 또는 null
+function ddbDwgQty(r) {
+    try {
+        const T = (r && r.texts || []).map(t => ({ ...t, c: ddbDwgTxt(t.s) })).filter(t => t.c && isFinite(t.x) && isFinite(t.y)); if (!T.length) return null;
+        const LAB = /^(Q['’`]?TY|QUANTITY|수\s*량)\s*[.:：]?$/i; const NUM = /^(\d{1,4})\s*(EA|PCS|개|SET)?$/i;
+        const bb = r.bb || [0, 0, 1, 1]; const cornerScore = t => (t.x - bb[0]) / Math.max(1e-6, bb[2] - bb[0]) - (t.y - bb[1]) / Math.max(1e-6, bb[3] - bb[1]);
+        // 한 글자에 같이 적힌 경우: "QTY: 2", "QTY 2EA"
+        const inl = T.map(t => { const m = t.c.replace(/\s+/g, " ").match(/(?:Q['’`]?TY|QUANTITY|수\s*량)\s*[.:：]?\s*(\d{1,4})\s*(?:EA|PCS|개)?\s*$/i); return m ? { t, v: +m[1] } : null; }).filter(Boolean).sort((a, b) => cornerScore(b.t) - cornerScore(a.t));
+        const labs = T.filter(t => LAB.test(t.c.replace(/\s+/g, ""))).sort((a, b) => cornerScore(b) - cornerScore(a));
+        const nums = T.filter(t => NUM.test(t.c)).map(t => ({ t, v: +t.c.match(NUM)[1] }));
+        for (const L of labs) { const h = L.h || 1; let best = null;
+            nums.forEach(n => { const dx = n.t.x - L.x, dy = n.t.y - L.y; let sc = null;
+                if (dx > -h && dx < 30 * h && Math.abs(dy) < 1.6 * h) sc = dx + Math.abs(dy) * 3; // 오른쪽
+                else if (dy < 0 && dy > -8 * h && Math.abs(dx) < 12 * h) sc = -dy * 1.2 + Math.abs(dx) * 0.6 + h; // 아래
+                else if (dy > 0 && dy < 6 * h && Math.abs(dx) < 10 * h) sc = dy * 2 + Math.abs(dx) + 4 * h; // 위
+                if (sc != null && (!best || sc < best.sc)) best = { sc, v: n.v }; });
+            if (best && best.v > 0) return best.v; }
+        if (inl.length && inl[0].v > 0) return inl[0].v;
+    } catch (e) {}
+    return null;
+}
+const ddbXCol = n => { let s = ""; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+// rows: [{ no, eq, qty }] → 엑셀(.xlsx) Uint8Array
+async function ddbDwgListXlsx(rows, notes) {
+    const mod = await import("exceljs"); const ExcelJS = mod.default || mod;
+    const wb = new ExcelJS.Workbook(); wb.creator = "MomentPlan"; wb.calcProperties.fullCalcOnLoad = true;
+    const ws = wb.addWorksheet("도면목록", { views: [{ state: "frozen", ySplit: 2 }] });
+    const nl = (notes || []).map(x => String(x || "").trim()).filter(Boolean);
+    let ls = null; if (nl.length) { ls = wb.addWorksheet("비고목록"); nl.forEach((v, i) => { ls.getCell(i + 1, 1).value = v; }); ls.getColumn(1).width = 30; ls.state = "hidden"; }
+    const byEq = {}; rows.forEach(r => { (byEq[r.eq] = byEq[r.eq] || []).push(r); });
+    const eqs = Object.keys(byEq).sort((a, b) => a.localeCompare(b, "ko", { numeric: true }));
+    const thin = { style: "thin", color: { argb: "FF9CA3AF" } }; const box = { top: thin, left: thin, bottom: thin, right: thin };
+    const HEAD = ["도면번호", "개수", "비고", "SET수", "총 개수"]; const WID = [24, 8, 20, 8, 10];
+    eqs.forEach((eq, gi) => {
+        const c0 = 1 + gi * 8; const L = k => ddbXCol(c0 + k); const list = byEq[eq].slice().sort((a, b) => a.no.localeCompare(b.no, "ko", { numeric: true }));
+        WID.forEach((w, k) => { ws.getColumn(c0 + k).width = w; });
+        const t = ws.getCell(1, c0); t.value = eq + "  (" + list.length + "종)"; t.font = { bold: true, size: 13, color: { argb: "FF1F2937" } };
+        const sl = ws.getCell(1, c0 + 2); sl.value = "SET수 일괄 →"; sl.alignment = { horizontal: "right" }; sl.font = { size: 10, color: { argb: "FF6B7280" } };
+        const si = ws.getCell(1, c0 + 3); si.border = box; si.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF7D6" } }; si.alignment = { horizontal: "center" }; si.note = "여기에 SET수를 넣으면 아래 모든 줄에 같이 들어가요 (줄마다 따로 넣어도 돼요)";
+        HEAD.forEach((h, k) => { const c = ws.getCell(2, c0 + k); c.value = h; c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF374151" } }; c.alignment = { horizontal: "center", vertical: "middle" }; c.border = box; });
+        list.forEach((r, i) => { const R = 3 + i;
+            const a = ws.getCell(R, c0); a.value = r.no; a.border = box;
+            const b = ws.getCell(R, c0 + 1); if (r.qty != null) b.value = r.qty; else { b.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF59D" } }; b.note = "도면에서 개수(QTY)를 못 읽었어요 — 직접 적어 주세요"; } b.border = box; b.alignment = { horizontal: "center" };
+            const c = ws.getCell(R, c0 + 2); c.border = box; if (ls) c.dataValidation = { type: "list", allowBlank: true, showErrorMessage: false, formulae: ["비고목록!$A$1:$A$" + nl.length] };
+            const d = ws.getCell(R, c0 + 3); d.value = { formula: 'IF($' + L(3) + '$1="","",$' + L(3) + '$1)' }; d.border = box; d.alignment = { horizontal: "center" };
+            const e = ws.getCell(R, c0 + 4); e.value = { formula: 'IF(OR(' + L(1) + R + '="",' + L(3) + R + '=""),"",' + L(1) + R + '*' + L(3) + R + ')' }; e.border = box; e.alignment = { horizontal: "center" }; e.font = { bold: true };
+        });
+        const RS = 3 + list.length; const s0 = ws.getCell(RS, c0); s0.value = "합계"; s0.font = { bold: true }; s0.alignment = { horizontal: "right" };
+        const s1 = ws.getCell(RS, c0 + 1); s1.value = { formula: "SUM(" + L(1) + "3:" + L(1) + (RS - 1) + ")" }; s1.font = { bold: true }; s1.alignment = { horizontal: "center" };
+        const s4 = ws.getCell(RS, c0 + 4); s4.value = { formula: "SUM(" + L(4) + "3:" + L(4) + (RS - 1) + ")" }; s4.font = { bold: true }; s4.alignment = { horizontal: "center" };
+        for (let k = 5; k < 8 && gi < eqs.length - 1; k++) ws.getColumn(c0 + k).width = 4;
+    });
+    const buf = await wb.xlsx.writeBuffer(); return new Uint8Array(buf);
+}
+// 비고 목록·폴더 열기 설정 창 (도면집 '✉ 이메일로 보내기' 오른쪽 클릭 또는 처음 누를 때)
+function DDBDwgSendWin({ n, cfg, dir, onCfg, onDir, onRun, onClose }) {
+    const [nv, setNv] = O.useState(""); const nat = !!(window.ddbNative && window.ddbNative.saveFile);
+    const add = () => { const v = nv.trim(); if (!v) return; if ((cfg.notes || []).indexOf(v) >= 0) { setNv(""); return; } onCfg({ ...cfg, notes: (cfg.notes || []).concat([v]) }); setNv(""); };
+    const mv = (i, d) => { const a = (cfg.notes || []).slice(); const j = i + d; if (j < 0 || j >= a.length) return; const x = a[i]; a[i] = a[j]; a[j] = x; onCfg({ ...cfg, notes: a }); };
+    const lab = { fontSize: 12.5, color: "rgba(255,255,255,.85)", fontWeight: 700 };
+    return o.jsx(DDBFloatWin, { id: "dwgsend", title: "✉ 도면 보내기 — ZIP + 도면 목록 엑셀", init: () => ({ x: Math.max(20, innerWidth / 2 - 270), y: Math.max(20, innerHeight / 2 - 260), w: 540, h: 560 }), minW: 420, minH: 400, onClose, children: o.jsxs("div", { "data-ddb-dwgsend": "1", style: { display: "flex", flexDirection: "column", gap: 12, color: "#fff", fontSize: 13 }, children: [
+        o.jsx("div", { style: lab, children: "📁 저장할 폴더" }),
+        nat ? o.jsxs("div", { style: { display: "flex", gap: 8, alignItems: "center" }, children: [o.jsx("div", { "data-ddb-dwgsenddir": "1", style: { flex: 1, minWidth: 0, padding: "6px 8px", borderRadius: 6, background: "#151a22", border: "1px solid rgba(255,255,255,.25)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", color: dir ? "#fff" : "#fcd34d" }, title: dir || "", children: dir || "아직 안 정함 — 오른쪽 단추로 골라 주세요" }), o.jsx("button", { onClick: onDir, style: ddbBtnSt(!dir), children: dir ? "바꾸기" : "폴더 고르기" })] })
+            : o.jsx("div", { style: { fontSize: 12.5, color: "#fcd34d" }, children: "이 설치본은 폴더 지정이 안 돼요 — 두 파일이 다운로드 폴더로 내려가요. 새 설치본을 설치하면 폴더를 정할 수 있어요." }),
+        o.jsxs("label", { style: { display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }, children: [o.jsx("input", { type: "checkbox", "data-ddb-dwgsendopen": "1", checked: cfg.openDir !== false, onChange: e => onCfg({ ...cfg, openDir: e.target.checked }) }), "만든 뒤 그 폴더 열기"] }),
+        o.jsx("div", { style: lab, children: "📝 비고 목록 (엑셀 비고 칸을 누르면 ▼로 고르는 항목)" }),
+        o.jsx("div", { style: { display: "flex", flexDirection: "column", gap: 4, maxHeight: 190, overflowY: "auto" }, children: (cfg.notes || []).length ? (cfg.notes || []).map((v, i) => o.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 6, padding: "4px 8px", borderRadius: 6, background: "#232a36" }, children: [o.jsx("span", { style: { flex: 1 }, children: v }), o.jsx("button", { title: "위로", onClick: () => mv(i, -1), style: ddbBtnSt(), children: "↑" }), o.jsx("button", { title: "아래로", onClick: () => mv(i, 1), style: ddbBtnSt(), children: "↓" }), o.jsx("button", { title: "지우기", onClick: () => onCfg({ ...cfg, notes: cfg.notes.filter((_, k) => k !== i) }), style: ddbBtnSt(), children: "✕" })] }, v)) : o.jsx("div", { style: { fontSize: 12.5, color: "rgba(255,255,255,.8)" }, children: "항목이 없으면 비고 칸은 그냥 글자로 적어요" }) }),
+        o.jsxs("div", { style: { display: "flex", gap: 6 }, children: [o.jsx("input", { "data-ddb-dwgsendnote": "1", value: nv, onChange: e => setNv(e.target.value), onKeyDown: e => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); add(); } }, placeholder: "예: 좌측만, 도장, 외주…", style: { ...ddbInpSt, flex: 1 } }), o.jsx("button", { onClick: add, style: ddbBtnSt(true), children: "＋ 추가" })] }),
+        o.jsx("div", { style: { fontSize: 12, color: "rgba(255,255,255,.82)", lineHeight: 1.5 }, children: "엑셀: 장비(MX100·MX300…)마다 [도면번호 · 개수 · 비고 · SET수 · 총 개수] 표를 옆으로 3칸씩 띄워 놓아요. 도면번호는 파일명 '_' 뒤, 작은 번호부터. 개수는 도면의 QTY 칸을 읽고, 못 읽으면 노란 칸으로 비워 둬요. 맨 위 'SET수 일괄'에 3을 넣으면 총 개수 = 개수 × 3." }),
+        o.jsxs("div", { style: { display: "flex", gap: 8, justifyContent: "flex-end", marginTop: "auto" }, children: [n ? o.jsx("button", { "data-ddb-dwgsendrun": "1", disabled: nat && !dir, onClick: onRun, style: { ...ddbBtnSt(true), opacity: nat && !dir ? 0.5 : 1 }, children: "✉ 선택한 " + n + "개 만들기" }) : null, o.jsx("button", { "data-ddb-esc": "1", onClick: onClose, style: ddbBtnSt(), children: "닫기 · Esc" })] })
+    ] }) });
+}
+const DDB_DWG_ACT = { view: "👁 크게 봄", print: "🖨 출력", order: "📦 발주", dl: "⬇ 내려받음", mail: "✉ 보내기 묶음", wf: "📋 업무 양식", team: "🏢 팀에 보냄", add: "＋ 넣음" };
 function DDBDwgLib() {
     const { state: t, dispatch: dp } = vt();
     const [open, setOpen] = O.useState(false);
@@ -2892,6 +2970,7 @@ function DDBDwgLib() {
     const [mode, setMode0] = O.useState(() => localStorage.getItem("ddb_dwg_mode") || "group"); const setMode = v => { setMode0(v); try { localStorage.setItem("ddb_dwg_mode", v); } catch (e) {} };
     const [dBasis, setDBasis] = O.useState("used"); const [fEq, setFEq] = O.useState(""); const [fExt, setFExt] = O.useState(""); const [fRange, setFRange] = O.useState(0); const [fUsed, setFUsed] = O.useState(false);
     const [showSrc, setShowSrc0] = O.useState(() => localStorage.getItem("ddb_dwg_src") !== "0"); const setShowSrc = v => { setShowSrc0(v); try { localStorage.setItem("ddb_dwg_src", v ? "1" : "0"); } catch (e) {} };
+    const [sendWin, setSendWin] = O.useState(false); const [sendDir, setSendDir] = O.useState(() => { try { return localStorage.getItem("ddb_dwgsend_dir") || ""; } catch (e) { return ""; } });
     const [newFolder, setNewFolder] = O.useState(null); const [renF, setRenF] = O.useState(null); const [eqIn, setEqIn] = O.useState("");
     const logIt = (names, a, d) => { try { window.__ddbDwgLog && window.__ddbDwgLog(names, a, d); } catch (e) {} };
     /* v598: 🏢 팀 도면집 — 팀원 모두 같은 목록(team_items kind=dwg), 올리기·빼기는 등급의 '도면' 권한 */
@@ -2961,6 +3040,21 @@ function DDBDwgLib() {
     const setEquip = (list, nm) => { nm = String(nm || "").trim(); const ids = new Set(list.map(x => x.id)); upd(a => a.map(x => ids.has(x.id) ? { ...x, equip: nm || null } : x)); setEqIn(""); flash(list.length + "개의 장비를 " + (nm ? "'" + nm + "'(으)로 정했어요" : "파일명 기준으로 되돌렸어요")); };
     const dlZip = async list => { if (!list.length) return; const files = []; let miss = 0, tot = 0; for (let n = 0; n < list.length; n++) { setBusy("⬇ 원본 모으는 중… " + (n + 1) + " / " + list.length); const it = list[n]; let d = null; try { d = await ddbWfRead(it); } catch (e) {} if (d && d.length) { const u8 = d instanceof Uint8Array ? d : new Uint8Array(d); if (files.some(f => f.name === it.name)) continue; files.push({ name: it.name, data: u8 }); tot += u8.length; } else miss++; if (tot > 1.5e9) break; }
         setBusy(""); if (!files.length) { flash("이 PC에서 원본 파일을 찾지 못했어요" + (scope === "mine" ? " (위치가 바뀌었으면 같은 파일을 다시 끌어 놓으면 다시 연결)" : "")); return; } const z = new Date(), p2 = v => String(v).padStart(2, "0"); ddbDownloadBlob(files.length === 1 ? new Blob([files[0].data]) : ddbMakeZip(files), files.length === 1 ? files[0].name : "도면집_" + z.getFullYear() + p2(z.getMonth() + 1) + p2(z.getDate()) + "_" + files.length + "개.zip"); logIt(files.map(f => f.name), "dl"); flash(files.length + "개를 " + (files.length === 1 ? "" : "ZIP으로 ") + "내려받았어요 (다운로드 폴더)" + (miss ? " · 원본 없는 " + miss + "개는 빠짐" : "")); };
+    const sendCfg = { ...DDB_DWGSEND0, ...((t.settings && t.settings.dwgSend) || {}) };
+    const setSendCfg = c => dp({ type: "UPDATE_SETTINGS", settings: { dwgSend: c } });
+    const pickSendDir = async () => { if (!(window.ddbNative && window.ddbNative.pickDir)) return null; const d = await window.ddbNative.pickDir("도면 보내기 — ZIP·엑셀을 저장할 폴더"); if (d) { setSendDir(d); try { localStorage.setItem("ddb_dwgsend_dir", d); } catch (e) {} } return d; };
+    const runSend = async list => { if (!list.length) return; const nat = !!(window.ddbNative && window.ddbNative.saveFile); const dir = sendDir; if (nat && !dir) { setSendWin(true); return; } setSendWin(false);
+        const files = [], rows = [], seen = {}; let miss = 0, got = 0, tot = 0;
+        for (let n = 0; n < list.length; n++) { const it = list[n]; setBusy("✉ 도면 모으고 개수(QTY) 읽는 중… " + (n + 1) + " / " + list.length); let d = null; try { d = await ddbWfRead(it); } catch (e) {} let u8 = null; if (d && d.length) { u8 = d instanceof Uint8Array ? d : new Uint8Array(d); if (!files.some(f => f.name === it.name) && tot < 1.5e9) { files.push({ name: it.name, data: u8 }); tot += u8.length; } } else miss++;
+            let qty = null; if (u8 && /\.(dwg|dxf)$/i.test(it.name) && window.ddbNative && window.ddbNative.dwgRender && u8.length <= 80 * 1048576) { try { const r = await window.ddbNative.dwgRender(u8); if (r && r.ok) qty = ddbDwgQty(r); } catch (e) {} }
+            if (qty != null) got++; const no = ddbDwgNo(it.name); const k = no.toUpperCase(); if (seen[k]) { if (seen[k].qty == null && qty != null) seen[k].qty = qty; continue; } const row = { no, eq: ddbDwgNoEq(no), qty }; seen[k] = row; rows.push(row); }
+        let xb = null; try { setBusy("✉ 엑셀 목록 만드는 중…"); xb = await ddbDwgListXlsx(rows, sendCfg.notes); } catch (e) { setBusy(""); flash("엑셀을 만들지 못했어요: " + String((e && e.message) || e)); return; }
+        const z = new Date(), p2 = v => String(v).padStart(2, "0"); const stamp = z.getFullYear() + p2(z.getMonth() + 1) + p2(z.getDate()) + "_" + p2(z.getHours()) + p2(z.getMinutes()); const eqs = Array.from(new Set(rows.map(r => r.eq))); const tag = eqs.slice(0, 3).join("·") + (eqs.length > 3 ? "외" : "");
+        const xName = "도면목록_" + tag + "_" + stamp + ".xlsx", zName = "도면_" + tag + "_" + stamp + "_" + files.length + "개.zip";
+        const zipB = ddbMakeZip(files.concat([{ name: xName, data: xb }])); setBusy("✉ 저장하는 중…");
+        let where = "다운로드 폴더"; if (nat && dir) { const zu = new Uint8Array(await zipB.arrayBuffer()); const pz = await window.ddbNative.saveFile(dir, zName, zu); const px = await window.ddbNative.saveFile(dir, xName, xb); if (!pz || !px) { setBusy(""); flash("폴더에 저장하지 못했어요 — 폴더가 있는지·쓰기 권한을 확인해 주세요 (오른쪽 클릭으로 폴더 바꾸기)"); return; } where = dir; if (sendCfg.openDir !== false && window.ddbNative.showInFolder) window.ddbNative.showInFolder(pz); }
+        else { ddbDownloadBlob(zipB, zName); setTimeout(() => ddbDownloadBlob(new Blob([xb], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), xName), 600); }
+        setBusy(""); logIt(list.map(x => x.name), "mail"); flash("✉ ZIP(" + files.length + "개+목록)과 엑셀을 만들었어요 → " + where + " · 개수 읽음 " + got + "/" + rows.length + (miss ? " · 원본 없는 " + miss + "개는 목록에만" : "")); };
     const delSel = () => { if (!selIds.length) return; upd(a => a.filter(x => !sel[x.id])); setSel({}); flash(selIds.length + "개를 도면집 목록에서 뺐어요 (실제 파일은 그대로)"); };
     const pickTeam = async () => { const list = teams || await ddbMyTeams(true); if (!teams) setTeams(list); if (!list.length) { flash("팀이 없어요 — 상단 팀 관리에서 팀을 만들거나 초대를 받아 주세요"); return null; } const cur = list.find(x => x.team_id === teamId) || list[0]; if (ddbTeamCan(cur, "dwg")) return cur; const any = list.find(x => ddbTeamCan(x, "dwg")); if (!any) { flash("팀 도면집에 올릴 권한이 없어요 — 관리자에게 '도면' 권한을 요청하세요"); return null; } return any; };
     const sendTeam = async list => { if (!list.length) return; const t0 = await pickTeam(); if (!t0) return; let ok = 0, noFile = 0, err = ""; for (let n = 0; n < list.length; n++) { setBusy("🏢 팀공유로 보내는 중… " + (n + 1) + " / " + list.length); try { const r = await ddbTeamSendDwg(t0, list[n]); ok++; if (!r.file) noFile++; } catch (e) { err = ddbTeamErr(e); break; } } setBusy(""); setSel({}); if (ok) logIt(list.slice(0, ok).map(x => x.name), "team", t0.name); flash(err ? "멈춤: " + err : "🏢 '" + t0.name + "' 팀 도면집에 " + ok + "개 보냈어요" + (noFile ? " (이 PC에 원본이 없는 " + noFile + "개는 그림만)" : "")); };
@@ -3021,6 +3115,7 @@ function DDBDwgLib() {
             selList.length ? o.jsxs("label", { style: { display: "flex", alignItems: "center", gap: 3, cursor: "pointer" }, children: [o.jsx("input", { type: "checkbox", checked: mono, onChange: e => setMono(e.target.checked) }), "흑백"] }) : null,
             selList.length && !pick && scope === "mine" ? btn("🏢 선택한 " + selList.length + "개 팀공유로 보내기", () => sendTeam(selList), false, { borderColor: "#fbbf24" }, { "data-ddb-dlsend": "1" }) : null,
             selList.length && !pick && !lowV ? btn("⬇ 선택한 " + selList.length + "개 내려받기" + (selList.length > 1 ? "(ZIP)" : ""), () => dlZip(selList), false, { borderColor: "#fbbf24" }, { "data-ddb-dlzip": "1" }) : null,
+            selList.length && !pick && !lowV ? btn("✉ 이메일로 보내기 (ZIP+목록)", () => runSend(selList), false, { borderColor: "#34d399" }, { "data-ddb-dlmail": "1", title: "선택한 도면을 ZIP으로 묶고 도면 목록 엑셀을 정한 폴더에 만들어요 · 오른쪽 클릭 = 폴더·비고 목록 설정", onContextMenu: e => { e.preventDefault(); setSendWin(true); } }) : null,
             selList.length && !pick && scope === "mine" ? o.jsxs("select", { "data-ddb-dlmove": "1", value: "", onChange: e => { const v = e.target.value; if (v === "") return; moveTo(selList, v === "__auto" ? null : v); }, style: { fontSize: 12, padding: "3px 6px", borderRadius: 6, background: "#2d3544", color: "#fff", border: "1px solid rgba(255,255,255,.28)" }, children: [o.jsx("option", { value: "", children: "📂 폴더로 옮기기…" })].concat((lib.folders || []).map(f => o.jsx("option", { value: f, children: "📂 " + f }, f)), [o.jsx("option", { value: "__auto", children: "↩ 자동 묶음으로" }, "__auto")]) }) : null,
             selList.length && !pick && scope === "mine" ? o.jsxs("span", { style: { display: "inline-flex", gap: 4, alignItems: "center" }, children: [o.jsx("input", { value: eqIn, onChange: e => setEqIn(e.target.value), onKeyDown: e => { e.stopPropagation(); if (e.key === "Enter") setEquip(selList, eqIn); }, placeholder: "🛠 장비 이름", list: "ddb-dl-eqlist", style: { width: 100, fontSize: 12, padding: "3px 6px", borderRadius: 6, border: "1px solid rgba(255,255,255,.28)", background: "#151a22", color: "#fff" } }), o.jsx("datalist", { id: "ddb-dl-eqlist", children: eqList.map(k => o.jsx("option", { value: k }, k)) }), btn("장비 지정", () => setEquip(selList, eqIn))] }) : null,
             selList.length && !pick && scope === "mine" ? btn("🗑 목록에서 빼기", delSel, false, { borderColor: "rgba(248,113,113,.7)" }) : null,
@@ -3043,7 +3138,7 @@ function DDBDwgLib() {
         o.jsxs("div", { onClick: e => e.stopPropagation(), style: { display: "flex", gap: 10, alignItems: "center", color: "#fff", fontSize: 13 }, children: [o.jsx("span", { children: vIt.name + "  ·  파일 " + ddbDwgDT(vIt.mtime) + (view.list.length > 1 ? "   (" + (view.i + 1) + " / " + view.list.length + ")" : "") }), vIt.team && accT >= 2 ? btn("🖍 표시하기", () => { setView(null); setMarkIt(vIt); }, false, { borderColor: "#ef4444" }) : null, lowV ? null : btn("🖨 출력 미리보기 A4", () => { setView(null); setPv({ list: [vIt], t: "A4" }); }), lowV ? null : btn("🖨 A3", () => { setView(null); setPv({ list: [vIt], t: "A3" }); }), o.jsx("button", { "data-ddb-esc": "1", onClick: () => setView(null), style: { padding: "4px 12px", borderRadius: 6, border: "1px solid rgba(255,255,255,.35)", background: "rgba(255,255,255,.12)", color: "#fff", cursor: "pointer" }, children: "닫기 · Esc" })] })
     ] }), document.body) : null;
     const menuEl = menu ? Rr.createPortal(o.jsx("div", { "data-ddb-escfirst": "1", onMouseDown: e => e.stopPropagation(), style: { position: "fixed", left: Math.min(menu.x, window.innerWidth - 210), top: Math.min(menu.y, window.innerHeight - 160), zIndex: 2147483620, background: "#fff", color: "#1f2937", borderRadius: 6, boxShadow: "0 8px 24px rgba(0,0,0,.4)", padding: 4, minWidth: 190, fontSize: 13 }, children: (menu.it.team ? (accT >= 2 ? [["🖍 표시하기 (문제 위치 → 관리자에게)", () => setMarkIt(menu.it)]] : []).concat(lowV ? [] : [["🖨 출력 미리보기 (A4)", () => setPv({ list: [menu.it], t: "A4" })], ["🖨 출력 미리보기 (A3)", () => setPv({ list: [menu.it], t: "A3" })], ["⬇ 내려받기", () => dlZip([menu.it])], ["📥 내 도면집에 담기", () => takeMine([menu.it])]]).concat(canT ? [["🗑 팀공유에서 빼기", () => delTeam([menu.it])]] : []) : [["🏢 팀공유로 보내기", () => sendTeam([menu.it])], ["⬇ 내려받기", () => dlZip([menu.it])], ["📂 폴더 열기", () => { const p = menu.it.path; if (window.ddbNative && window.ddbNative.showInFolder && p) window.ddbNative.showInFolder(p).then(r => { if (!r) flash("이 PC에서 그 위치를 찾지 못했어요"); }); else flash("경로가 없어요"); }], [showSrc ? "🔗 원본(ipt) 경로 표시 끄기" : "🔗 원본(ipt) 경로 표시 켜기", () => setShowSrc(!showSrc)], ["🔄 미리보기 다시 만들기", async () => { const d = await ddbWfRead(menu.it); if (!d) { flash("이 PC엔 원본이 없어요"); return; } thumbOf(new File([d], menu.it.name), menu.it.id); flash("다시 만드는 중…"); }], ["🖨 출력 미리보기 (A4)", () => setPv({ list: [menu.it], t: "A4" })], ["🖨 출력 미리보기 (A3)", () => setPv({ list: [menu.it], t: "A3" })], ["🗑 목록에서 빼기", () => { const id = menu.it.id; upd(a => a.filter(x => x.id !== id)); }]]).map(([l, fn]) => o.jsx("div", { onClick: () => { setMenu(null); fn(); }, style: { padding: "6px 10px", cursor: "pointer", borderRadius: 4 }, onMouseEnter: e => { e.currentTarget.style.background = "#e5e7eb"; }, onMouseLeave: e => { e.currentTarget.style.background = "transparent"; }, children: l }, l)) }), document.body) : null;
-    return o.jsxs(O.Fragment, { children: [o.jsx(DDBFloatWin, { id: "dwglib", title: "📐 도면집 — " + items.length + "개" + (pick ? " · 업무 양식에 넣을 도면 고르기" : ""), init: () => ({ x: 60, y: 50, w: Math.min(1180, window.innerWidth - 120), h: Math.min(820, window.innerHeight - 100) }), minW: 520, minH: 320, onClose: () => { if (view || pv || markIt) return; setOpen(false); setPick(null); }, children: body }), viewEl, menuEl, markIt ? o.jsx(DDBMarkPad, { k: markIt.thumb, title: markIt.name, onClose: () => setMarkIt(null), onSave: async m => { try { await ddbSendMark(teamId, markIt, "dwg", m); setMarkIt(null); flash("📨 관리자에게 표시를 보냈어요 (팀공유문서 → 🖍 피드백에서 처리 상태 확인)"); } catch (e) { flash("못 보냈어요: " + ddbTeamErr(e)); } } }) : null, pv ? o.jsx(DDBDwgPrintPreview, { list: pv.list, target0: pv.t, mono0: mono, onClose: () => setPv(null) }) : null] });
+    return o.jsxs(O.Fragment, { children: [o.jsx(DDBFloatWin, { id: "dwglib", title: "📐 도면집 — " + items.length + "개" + (pick ? " · 업무 양식에 넣을 도면 고르기" : ""), init: () => ({ x: 60, y: 50, w: Math.min(1180, window.innerWidth - 120), h: Math.min(820, window.innerHeight - 100) }), minW: 520, minH: 320, onClose: () => { if (view || pv || markIt || sendWin) return; setOpen(false); setPick(null); }, children: body }), viewEl, menuEl, sendWin ? o.jsx(DDBDwgSendWin, { n: selList.length, cfg: sendCfg, dir: sendDir, onCfg: setSendCfg, onDir: pickSendDir, onRun: () => runSend(selList), onClose: () => setSendWin(false) }) : null, markIt ? o.jsx(DDBMarkPad, { k: markIt.thumb, title: markIt.name, onClose: () => setMarkIt(null), onSave: async m => { try { await ddbSendMark(teamId, markIt, "dwg", m); setMarkIt(null); flash("📨 관리자에게 표시를 보냈어요 (팀공유문서 → 🖍 피드백에서 처리 상태 확인)"); } catch (e) { flash("못 보냈어요: " + ddbTeamErr(e)); } } }) : null, pv ? o.jsx(DDBDwgPrintPreview, { list: pv.list, target0: pv.t, mono0: mono, onClose: () => setPv(null) }) : null] });
 }
 
 /* ===== v600: 업무 양식 팀 공유(B) — 한 건을 칸(meta·log·d:단계·b:단계:칸)으로 나눠 저장, 저장할 때 판(ver) 확인, 겹치면 자동 합치기 또는 물어보기 ===== */
@@ -7218,7 +7313,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.178";
+const DDB_VERSION = "1.00.179";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -8775,7 +8870,7 @@ function um({
                 title: "누르면 새 버전이 있는지 지금 확인 (" + DDB_VERSION + ")",
                 "data-ddb-vermark": "1",
                 onClick: () => window.dispatchEvent(new CustomEvent("ddb-check-update")),
-                children: "v615"
+                children: "v616"
             }), (() => {
                 const S = [{
                     k: "cal",
