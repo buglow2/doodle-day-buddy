@@ -19,7 +19,7 @@ contextBridge.exposeInMainWorld('ddbNative', {
   saveCapture: (u, dir) => { try { return ipcRenderer.invoke('ddb-save-capture', { u: String(u || ''), dir: String(dir || '') }); } catch (e) { return Promise.resolve(null); } },
   pickDir: (title) => { try { return ipcRenderer.invoke('ddb-pick-dir', String(title || '')); } catch (e) { return Promise.resolve(null); } },
   saveFile: (dir, name, data) => { try { return ipcRenderer.invoke('ddb-save-file', { dir: String(dir || ''), name: String(name || ''), data }); } catch (e) { return Promise.resolve(null); } },
-  sameName: (list, idw) => { try { return ipcRenderer.invoke('ddb-same-name', Array.isArray(list) ? list.map(String) : [], String(idw || '')); } catch (e) { return Promise.resolve({}); } },
+  sameName: (list, idw, extra) => { try { return ipcRenderer.invoke('ddb-same-name', Array.isArray(list) ? list.map(String) : [], String(idw || ''), Array.isArray(extra) ? extra.map(String) : []); } catch (e) { return Promise.resolve({}); } },
   stat: (list) => { try { return ipcRenderer.invoke('ddb-stat', Array.isArray(list) ? list.map(String) : []); } catch (e) { return Promise.resolve({}); } },
   pickCaptureDir: () => { try { return ipcRenderer.invoke('ddb-pick-capture-dir'); } catch (e) { return Promise.resolve(null); } },
   captureRegion: () => { try { return ipcRenderer.invoke('ddb-capture-region'); } catch (e) { return Promise.resolve(false); } },

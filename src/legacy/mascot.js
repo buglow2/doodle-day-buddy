@@ -21,7 +21,7 @@ const IDLE_MS = 3 * 60 * 1000;
 
 // ── 설정 ──
 const SK = 'ddb_mascot';
-const cfg = Object.assign({ on: true, animal: 'redpanda', size: 1, right: 18, bottom: 6, jokes: true, stay: false, equip: {} }, (() => { try { return JSON.parse(localStorage.getItem(SK) || '{}'); } catch (e) { return {}; } })());
+const cfg = Object.assign({ on: true, animal: 'redpanda', size: 1, right: 18, bottom: 6, jokes: true, stay: false, equip: {}, notify: { dday: 'anniv', fb: true, sched: true } }, (() => { try { return JSON.parse(localStorage.getItem(SK) || '{}'); } catch (e) { return {}; } })());
 const saveCfg = () => { try { localStorage.setItem(SK, JSON.stringify(cfg)); } catch (e) {} };
 
 // ── 이 PC 보관(IndexedDB) ──
@@ -291,18 +291,33 @@ const pers = () => PERS[loadedId] || PERS0;
 const TRIVIA = ['문어는 심장이 3개래요 🐙', '바나나는 식물학적으로 베리(장과)예요. 딸기는 아니고요 🍌', '번개는 태양 표면보다 몇 배나 뜨거워요 ⚡', '낙타 혹에는 물이 아니라 지방이 들어 있어요 🐫', '금붕어 기억력이 3초라는 건 사실이 아니래요. 몇 달도 기억해요 🐠', '펭귄도 무릎이 있어요! 털 속에 숨어 있을 뿐 🐧', '코알라는 하루에 18~22시간을 자요 🐨', '얼룩말 줄무늬는 지문처럼 모두 달라요 🦓', '달은 해마다 약 3.8cm씩 지구에서 멀어지고 있어요 🌙', '북극곰 털 아래 피부는 검은색이에요 🐻‍❄️', '상어는 공룡보다 먼저 지구에 살았어요 🦈', '사람은 하루에 약 2만 번 숨을 쉬어요 🫁', '어른 몸의 뼈는 206개예요 🦴', '커피콩은 사실 커피나무 열매의 씨앗이에요 ☕', '한글은 1443년에 만들어지고 1446년에 반포됐어요 📜', '꿀은 잘 밀봉하면 아주 오랫동안 상하지 않아요 🍯', '하품은 보기만 해도 옮는 경우가 많대요 🥱', '레서판다는 손목뼈가 튀어나와 엄지처럼 대나무를 잡아요 🎋', '웜뱃 똥은 네모 모양이에요. 진짜예요! 🟫', '고퍼(뒤쥐)는 털로 된 볼주머니가 있고 뒤집어서 청소도 해요 🐹', '눈을 뜨고 재채기하기는 거의 불가능해요 🤧', '사람 코는 약 1조 가지 냄새를 구별할 수 있다는 연구도 있어요 👃'];
 const NONSENSE = [['세상에서 가장 빠른 닭은?', '후다닥'], ['왕이 궁에 들어가기 싫을 때 하는 말은?', '궁시렁궁시렁'], ['진짜 새의 이름은?', '참새'], ['미국에서 비가 오면?', 'USB(유에스비)'], ['새우가 주인공인 드라마는?', '대하드라마'], ['모든 사람을 일어나게 하는 숫자는?', '다섯(다 서!)'], ['가장 지루한 중학교는?', '로딩중'], ['소가 웃으면?', '우하하'], ['개가 사람을 가르치면?', '개인지도'], ['깨가 죽으면?', '주근깨'], ['차가 놀라면?', '카놀라유'], ['사과가 웃으면?', '풋사과'], ['가장 억울한 도형은?', '원통'], ['세상에서 가장 쉬운 숫자는?', '190,000 (십구만 → 쉽구만)'], ['화장실에서 방금 나온 사람은?', '일본 사람(볼일 본 사람)'], ['다리미가 좋아하는 음식은?', '피자(펴자!)'], ['물고기 중 가장 학벌이 좋은 물고기는?', '고등어'], ['반성문을 영어로 하면?', '글로벌(글로 벌)'], ['신사가 자기소개할 때 하는 말은?', '신사임당'], ['자동차가 가장 무서워하는 귀신은?', '차사고… 아니 처녀귀신 말고 “차귀신”이요 🚗'], ['딸기가 회사에서 잘리면?', '딸기시럽(실업)'], ['오리가 얼면?', '언덕(언 duck)']];
 function ctx() { try { return window.__ddbMascotCtx || {}; } catch (e) { return {}; } }
+// v622: 알려 줄 것 설정 — D-Day: anniv(기념일만)·dday(기념일+D-Day, 반복 빼고)·all(반복 일정까지)·off
+const NT = () => Object.assign({ dday: 'anniv', fb: true, sched: true }, cfg.notify || {});
+const DD_MODES = [['anniv', '기념일만'], ['dday', '기념일 + D-Day (반복 일정 빼고)'], ['all', '반복 일정까지 전부'], ['off', '알리지 않기']];
+function ddList() { const m = NT().dday; if (m === 'off') return []; const days = ctx().ddDays || 14; return (ctx().ddays || []).filter(d => d.left <= days && (m === 'all' || (m === 'anniv' ? d.kind === 'anniversary' : d.kind !== 'repeat'))); }
+function schedList() { return NT().sched ? (ctx().events || []) : []; }
+function fbList() { return NT().fb ? (ctx().feedback || []) : []; }
+const DAYW = ['오늘', '내일', '모레'];
+function talkSched() { const ev = schedList(); if (!ev.length) return false; const lines = ev.slice(0, 4).map(e => '· ' + (DAYW[e.in] || '') + ' ' + (e.time ? e.time + ' ' : '') + e.title); say('🗓 다가오는 일정이에요\n' + lines.join('\n') + (ev.length > 4 ? '\n… 외 ' + (ev.length - 4) + '건' : ''), { prio: 1, ms: 14000 }); return true; }
+// 켤 때 한 번(3시간에 한 번까지): 설정한 것들을 모아 말풍선으로 알려 줌
+function brief(force) { try { const last = +localStorage.getItem('ddb_mascot_brief') || 0; if (!force && Date.now() - last < 3 * 3600000) return false; const L = []; const dd = ddList(); dd.slice(0, 3).forEach(d => { L.push((d.left === 0 ? '🎉 오늘 ' : d.left === 1 ? '⏰ 내일 ' : '📅 ' + d.left + '일 뒤 ') + d.t); ddMark(d.t); }); if (dd.length > 3) L.push('   … 외 ' + (dd.length - 3) + '건');
+    const ev = schedList(); if (ev.length) L.push('🗓 ' + ev.slice(0, 2).map(e => (DAYW[e.in] || '') + ' ' + (e.time ? e.time + ' ' : '') + e.title).join(' · ') + (ev.length > 2 ? ' 외 ' + (ev.length - 2) + '건' : ''));
+    const fb = fbList(); if (fb.length) L.push('📝 피드백 메모 ' + fb.length + '개 남아 있어요');
+    if (!L.length) { if (force) say('지금은 알려 드릴 게 없어요! 여유로운 하루 되세요 😊', { prio: 2 }); return false; }
+    localStorage.setItem('ddb_mascot_brief', String(Date.now())); say('📣 주인님, 알려 드릴 게 있어요!\n' + L.join('\n') + (fb.length ? '\n(누르면 피드백 열기)' : ''), { prio: 2, ms: 20000, anim: dd.some(d => d.left === 0) ? happyClip() : undefined, onClick: fb.length ? () => { try { window.dispatchEvent(new CustomEvent('ddb-open-feedback')); } catch (e) {} } : null }); return true; } catch (e) { return false; } }
+function activeFlag() { try { window.__ddbMascotActive = !!(cfg.on && model); window.dispatchEvent(new CustomEvent('ddb-mascot-state')); } catch (e) {} }
 function ddPhrase(d) { const nm = d.t; const ny = d.countUp ? ' ' + (d.nth + d.left) + '일' : (d.yearly && d.nth > 0 ? ' ' + d.nth + '주년' : ''); if (d.left === 0) return '🎉 오늘은 ' + nm + ny + '이에요! 축하 메시지 잊지 마세요~'; if (d.left === 1) return '⏰ 내일이 ' + nm + ny + '이에요! 준비 다 되셨어요?'; if (d.left <= 7) return '📌 ' + nm + ny + '까지 ' + d.left + '일 남았어요. 선물 미리 챙겨 볼까요? 🎁'; return '📅 ' + nm + ny + '까지 ' + d.left + '일 남았어요. 잊지 않게 제가 기억해 둘게요!'; }
 function ddSaidToday(t) { try { const m = JSON.parse(localStorage.getItem('ddb_mascot_dd') || '{}'); return m[t] === new Date().toDateString(); } catch (e) { return false; } }
 function ddMark(t) { try { const m = JSON.parse(localStorage.getItem('ddb_mascot_dd') || '{}'); m[t] = new Date().toDateString(); localStorage.setItem('ddb_mascot_dd', JSON.stringify(m)); } catch (e) {} }
-function talkDday(force) { const list = (ctx().ddays || []).filter(d => d.left <= 14 && (force || !ddSaidToday(d.t))); if (!list.length) return false; const d = list[0]; ddMark(d.t); say(ddPhrase(d), { prio: 1, ms: 12000, anim: d.left === 0 ? happyClip() : undefined, expr: d.left === 0 ? 'happy' : undefined }); return true; }
+function talkDday(force) { const list = ddList().filter(d => force || !ddSaidToday(d.t)); if (!list.length) return false; const d = list[0]; ddMark(d.t); say(ddPhrase(d), { prio: 1, ms: 12000, anim: d.left === 0 ? happyClip() : undefined, expr: d.left === 0 ? 'happy' : undefined }); return true; }
 let lastFb = 0;
-function talkFeedback() { const fb = ctx().feedback || []; if (!fb.length) return false; lastFb = Date.now(); const m = pick(fb); const tx = String(m.content || '').replace(/\s+/g, ' ').slice(0, 70); say('피드백 메모 하나 꺼내 볼게요 📝\n“' + tx + '”\n시간 되면 마무리 지어 봐요! (누르면 피드백 열기)', { prio: 1, ms: 15000, onClick: () => { try { window.dispatchEvent(new CustomEvent('ddb-open-feedback')); } catch (e) {} } }); return true; }
+function talkFeedback() { const fb = fbList(); if (!fb.length) return false; lastFb = Date.now(); const m = pick(fb); const tx = String(m.content || '').replace(/\s+/g, ' ').slice(0, 70); say('피드백 메모 하나 꺼내 볼게요 📝\n“' + tx + '”\n시간 되면 마무리 지어 봐요! (누르면 피드백 열기)', { prio: 1, ms: 15000, onClick: () => { try { window.dispatchEvent(new CustomEvent('ddb-open-feedback')); } catch (e) {} } }); return true; }
 function talkQuiz() { const q = pick(NONSENSE); let shown = false; const reveal = () => { if (shown) return; shown = true; if (bub.dataset.qz === q[0]) { bub.textContent = '🧩 넌센스 퀴즈!\n' + q[0] + '\n👉 정답은… ' + q[1] + '! 😆'; bubbleUntil = Date.now() + 7000; bubOnClick = null; } }; say('🧩 넌센스 퀴즈!\n' + q[0] + '\n(조금 있다 정답 공개~ 누르면 바로)', { ms: 22000, onClick: () => { reveal(); return true; } }); bub.dataset.qz = q[0]; setTimeout(reveal, 9000); return true; }
 function talkTrivia() { say('💡 알고 계셨어요?\n' + pick(TRIVIA)); return true; }
 function talkAny() {
     const h = new Date().getHours(); const pool = [['joke', 3], ['trivia', 2], ['quiz', 2]];
-    if ((ctx().feedback || []).length && Date.now() - lastFb > 80 * 60000) pool.push(['fb', h >= 15 && h < 18 ? 4 : 2]);
-    if ((ctx().ddays || []).some(d => d.left <= 14 && !ddSaidToday(d.t))) pool.push(['dd', 4]);
+    if (fbList().length && Date.now() - lastFb > 80 * 60000) pool.push(['fb', h >= 15 && h < 18 ? 4 : 2]);
+    if (ddList().some(d => !ddSaidToday(d.t))) pool.push(['dd', 4]);
     const tot = pool.reduce((a, b) => a + b[1], 0); let r = Math.random() * tot, k = 'joke'; for (const [n, w] of pool) { if ((r -= w) < 0) { k = n; break; } }
     if (k === 'fb' && talkFeedback()) return; if (k === 'dd' && talkDday()) return; if (k === 'trivia') return talkTrivia(); if (k === 'quiz') return talkQuiz();
     say(jokeNow(loadedId));
@@ -398,7 +413,7 @@ async function loadAnimal(id) {
     if (!buf && rec) buf = rec.buf;
     if (!buf) { await cloudSync(); buf = await idbGet(id); } if (!buf) return false;
     let g; try { g = await parseGlb(buf.slice(0)); } catch (e) { say('캐릭터 파일을 읽지 못했어요: ' + (e && e.message || e), { prio: 2 }); return false; }
-    disposeModel(); loadedId = id; model = g.scene; flipG.rotation.set(0, 0, 0); flipG.position.set(0, 0.5, 0); flipG.scale.set(1, 1, 1); rig.rotation.set(0, 0, 0);
+    disposeModel(); loadedId = id; model = g.scene; setTimeout(activeFlag, 0); flipG.rotation.set(0, 0, 0); flipG.position.set(0, 0.5, 0); flipG.scale.set(1, 1, 1); rig.rotation.set(0, 0, 0);
     model.traverse(o => { if (o.isMesh) { o.frustumCulled = false; meshes.push(o); } if (o.isBone && /Head$/.test(o.name) && !head) head = o; });
     // 키 1로 맞추고 바닥에 세움
     model.updateMatrixWorld(true); let box = new THREE.Box3().setFromObject(model, true); let sz = box.getSize(new THREE.Vector3()); model.scale.multiplyScalar(1 / (sz.y || 1));
@@ -553,8 +568,14 @@ async function openMenu(cx, cy) {
     item((cfg.jokes ? '✔ ' : '　 ') + '💬 가끔 농담하기', () => { cfg.jokes = !cfg.jokes; saveCfg(); });
     if (model) item('😄 지금 한마디(농담·상식·퀴즈)', () => talkAny());
     if (model) item('🧩 넌센스 퀴즈 하나', () => talkQuiz());
-    if (model && (ctx().ddays || []).some(d => d.left <= 14)) item('📅 다가오는 기념일 알려줘', () => talkDday(true));
-    if (model && (ctx().feedback || []).length) item('📝 피드백 메모 하나 꺼내 줘', () => talkFeedback());
+    if (model) item('📣 지금 알려 줘 (D-Day·일정·피드백)', () => brief(true));
+    if (model && ddList().length) item('📅 다가오는 D-Day 하나 알려줘', () => talkDday(true));
+    if (model && schedList().length) item('🗓 다가오는 일정 알려줘', () => talkSched());
+    if (model && fbList().length) item('📝 피드백 메모 하나 꺼내 줘', () => talkFeedback());
+    sep(); hd('📣 알려 줄 것 (켤 때·가끔)');
+    DD_MODES.forEach(([k, t]) => item((NT().dday === k ? '✔ ' : '　 ') + '📅 D-Day: ' + t, () => { cfg.notify = Object.assign(NT(), { dday: k }); saveCfg(); }));
+    item((NT().sched ? '✔ ' : '　 ') + '🗓 다가오는 일정 (오늘·내일·모레)', () => { cfg.notify = Object.assign(NT(), { sched: !NT().sched }); saveCfg(); });
+    item((NT().fb ? '✔ ' : '　 ') + '📝 피드백 메모', () => { cfg.notify = Object.assign(NT(), { fb: !NT().fb }); saveCfg(); });
     sep();
     item((cfg.stay ? '✔ ' : '　 ') + '📍 제자리에 서 있기(산책 안 함)', () => { cfg.stay = !cfg.stay; saveCfg(); if (cfg.stay && state !== 'home') { state = 'back'; flipT = -1; flipG.rotation.x = 0; flipG.position.y = 0.5; playWalk(true); } });
     if (model && !cfg.stay) item('🚶 지금 산책 보내기', () => { if (state === 'home') startStroll(); });
@@ -578,9 +599,10 @@ function pickFiles() {
 }
 function showPh(msg) { ph.style.display = 'flex'; ph.className = 'ph'; if (cvs) cvs.style.display = 'none'; if (msg) say(msg, { prio: 1 }); }
 function applyOn() {
-    if (!cfg.on) { if (cvs) cvs.style.display = 'none'; hideBubble(); ph.style.display = 'flex'; ph.className = 'ph mini'; ph.title = '캐릭터 다시 보이기'; return; }
+    if (!cfg.on) { if (cvs) cvs.style.display = 'none'; hideBubble(); ph.style.display = 'flex'; ph.className = 'ph mini'; ph.title = '캐릭터 다시 보이기'; activeFlag(); return; }
     ph.className = 'ph'; ph.title = '캐릭터 파일 넣기';
     if (model) { ph.style.display = 'none'; if (cvs) cvs.style.display = 'block'; } else boot();
+    activeFlag();
 }
 
 // ── 팀 소식(팀 모드일 때만) ──
@@ -624,7 +646,7 @@ async function boot() {
         const firstDef = (CAT.find(a => a.is_default) || {}).id;
         const id = can(cfg.animal) ? cfg.animal : (can('redpanda') ? 'redpanda' : (firstDef && can(firstDef) ? firstDef : (list[0] || CAT.find(a => animalOwned(a.id))).id));
         if (id !== cfg.animal) { cfg.animal = id; saveCfg(); }
-        if (await loadAnimal(id) && !booted) { booted = true; if (!cfg.picked) setTimeout(openPick, 2500); else setTimeout(() => say(greetNow(id)), 1200); setTimeout(() => { if (state === 'home') talkDday(); }, 25000); }
+        if (await loadAnimal(id) && !booted) { booted = true; if (!cfg.picked) setTimeout(openPick, 2500); else setTimeout(() => say(greetNow(id)), 1200); setTimeout(() => { if (state === 'home' && !brief()) talkDday(); }, 7000); }
     } finally { booting = false; }
 }
 export function startMascot(api) {
