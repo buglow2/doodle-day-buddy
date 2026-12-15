@@ -118,6 +118,8 @@ const EXPR_OF = { defeat_02: 'gloom', depressed: 'gloom', flee_01: 'scared', afr
 const ITEMS = [
     // 일반 25~100
     { id: 'glasses', slot: 'eyes', price: 0, tier: 'c', icon: '👓', name: '동그란 안경' },
+    { id: 'goggles', slot: 'eyes', price: 80, tier: 'c', icon: '🥽', name: '물안경' },
+    { id: 'swimring', slot: 'waist', price: 1200, tier: 'r', icon: '🛟', name: '수영 튜브 (물에 둥둥)' },
     { id: 'ribbon', slot: 'head', price: 25, tier: 'c', icon: '🎀', name: '리본' },
     { id: 'flower', slot: 'head', price: 25, tier: 'c', icon: '🌸', name: '꽃핀' },
     { id: 'mask', slot: 'face', price: 30, tier: 'c', icon: '😷', name: '마스크' },
@@ -158,7 +160,7 @@ const ITEMS = [
 ];
 const TIERS = { c: { name: '일반', col: '#94a3b8' }, r: { name: '고급', col: '#60a5fa' }, e: { name: '희귀', col: '#c084fc' }, l: { name: '전설', col: '#fbbf24' } };
 const ITEM = {}; ITEMS.forEach(i => ITEM[i.id] = i);
-const SLOT_NAMES = { eyes: '눈', head: '머리', face: '얼굴', neck: '목', back: '등' };
+const SLOT_NAMES = { eyes: '눈', head: '머리', face: '얼굴', neck: '목', back: '등', waist: '허리' };
 // 동물별 미세 조정(단위 = 그 동물 머리 반폭 기준) — 화면으로 확인하며 맞춘 값
 const ADJ = { redpanda: {}, wombat: {}, gopher: {} };
 const MAT = (c, o) => { const p = { color: c, roughness: .55, metalness: .05, ...(o || {}) }; if (p.metalness > 0.4) { p.metalness = 0.4; p.roughness = Math.max(p.roughness, 0.35); } return new THREE.MeshStandardMaterial(p); }; // 주변 반사 없으면 금속이 검게 보여서 금속성 낮춤
@@ -167,6 +169,7 @@ function heartShape(k) { const s = new THREE.Shape(); const P = (a, b) => [a * k
 function starShape(r1, r2) { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? r2 : r1; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i) s.lineTo(x, y); else s.moveTo(x, y); } s.closePath(); return s; }
 function eyeArms(g, col, z0) { for (const s of [-1, 1]) g.add(MS(new THREE.BoxGeometry(0.022, 0.022, 0.42), MAT(col), [s * 0.37, 0.02, z0 - 0.21])); }
 // 눈 단위: 두 눈 중심이 x=±0.2 / 머리 단위: 원점=눈썹 바로 위·머리 가운데 깊이, 반폭 0.56, 정수리 높이 P.T / 얼굴 단위: 원점=코끝 / 목 단위: 원점=목 가운데, 앞면 P.f
+function ellTube(ax, az, r, flat) { const pts = []; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * ax, 0, Math.sin(a) * az)); } const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 96, r, 10, true); if (flat && flat !== 1) geo.scale(1, 1 / flat, 1); return geo; }
 function buildItem(id, P) {
     const g = new THREE.Group(); const T = P.T || 0.45, f = P.f || 0.4, ER = P.er || 0.16, kz = (P.D || 0.56) / 0.56, fm = Math.max(P.fm || 0, f);
     if (id === 'glasses' || id === 'sun') { const dark = id === 'sun'; for (const s of [-1, 1]) { g.add(MS(new THREE.TorusGeometry(ER, 0.024, 12, 36), MAT(dark ? 0x111111 : 0x2b2b2b), [s * 0.2, 0, 0], null, dark ? [1, 0.8, 1] : null)); g.add(MS(new THREE.CircleGeometry(ER, 36), MAT(dark ? 0x0b0b0b : 0xbfe6ff, { transparent: true, opacity: dark ? 0.92 : 0.22, metalness: dark ? 0.6 : 0, roughness: dark ? 0.15 : 0.5 }), [s * 0.2, 0, 0.004], null, dark ? [1, 0.8, 1] : null)); }
@@ -187,8 +190,8 @@ function buildItem(id, P) {
     else if (id === 'mask') { g.add(MS(new THREE.SphereGeometry(0.5, 32, 20), MAT(0xf5f7fa, { roughness: .9 }), [0, -0.04, -0.13], null, [0.6, 0.38, 0.3])); for (const yy of [-0.1, -0.03]) g.add(MS(new THREE.BoxGeometry(0.34, 0.008, 0.02), MAT(0xd7dde5), [0, yy, 0.012])); for (const s of [-1, 1]) g.add(MS(new THREE.BoxGeometry(0.02, 0.012, 0.32), MAT(0xe5e7eb), [s * 0.29, -0.05, -0.27])); }
     else if (id === 'mustache') { const m = MAT(0x3b2416, { roughness: .9 }); for (const s of [-1, 1]) g.add(MS(new THREE.SphereGeometry(0.5, 16, 12), m, [s * 0.11, -0.05, -0.01], [0, s * 0.3, s * 0.28], [0.24, 0.085, 0.08])); }
     else if (id === 'bowtie') { const m = MAT(0xdc2626); for (const s of [-1, 1]) g.add(MS(new THREE.ConeGeometry(0.085, 0.16, 16), m, [s * 0.085, 0, f + 0.03], [0, 0, s * Math.PI / 2])); g.add(MS(new THREE.SphereGeometry(0.045, 12, 10), MAT(0xb91c1c), [0, 0, f + 0.04])); }
-    else if (id === 'scarf') { const m = MAT(0x2563eb, { roughness: .95 }); g.add(MS(new THREE.TorusGeometry(f * 1.12 + 0.04, 0.1, 12, 40), m, [0, 0, 0], [Math.PI / 2, 0, 0], [1, 1, 0.85])); g.add(MS(new THREE.BoxGeometry(0.13, 0.32, 0.05), m, [0.16, -0.17, f + 0.04], [0.1, 0, 0.12])); for (const yy of [-0.1, -0.24]) g.add(MS(new THREE.BoxGeometry(0.135, 0.03, 0.055), MAT(0xffffff), [0.16 + (yy + 0.17) * -0.12, yy, f + 0.045], [0.1, 0, 0.12])); }
-    else if (id === 'medal') { const rib = MAT(0x2563eb); const mz = fm + 0.07; for (const s of [-1, 1]) g.add(MS(new THREE.BoxGeometry(0.05, 0.24, 0.012), rib, [s * 0.07, -0.08, (f + mz) / 2 + 0.03], [-Math.atan2(mz - f, 0.22), 0, s * 0.45])); g.add(MS(new THREE.CylinderGeometry(0.1, 0.1, 0.025, 28), MAT(0xffc83d, { metalness: .85, roughness: .25 }), [0, -0.21, mz], [Math.PI / 2, 0, 0])); g.add(MS(new THREE.ShapeGeometry(starShape(0.06, 0.028)), MAT(0xfff3b0, { metalness: .5 }), [0, -0.21, mz + 0.016])); }
+    else if (id === 'scarf') { const m = MAT(0x2563eb, { roughness: .95 }); const ax = (P.rx || f * 1.15) + 0.06, az = (P.rz || f) + 0.06; g.add(new THREE.Mesh(ellTube(ax, az, 0.085, 0.75), m)); g.add(MS(new THREE.BoxGeometry(0.13, 0.32, 0.05), m, [0.16, -0.17, f + 0.04], [0.1, 0, 0.12])); for (const yy of [-0.1, -0.24]) g.add(MS(new THREE.BoxGeometry(0.135, 0.03, 0.055), MAT(0xffffff), [0.16 + (yy + 0.17) * -0.12, yy, f + 0.045], [0.1, 0, 0.12])); }
+    else if (id === 'medal') { const rib = MAT(0x2563eb); const mz = fm + 0.11; for (const s of [-1, 1]) g.add(MS(new THREE.BoxGeometry(0.05, 0.24, 0.012), rib, [s * 0.07, -0.08, (f + mz) / 2 + 0.03], [-Math.atan2(mz - f, 0.22), 0, s * 0.45])); g.add(MS(new THREE.CylinderGeometry(0.1, 0.1, 0.025, 28), MAT(0xffc83d, { metalness: .85, roughness: .25 }), [0, -0.21, mz], [Math.PI / 2, 0, 0])); g.add(MS(new THREE.ShapeGeometry(starShape(0.06, 0.028)), MAT(0xfff3b0, { metalness: .5 }), [0, -0.21, mz + 0.016])); }
     else buildItem2(id, P, g);
     g.traverse(o => { if (o.isMesh) { o.frustumCulled = false; } });
     return g;
@@ -206,7 +209,7 @@ function buildItem2(id, P, g) {
     else if (id === 'monocle') { const gold = MAT(0xd4a72c, { metalness: .8, roughness: .3 }); g.add(MS(new THREE.TorusGeometry(ER, 0.024, 12, 36), gold, [0.2, 0, 0])); g.add(MS(new THREE.CircleGeometry(ER, 36), MAT(0xe0f2fe, { transparent: true, opacity: 0.25 }), [0.2, 0, 0.004])); for (let i = 0; i < 10; i++) { const t = i / 9; g.add(MS(new THREE.SphereGeometry(0.012, 6, 5), gold, [0.2 + ER * 0.8 + t * 0.1, -ER * 0.6 - t * 0.35 + Math.sin(t * Math.PI) * 0.05, -t * 0.06])); } }
     else if (id === 'tophat') { const b = MAT(0x111827, { roughness: .6 }); g.add(MS(new THREE.CylinderGeometry(0.62, 0.62, 0.03, 36), b, [0, T - 0.04, 0], null, [1, 1, kz])); g.add(MS(new THREE.CylinderGeometry(0.38, 0.36, 0.55, 32), b, [0, T + 0.24, 0], null, [1, 1, kz])); g.add(MS(new THREE.CylinderGeometry(0.385, 0.385, 0.09, 32), MAT(0xb91c1c), [0, T + 0.03, 0], null, [1, 1, kz])); }
     else if (id === 'gradcap') { const b = MAT(0x111827, { roughness: .7 }); g.add(MS(new THREE.CylinderGeometry(0.46, 0.5, 0.2, 32), b, [0, T - 0.02, 0], null, [1, 1, kz])); g.add(MS(new THREE.BoxGeometry(1.0, 0.04, 1.0), b, [0, T + 0.1, 0], [0, Math.PI / 4, 0])); g.add(MS(new THREE.SphereGeometry(0.04, 10, 8), MAT(0xfacc15), [0, T + 0.13, 0])); g.add(MS(new THREE.CylinderGeometry(0.012, 0.012, 0.3, 6), MAT(0xfacc15), [0.38, T - 0.04, 0.38])); g.add(MS(new THREE.ConeGeometry(0.04, 0.1, 8), MAT(0xfacc15), [0.38, T - 0.22, 0.38])); }
-    else if (id === 'necklace') { const pm = MAT(0xfdf6ec, { metalness: .3, roughness: .15 }); const R2 = f * 1.08 + 0.03; for (let i = 0; i <= 22; i++) { const a = Math.PI + (i / 22) * Math.PI; const x = Math.cos(a) * R2, z = -Math.sin(a) * R2; const fr = Math.max(0, z / R2); g.add(MS(new THREE.SphereGeometry(i === 11 ? 0.05 : 0.032, 10, 8), pm, [x, -0.1 * fr * fr, z])); } }
+    else if (id === 'necklace') { const pm = MAT(0xfdf6ec, { metalness: .3, roughness: .15 }); const ax = (P.rx || f * 1.1) + 0.035, az = Math.max(P.rz || f, P.fm || 0) + 0.04; for (let i = 0; i <= 26; i++) { const a = Math.PI + (i / 26) * Math.PI; const x = Math.cos(a) * ax, z = -Math.sin(a) * az; const fr = Math.max(0, z / az); g.add(MS(new THREE.SphereGeometry(i === 13 ? 0.05 : 0.032, 10, 8), pm, [x, -0.08 * fr * fr, z])); } }
     else if (id === 'devil') { const m = MAT(0xb91c1c, { roughness: .4 }); for (const s of [-1, 1]) { const h = new THREE.Group(); h.add(MS(new THREE.ConeGeometry(0.08, 0.28, 16), m, [0, 0.14, 0])); h.position.set(s * 0.26, T - 0.06, 0.12); h.rotation.set(-0.25, 0, -s * 0.45); g.add(h); } }
     else if (id === 'halo') { const h = MS(new THREE.TorusGeometry(0.36, 0.035, 12, 48), MAT(0xffe27a, { emissive: 0xffd34d, emissiveIntensity: 0.9, metalness: .4 }), [0, T + 0.28, 0], [Math.PI / 2, 0, 0]); g.add(h); g.userData.tick = T2 => { h.position.y = T + 0.28 + Math.sin(T2 * 2) * 0.03; h.rotation.z = T2 * 0.6; }; }
     else if (id === 'viking') { const met = MAT(0xcbd5e1, { metalness: .3, roughness: .4 }); const h = Math.max(0.35, T + 0.06); g.add(MS(new THREE.SphereGeometry(0.62, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), met, [0, 0, 0], null, [1, h / 0.62, kz])); g.add(MS(new THREE.TorusGeometry(0.62, 0.06, 10, 40), MAT(0x78350f), [0, 0.02, 0], [Math.PI / 2, 0, 0], [1, kz, 1])); g.add(MS(new THREE.BoxGeometry(0.06, 0.02, 0.62 * kz * 2), MAT(0x78350f), [0, h * 0.98, 0], [0.0, 0, 0])); const hm = MAT(0xfef3c7, { roughness: .5 }); for (const s of [-1, 1]) { const c = new THREE.Group(); c.add(MS(new THREE.ConeGeometry(0.09, 0.42, 16), hm, [0, 0.21, 0])); c.position.set(s * 0.6, h * 0.45, 0); c.rotation.z = -s * 0.9; g.add(c); } }
@@ -216,6 +219,8 @@ function buildItem2(id, P, g) {
     else if (id === 'diasun') { const fr = MAT(0xdbeafe, { metalness: .9, roughness: .1, emissive: 0x3b82f6, emissiveIntensity: .25 }); for (const s of [-1, 1]) { g.add(MS(new THREE.CircleGeometry(ER, 36), MAT(0x3b0764, { metalness: .6, roughness: .1, transparent: true, opacity: .92 }), [s * 0.2, 0, 0.004], null, [1, 0.8, 1])); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; g.add(MS(new THREE.OctahedronGeometry(0.03), fr, [s * 0.2 + Math.cos(a) * ER, Math.sin(a) * ER * 0.8, 0.01])); } } g.add(MS(new THREE.BoxGeometry(0.1, 0.025, 0.02), fr, [0, 0.03, 0])); eyeArms(g, 0xdbeafe, 0); sparkles(g, 3, 0.42, 0.1, 0.1); }
     else if (id === 'rainbowhalo') { const ring = new THREE.Group(); const cols = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x3b82f6, 0x6366f1, 0xa855f7]; cols.forEach((c, i) => ring.add(MS(new THREE.TorusGeometry(0.3 + i * 0.022, 0.012, 8, 48), MAT(c, { emissive: c, emissiveIntensity: .7 }), [0, 0, 0]))); ring.position.set(0, T + 0.3, 0); ring.rotation.x = Math.PI / 2; g.add(ring); sparkles(g, 5, 0.45, T + 0.3, 0.1); const pt = g.userData.tick; g.userData.tick = T2 => { pt && pt(T2); ring.rotation.z = T2 * 0.8; ring.position.y = T + 0.3 + Math.sin(T2 * 2) * 0.03; }; }
     else if (id === 'royalcrown') { const gold = MAT(0xffc83d, { metalness: .9, roughness: .2, emissive: 0x6b4a00, emissiveIntensity: .4 }); g.add(MS(new THREE.SphereGeometry(0.4, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), MAT(0x7f1d1d, { roughness: .9 }), [0, T, 0], null, [1, 0.55, 1])); g.add(MS(new THREE.CylinderGeometry(0.42, 0.4, 0.22, 36, 1, true), gold, [0, T + 0.05, 0])); g.add(MS(new THREE.TorusGeometry(0.41, 0.03, 8, 40), gold, [0, T - 0.06, 0], [Math.PI / 2, 0, 0])); const gems = [0xe11d48, 0x2563eb, 0x16a34a, 0xa855f7]; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 2; g.add(MS(new THREE.ConeGeometry(0.07, 0.22, 12), gold, [Math.cos(a) * 0.42, T + 0.27, Math.sin(a) * 0.42])); g.add(MS(new THREE.SphereGeometry(0.035, 10, 8), MAT(gems[i % 4], { emissive: gems[i % 4], emissiveIntensity: .6 }), [Math.cos(a) * 0.43, T + 0.05, Math.sin(a) * 0.43])); } g.add(MS(new THREE.OctahedronGeometry(0.075), MAT(0x93c5fd, { emissive: 0x60a5fa, emissiveIntensity: .8, metalness: .5 }), [0, T + 0.07, 0.44])); g.add(MS(new THREE.SphereGeometry(0.06, 12, 10), gold, [0, T + 0.3, 0])); sparkles(g, 6, 0.55, T + 0.25, 0.12); }
+    else if (id === 'goggles') { const fr = MAT(0x0ea5e9, { roughness: .4 }); for (const s of [-1, 1]) { g.add(MS(new THREE.TorusGeometry(ER, 0.028, 12, 36), fr, [s * 0.2, 0, 0.004], null, [1.1, 0.85, 1])); g.add(MS(new THREE.CircleGeometry(ER, 36), MAT(0x7dd3fc, { transparent: true, opacity: 0.4, metalness: .3, roughness: .1 }), [s * 0.2, 0, 0.008], null, [1.1, 0.85, 1])); g.add(MS(new THREE.SphereGeometry(0.018, 8, 6), MAT(0xffffff, { emissive: 0xffffff, emissiveIntensity: .6 }), [s * 0.2 - 0.04, 0.04, 0.014])); } g.add(MS(new THREE.BoxGeometry(0.09, 0.022, 0.022), fr, [0, 0, 0.004])); for (const s of [-1, 1]) g.add(MS(new THREE.BoxGeometry(0.06, 0.035, 0.03), MAT(0x1e293b), [s * (0.2 + ER * 1.1 + 0.02), 0, -0.005])); }
+    else if (id === 'swimring') { const ax = (P.rx || 0.5) + 0.12, az = (P.rz || 0.4) + 0.12; g.add(new THREE.Mesh(ellTube(ax, az, 0.12, 1), MAT(0xffffff, { roughness: .5 }))); const red = MAT(0xef4444, { roughness: .5 }); for (let i = 0; i < 4; i++) { const a0 = i * Math.PI / 2 + Math.PI / 4; const pts = []; for (let k = 0; k <= 8; k++) { const a = a0 - 0.32 + k * 0.08; pts.push(new THREE.Vector3(Math.cos(a) * ax, 0, Math.sin(a) * az)); } g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 16, 0.123, 10, false), red)); } }
     else return false;
     return true;
 }
@@ -255,7 +260,17 @@ function measureAnchors(hp, K) {
     _mk = mk; _hs = s; _noseL = head.worldToLocal(V(cx, nose.y, nose.z));
     window.__ddbMascotAnch = { K, s, se, er, T: (yTop - hy) / s, nose: (nose.y - hp.y) / K, halfW: halfW / K, cx: (cx - hp.x) / K };
 }
-let _mk = null, _hs = 1, _noseL = null;
+let _mk = null, _hs = 1, _noseL = null, WATER = null, waterG = null;
+// v624: 수영 튜브를 차면 집(제자리)에서 물에 반쯤 잠긴 모습 — 몸 아래쪽은 파란 물 너머로 비침, 물결 동그라미
+function waterTex() { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); const gr = x.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(56,189,248,0.85)'); gr.addColorStop(0.55, 'rgba(56,189,248,0.7)'); gr.addColorStop(0.85, 'rgba(125,211,252,0.35)'); gr.addColorStop(1, 'rgba(125,211,252,0)'); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+let CLIP = null, clipOn = false;
+function waterBuild() { if (waterG) { try { S.remove(waterG); } catch (e) {} waterG = null; } if (!WATER) return; const W = WATER; const g = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.CircleGeometry(W.r, 48), new THREE.MeshBasicMaterial({ map: waterTex(), transparent: true, depthWrite: false })); top.rotation.x = -Math.PI / 2; top.position.set(W.cx, W.y, W.cz); top.renderOrder = 4; g.add(top);
+    const rings = []; for (let i = 0; i < 3; i++) { const rg = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide })); rg.rotation.x = -Math.PI / 2; rg.position.set(W.cx, W.y + 0.002, W.cz); rg.renderOrder = 5; rg.userData.ph = i / 3; g.add(rg); rings.push(rg); }
+    g.userData.tick = T => { rings.forEach(rg => { const t = (T * 0.35 + rg.userData.ph) % 1; const sc = W.r * (0.3 + t * 0.6); rg.scale.set(sc, sc, 1); rg.material.opacity = 0.6 * (1 - t); }); top.position.y = W.y + Math.sin(T * 1.6) * 0.004; };
+    CLIP = new THREE.Plane(new THREE.Vector3(0, 1, 0), -W.y + 0.004);
+    g.visible = false; S.add(g); waterG = g; }
+function waterClip(on) { if (on === clipOn || !model) return; clipOn = on; try { R.localClippingEnabled = true; } catch (e) {} model.traverse(o => { if (!o.isMesh || !o.material) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.clippingPlanes = on && CLIP ? [CLIP] : null; m.needsUpdate = true; }); }); }
 function measureNeck(K) { // 평소 자세에서: 코끝 아래로 내려가며 앞면이 가장 들어간 곳(턱 밑) = 목
     if (!_mk || !_noseL || !head) return; const V = (a, b, c) => new THREE.Vector3(a, b, c); const s = _hs;
     const hitP = (o, d) => { rc.set(o, d); const h = rc.intersectObjects(meshes, false)[0]; return h ? h.point.clone() : null; };
@@ -264,17 +279,26 @@ function measureNeck(K) { // 평소 자세에서: 코끝 아래로 내려가며 
     if (!neck) neck = { y: nw.y - 0.15 * K, z: nw.z - 0.05 * K };
     const nb = bz(neck.y) ?? (neck.z - 0.3 * K); const nzc = (neck.z + nb) / 2; const chestZ = fz(neck.y - 0.21 * s) ?? neck.z;
     let neckB = null; model.traverse(o => { if (o.isBone && /Neck$/.test(o.name) && !neckB) neckB = o; });
-    ANCH.neck = _mk('neck', V(nw.x, neck.y, nzc), s, neckB || head, { f: (neck.z - nzc) / s, fm: (chestZ - nzc) / s });
+    // v624: 목 둘레를 타원으로 잼(좌우 폭 rx·앞뒤 rz) — 몸통 뼈(Spine2)에 붙여 몸이 움직일 때 같이 따라가게(목뼈는 머리 따라 너무 흔들림)
+    const sideX = (y0, z0, sg) => { const p = hitP(V(nw.x + sg * 5 * K, y0, z0), V(-sg, 0, 0)); return p ? p.x : null; };
+    const ny = neck.y - 0.02 * s; const xr = sideX(ny, nzc, 1), xl = sideX(ny, nzc, -1); const ncx = (xr != null && xl != null) ? (xr + xl) / 2 : nw.x; const rz0 = (neck.z - nb) / 2 / s; let rx = (xr != null && xl != null) ? (xr - xl) / 2 / s : rz0 * 1.15; rx = Math.max(rz0 * 0.9, Math.min(rz0 * 1.25, rx)); // 옆으로 잰 폭엔 팔이 같이 걸릴 수 있어 앞뒤 두께 기준으로 제한
+    let spineB = null; model.traverse(o => { if (o.isBone && /Spine2$/.test(o.name) && !spineB) spineB = o; });
+    ANCH.neck = _mk('neck', V(ncx, ny, nzc), s, spineB || neckB || head, { f: (neck.z - nzc) / s, fm: (chestZ - nzc) / s, rx, rz: rz0 });
     // 등: 목 조금 아래 높이에서 뒤쪽 겉면(날개·망토)
     let spine = null; model.traverse(o => { if (o.isBone && /Spine2$/.test(o.name) && !spine) spine = o; });
     const by = neck.y - 0.12 * s; const bkz = bz(by), fkz = fz(by);
     if (bkz != null) { const bdd = fkz != null ? (fkz - bkz) / 2 / s : 0.4; ANCH.back = _mk('back', V(nw.x, by, bkz), s, spine || neckB || head, { bd: Math.max(0.2, Math.min(0.9, bdd)) }); }
     Object.assign(window.__ddbMascotAnch || {}, { neck: neck.y, f: (neck.z - nzc) / s });
+    // v624: 허리(수영 튜브·물 높이) — 발에서 키의 40% 높이 몸통 단면
+    try { const bb = new THREE.Box3().setFromObject(model, true); const wy = bb.min.y + (bb.max.y - bb.min.y) * 0.40; const cxm = (bb.min.x + bb.max.x) / 2, czm = (bb.min.z + bb.max.z) / 2;
+        const sx = sg => { const p = hitP(V(cxm + sg * 5 * K, wy, czm), V(-sg, 0, 0)); return p ? p.x : null; }; const fp = hitP(V(cxm, wy, czm + 5 * K), V(0, 0, -1)), bp = hitP(V(cxm, wy, czm - 5 * K), V(0, 0, 1)); const xr = sx(1), xl = sx(-1);
+        if (xr != null && xl != null && fp && bp) { const wc = V((xr + xl) / 2, wy, (fp.z + bp.z) / 2); let hips = null; model.traverse(o => { if (o.isBone && /Hips$/.test(o.name) && !hips) hips = o; }); ANCH.waist = _mk('waist', wc, s, hips || spine || head, { rx: (xr - xl) / 2 / s, rz: (fp.z - bp.z) / 2 / s }); WATER = { y: wy, foot: bb.min.y, r: Math.max(xr - xl, fp.z - bp.z) * 1.05, cx: wc.x, cz: wc.z }; } } catch (e) {}
 }
 function wear(slot, id) { // 소품 착용(없애려면 id=null)
     if (worn[slot]) { try { worn[slot].parent && worn[slot].parent.remove(worn[slot]); } catch (e) {} worn[slot] = null; }
     const a = ANCH[slot]; if (!id || !a || !ITEM[id] || ITEM[id].slot !== slot) return;
     const o = buildItem(id, a.info); a.L.decompose(o.position, o.quaternion, o.scale); a.bone.add(o); worn[slot] = o;
+    if (slot === 'waist' && !waterG) waterBuild();
 }
 function wornIds() { return (cfg.equip && cfg.equip[loadedId]) || {}; }
 function wearAll() { const w = wornIds(); for (const sl of Object.keys(SLOT_NAMES)) wear(sl, w[sl] || null); }
@@ -313,13 +337,30 @@ function talkDday(force) { const list = ddList().filter(d => force || !ddSaidTod
 let lastFb = 0;
 function talkFeedback() { const fb = fbList(); if (!fb.length) return false; lastFb = Date.now(); const m = pick(fb); const tx = String(m.content || '').replace(/\s+/g, ' ').slice(0, 70); say('피드백 메모 하나 꺼내 볼게요 📝\n“' + tx + '”\n시간 되면 마무리 지어 봐요! (누르면 피드백 열기)', { prio: 1, ms: 15000, onClick: () => { try { window.dispatchEvent(new CustomEvent('ddb-open-feedback')); } catch (e) {} } }); return true; }
 function talkQuiz() { const q = pick(NONSENSE); let shown = false; const reveal = () => { if (shown) return; shown = true; if (bub.dataset.qz === q[0]) { bub.textContent = '🧩 넌센스 퀴즈!\n' + q[0] + '\n👉 정답은… ' + q[1] + '! 😆'; bubbleUntil = Date.now() + 7000; bubOnClick = null; } }; say('🧩 넌센스 퀴즈!\n' + q[0] + '\n(조금 있다 정답 공개~ 누르면 바로)', { ms: 22000, onClick: () => { reveal(); return true; } }); bub.dataset.qz = q[0]; setTimeout(reveal, 9000); return true; }
+// v624: 재롱 — 복싱·춤·수영(동물마다 있는 동작만)
+let swimNow = false;
+const SHOW_LINES = {
+    box: ['누가 주인님한테 뭐라고 했어?! 내가 가만히 안 둔다!! 🥊', '쉭쉭! 원투! 주인님 괴롭히는 녀석 다 나와!', '마감일 덤벼라! 한 방이면 끝이다! 🥊', '오늘의 스트레스, 제가 대신 때려 드릴게요! 퍽퍽!'],
+    dance: ['음악 없어도 춤은 출 수 있죠~ 🎶', '주인님도 같이 춰요! 어깨 들썩들썩~ 💃', '일 잘 풀리라고 기분 좋아지는 춤! 🕺', '쉬는 시간엔 역시 댄스 타임~ 🎵'],
+    swim: ['어푸어푸~ 시원하다~ 🏊', '자유형! 배영! 개헤엄! 🌊', '물살을 가르며~ 슈우웅~ 🏊'],
+    swimEnd: ['…아 맞다, 여긴 물이 아니지; 😳', '어? 물이 어디 갔지…? 머쓱… 😅', '(허우적…) 아, 여기 책상 위였구나; 💦'],
+    swimRing: ['튜브 있으니까 하나도 안 무서워요~ 둥둥 🛟', '물놀이 최고! 주인님도 들어오실래요? 🌊']
+};
+function talkShow(kind) {
+    if (!model || state !== 'home' || onceAct) return false; const has = k => !!acts[k];
+    if (!kind) { const ks = []; if (['box_01', 'box_02', 'box_03'].some(has)) ks.push('box'); if (Object.keys(acts).some(k => /^dance_/.test(k))) ks.push('dance'); if (has('swim')) ks.push('swim'); if (!ks.length) return false; kind = pick(ks); }
+    if (kind === 'box') { const seq = ['box_01', 'box_02', 'box_03'].filter(has); if (!seq.length) return false; say(pick(SHOW_LINES.box), { prio: 1, ms: 9000, expr: 'angry' }); const run = i => { if (i >= seq.length) { playIdle(); return; } playOnce(seq[i], () => run(i + 1), 'angry'); }; run(0); return true; }
+    if (kind === 'dance') { const ds = Object.keys(acts).filter(k => /^dance_/.test(k)); if (!ds.length) return false; const d1 = pick(ds); say(pick(SHOW_LINES.dance), { prio: 1, ms: 9000, expr: 'happy' }); playOnce(d1, () => { const d2 = pick(ds); playOnce(d2, () => playIdle(), 'happy'); }, 'happy'); return true; }
+    if (kind === 'swim') { if (!has('swim')) return false; const ring = !!worn.swimring || !!(worn.waist); swimNow = true; say(pick(ring ? SHOW_LINES.swimRing : SHOW_LINES.swim), { prio: 1, ms: 7000, expr: 'happy' }); const end = () => { swimNow = false; if (ring) { playIdle(); return; } say(pick(SHOW_LINES.swimEnd), { prio: 1, ms: 7000 }); if (acts.afraid) playOnce('afraid', () => playIdle()); else playIdle(); }; playOnce('swim', () => playOnce('swim', () => playOnce('swim', end, 'happy'), 'happy'), 'happy'); return true; }
+    return false;
+}
 function talkTrivia() { say('💡 알고 계셨어요?\n' + pick(TRIVIA)); return true; }
 function talkAny() {
-    const h = new Date().getHours(); const pool = [['joke', 3], ['trivia', 2], ['quiz', 2]];
+    const h = new Date().getHours(); const pool = [['joke', 3], ['trivia', 2], ['quiz', 2], ['show', 3]];
     if (fbList().length && Date.now() - lastFb > 80 * 60000) pool.push(['fb', h >= 15 && h < 18 ? 4 : 2]);
     if (ddList().some(d => !ddSaidToday(d.t))) pool.push(['dd', 4]);
     const tot = pool.reduce((a, b) => a + b[1], 0); let r = Math.random() * tot, k = 'joke'; for (const [n, w] of pool) { if ((r -= w) < 0) { k = n; break; } }
-    if (k === 'fb' && talkFeedback()) return; if (k === 'dd' && talkDday()) return; if (k === 'trivia') return talkTrivia(); if (k === 'quiz') return talkQuiz();
+    if (k === 'show' && talkShow()) return; if (k === 'fb' && talkFeedback()) return; if (k === 'dd' && talkDday()) return; if (k === 'trivia') return talkTrivia(); if (k === 'quiz') return talkQuiz();
     say(jokeNow(loadedId));
 }
 
@@ -402,7 +443,7 @@ function happyClip() { const p = pers().happy; let a = (p || HAPPY).filter(k => 
 function tumble(then) { if (acts.flip && Math.random() < 0.8) return playOnce('flip', then); if (acts.jump && Math.random() < 0.3) return playOnce('jump', then); flipT = 0; flipCb = then; setExpr('happy'); }
 
 // ── 캐릭터 불러오기 ──
-function disposeModel() { if (!model) return; try { flipG.remove(model); model.traverse(o => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); } catch (e) {} for (const k in EX) { try { EX[k].parent && EX[k].parent.remove(EX[k]); } catch (e) {} } model = null; mixer = null; acts = {}; cur = null; EX = {}; exT = {}; worn = {}; ANCH = {}; meshes = []; head = null; }
+function disposeModel() { if (waterG) { try { S.remove(waterG); } catch (e) {} waterG = null; } WATER = null; clipOn = false; if (!model) return; try { flipG.remove(model); model.traverse(o => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); } catch (e) {} for (const k in EX) { try { EX[k].parent && EX[k].parent.remove(EX[k]); } catch (e) {} } model = null; mixer = null; acts = {}; cur = null; EX = {}; exT = {}; worn = {}; ANCH = {}; meshes = []; head = null; }
 function parseGlb(buf) { return new Promise((res, rej) => { try { new GLTFLoader().parse(buf, '', res, rej); } catch (e) { rej(e); } }); }
 async function loadAnimal(id) {
     if (!glOk) { showPh('이 PC에서는 3D 캐릭터를 띄울 수 없어요(그래픽 기능 꺼짐)'); return false; }
@@ -482,6 +523,7 @@ function loop() {
     if (flipT >= 0) { flipT += dt / 1.0; const t = Math.min(1, flipT); const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; flipG.rotation.x = Math.PI * 2 * e; flipG.position.y = 0.5 + 4 * t * (1 - t) * 0.22; if (t >= 1) { flipT = -1; flipG.rotation.x = 0; flipG.position.y = 0.5; const cb = flipCb; flipCb = null; setExpr(''); cb && cb(); } }
     for (const k in EX) { const o = EX[k]; const f = Math.min(1, (now - exT0) / 300); o.userData.v = (o.userData.from || 0) + ((exT[k] || 0) - (o.userData.from || 0)) * f; setOp(o, o.userData.v); if (o.userData.v < 0.01) continue; animExpr(k, o, T); }
     for (const k in worn) { const w = worn[k]; if (w && w.userData.tick) { try { w.userData.tick(T); } catch (e) {} } }
+    if (waterG) { const on = !!worn.waist && flipT < 0 && (state === 'home' || swimNow); waterG.visible = on; waterClip(on); if (on) waterG.userData.tick(T); } else if (clipOn) waterClip(false);
     if (bub.style.display !== 'none' && bubbleUntil && Date.now() > bubbleUntil) hideBubble();
     R.render(S, cam);
 }
@@ -568,6 +610,9 @@ async function openMenu(cx, cy) {
     item((cfg.jokes ? '✔ ' : '　 ') + '💬 가끔 농담하기', () => { cfg.jokes = !cfg.jokes; saveCfg(); });
     if (model) item('😄 지금 한마디(농담·상식·퀴즈)', () => talkAny());
     if (model) item('🧩 넌센스 퀴즈 하나', () => talkQuiz());
+    if (model && ['box_01', 'box_02', 'box_03'].some(k => acts[k])) item('🥊 복싱 보여 줘', () => talkShow('box'));
+    if (model && Object.keys(acts).some(k => /^dance_/.test(k))) item('💃 춤 춰 줘', () => talkShow('dance'));
+    if (model && acts.swim) item('🏊 수영해 봐', () => talkShow('swim'));
     if (model) item('📣 지금 알려 줘 (D-Day·일정·피드백)', () => brief(true));
     if (model && ddList().length) item('📅 다가오는 D-Day 하나 알려줘', () => talkDday(true));
     if (model && schedList().length) item('🗓 다가오는 일정 알려줘', () => talkSched());
@@ -668,7 +713,7 @@ export function startMascot(api) {
     setTimeout(teamWatch, 5000);
     window.addEventListener('mousemove', e => { if (!cvs || !model || !inBox(e)) { hoverOn = false; return; } const n = performance.now(); if (n - (window.__ddbMhv || 0) < 150) return; window.__ddbMhv = n; onHover(e); }, { passive: true });
     setInterval(() => { earnTick(); attendTick(); }, 5 * 60000); setTimeout(() => { loadWallet(); earnTick(); attendTick(); }, 8000);
-    window.__ddbMascot = { say, startStroll: () => startStroll(), state: () => state, load: loadAnimal, cfg, talkAny, talkQuiz, talkDday, talkFeedback, wear, poke: () => { pokes = [Date.now()]; onClickChar(); }, _d: () => ({ R, S, cam, model, ANCH, rig, flipG, head }),
+    window.__ddbMascot = { say, startStroll: () => startStroll(), state: () => state, load: loadAnimal, cfg, talkAny, talkQuiz, talkDday, talkFeedback, talkShow, wear, poke: () => { pokes = [Date.now()]; onClickChar(); }, _d: () => ({ R, S, cam, model, ANCH, rig, flipG, head }),
         shop: { items: ITEMS, slots: SLOT_NAMES, tiers: TIERS, status: shopStatus, buy: shopBuy, equip: shopEquip, preview: shopPreview, refresh: () => { loadWallet(); loadCatalog(); }, animals: animalList, buyAnimal, selectAnimal, pickList, pickPreview, pickDone, loaded: () => loadedId, admin: { state: () => adminSt, claim: adminClaim, save: adminSave, del: adminDel } } };
     window.addEventListener('ddb-mascot-bonus', onBonus);
 }
