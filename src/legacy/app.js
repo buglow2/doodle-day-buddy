@@ -4158,8 +4158,12 @@ function DDBLibGrid({ content, onCommit, onSaveNew, page, onPage, title }) {
     const tryOurRedo = () => { const top = ourRedo.current[ourRedo.current.length - 1]; if (!top || top.t < lastFsEdit.current) return false; ourRedo.current.pop(); ignoreFs.current = Date.now() + 700; try { top.redo(); } catch (e) {} top.t = Date.now(); ourUndo.current.push(top); return true; };
     const fsSig = O.useRef(null); const onCh = O.useCallback(sheets => { if (sheets) lastRef.current = sheets; pendRef.current = true; try { if (shRegenRef.current) shRegenRef.current(); } catch (e) {} /* v561: 칸 내용·크기가 실제로 바뀐 경우만 '표 자체 편집'으로 봄(칸 클릭·선택 변경은 제외 → 필터 Ctrl+Z가 막히지 않게) */ try { const sh = (sheets || []).find(x => x && x.status == 1) || (sheets || [])[0]; if (sh) { const prev = fsSig.current, cur = { id: sh.id, d: sh.data, c: sh.config, m: sh.calcChain }; fsSig.current = cur; if (prev && prev.id === cur.id && (prev.d !== cur.d || prev.c !== cur.c) && Date.now() > ignoreFs.current) lastFsEdit.current = Date.now(); } } catch (e) {} }, []);
     const readNow = O.useCallback(() => { try { const ae = document.activeElement; if (ae && typeof ae.blur === "function") ae.blur(); } catch (e) {} let sheets = null; try { sheets = wbRef.current && wbRef.current.getAllSheets(); } catch (e) {} if (!sheets || !sheets.length) sheets = lastRef.current; return (sheets && sheets.length) ? ("DDBFS:" + JSON.stringify(sheets)) : null; }, []);
-    const doSaveNow = O.useCallback(() => { const c = readNow(); if (!c) return false; /* v630(사용자 요청): 저장 = 지금 탭에 그대로 저장(새 탭 안 만듦) */ if (onCommit) onCommit(c); else if (onSaveNew) onSaveNew(c); pendRef.current = false; setFlashSave(true); setTimeout(() => { try { setFlashSave(false); } catch (e) {} }, 1400); return true; }, [readNow, onSaveNew, onCommit]);
-    const doFlushCurrent = O.useCallback(() => { const c = readNow(); if (c && onCommit) onCommit(c); }, [readNow, onCommit]);
+    /* v632: 칸에 글을 쓰는 중(Enter 안 누름)에 💾·Ctrl+S를 누르면 그 글이 표에 안 들어간 채 저장되던 것 → 먼저 Enter를 대신 눌러 확정한 뒤 저장 */
+    const commitEdit = () => { try { const box = gridBoxRef.current; if (!box) return false; const ib = box.querySelector(".luckysheet-input-box"); if (!ib || String(ib.style.zIndex) !== "19") return false; const ed = box.querySelector("#luckysheet-rich-text-editor") || box.querySelector(".luckysheet-cell-input"); if (!ed) return false; ed.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true })); return true; } catch (e) { return false; } };
+    const saveAgainRef = O.useRef(null);
+    const doSaveNow = O.useCallback(() => { if (commitEdit()) { setTimeout(() => { try { saveAgainRef.current && saveAgainRef.current(); } catch (e) {} }, 120); return true; } const c = readNow(); if (!c) return false; /* v630(사용자 요청): 저장 = 지금 탭에 그대로 저장(새 탭 안 만듦) */ if (onCommit) onCommit(c); else if (onSaveNew) onSaveNew(c); pendRef.current = false; setFlashSave(true); setTimeout(() => { try { setFlashSave(false); } catch (e) {} }, 1400); return true; }, [readNow, onSaveNew, onCommit]);
+    saveAgainRef.current = () => { const c = readNow(); if (!c) return; if (onCommit) onCommit(c); else if (onSaveNew) onSaveNew(c); pendRef.current = false; setFlashSave(true); setTimeout(() => { try { setFlashSave(false); } catch (e) {} }, 1400); };
+    const doFlushCurrent = O.useCallback(() => { if (commitEdit()) { setTimeout(() => { const c = readNow(); if (c && onCommit) onCommit(c); }, 120); return; } const c = readNow(); if (c && onCommit) onCommit(c); }, [readNow, onCommit]);
     O.useEffect(() => { window.__ddbTblFlushNow = doFlushCurrent; return () => { if (window.__ddbTblFlushNow === doFlushCurrent) window.__ddbTblFlushNow = null; }; }, [doFlushCurrent]);
     const baseSig = O.useRef(null);
     const _tsig = O.useCallback(sheets => { try { return JSON.stringify((sheets || []).map(sh => { const out = []; (sh.data || []).forEach((r, ri) => (r || []).forEach((c, ci) => { if (c && (c.v != null || c.f || c.bg || c.fc || c.bl || c.it || c.ht != null || c.mc)) out.push([ri, ci, c.v, c.m, c.f, c.bg, c.fc, c.bl, c.it, c.fs, c.ht, c.vt, c.ct && c.ct.fa, c.mc && c.mc.rs]); })); const cf = sh.config || {}; return [sh.name, out, cf.merge || null, cf.borderInfo || null, cf.columnlen || null, sh.luckysheet_conditionformat_save || null]; })); } catch (e) { return null; } }, []);
@@ -7572,7 +7576,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.194";
+const DDB_VERSION = "1.00.195";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -9129,7 +9133,7 @@ function um({
                 title: "누르면 새 버전이 있는지 지금 확인 (" + DDB_VERSION + ")",
                 "data-ddb-vermark": "1",
                 onClick: () => window.dispatchEvent(new CustomEvent("ddb-check-update")),
-                children: "v631"
+                children: "v632"
             }), (() => {
                 const S = [{
                     k: "cal",
