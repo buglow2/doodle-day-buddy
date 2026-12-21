@@ -1332,7 +1332,9 @@ function ddbFortuneToMd(sheets) {
         return ddbGridToMd(headers, rows);
     } catch (e) { return null; }
 }
-function ddbLoadFortune(content) { const s = String(content || ""); if (s.startsWith("DDBFS:")) { try { const sheets = JSON.parse(s.slice(6)); if (Array.isArray(sheets) && sheets.length) return sheets; } catch (e) {} } return ddbMdToFortune(content); }
+/* v631: 저장해 둔 표(getAllSheets 결과)는 칸 내용이 'data'(2차원)에만 있고 'celldata'가 비어 있음 → 표 프로그램은 다시 열 때 celldata만 읽어 빈 표가 됐음. 열 때 data → celldata로 옮겨 줌(예전에 저장한 표도 되살아남) */
+function ddbFsFix(sheets) { return (sheets || []).map(sh => { if (!sh || typeof sh !== "object") return sh; const cd = Array.isArray(sh.celldata) ? sh.celldata : []; if (cd.length || !Array.isArray(sh.data)) return sh; const out = []; sh.data.forEach((row, r) => { (row || []).forEach((c, ci) => { if (c != null && (typeof c !== "object" || Object.keys(c).length)) out.push({ r, c: ci, v: c }); }); }); const n = { ...sh, celldata: out }; delete n.data; return n; }); }
+function ddbLoadFortune(content) { const s = String(content || ""); if (s.startsWith("DDBFS:")) { try { const sheets = JSON.parse(s.slice(6)); if (Array.isArray(sheets) && sheets.length) return ddbFsFix(sheets); } catch (e) {} } return ddbMdToFortune(content); }
 function ddbTabToMd(content) { const s = String(content || ""); if (s.startsWith("DDBFS:")) { try { return ddbFortuneToMd(JSON.parse(s.slice(6))) || ddbGridToMd(["열1"], []); } catch (e) { return ddbGridToMd(["열1"], []); } } return content; }
 const FS_FONTS = ["맑은 고딕", "굴림", "돋움", "바탕", "궁서", "Arial", "Times New Roman", "Courier New"];
 const FS_SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36, 48];
@@ -7570,7 +7572,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.193";
+const DDB_VERSION = "1.00.194";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -9127,7 +9129,7 @@ function um({
                 title: "누르면 새 버전이 있는지 지금 확인 (" + DDB_VERSION + ")",
                 "data-ddb-vermark": "1",
                 onClick: () => window.dispatchEvent(new CustomEvent("ddb-check-update")),
-                children: "v630"
+                children: "v631"
             }), (() => {
                 const S = [{
                     k: "cal",
