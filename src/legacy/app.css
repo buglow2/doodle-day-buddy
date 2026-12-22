@@ -79,3 +79,8 @@ html[data-ddbskin="workshop"] [data-ddb-float], html[data-ddbskin="workshop"] [d
 
 /* v550: 표(FortuneSheet) 자체 도구줄은 숨김 — 그림 넣기 단추만 안에 두고 [삽입] 탭이 대신 누름 */
 .fortune-toolbar{display:none!important}
+/* v635: 표 칸 드롭다운 목록 — 길면 스크롤 */
+#luckysheet-dataVerification-dropdown-List { max-height: 300px; overflow-y: auto; min-width: 90px; overscroll-behavior: contain; }
+[data-ddb-tbltab] [data-ddb-tblclose] { opacity: 0; transition: opacity .12s; }
+[data-ddb-tbltab]:hover [data-ddb-tblclose], [data-ddb-tblclose][data-ddb-on="1"] { opacity: 1; }
+[data-ddb-tblclose]:hover { background: rgba(239,68,68,.85); color: #fff !important; }
