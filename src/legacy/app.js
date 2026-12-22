@@ -3144,10 +3144,12 @@ async function ddbDwgTeamLogPush(act, items, job) {
 }
 async function ddbDwgTeamLogLoad(days) {
     const c = $a(); if (!c) return { err: "로그인하면 팀 발주 기록을 볼 수 있어요" }; const tm = await ddbTeamCur(); if (!tm) return { err: "팀이 없어요 — 상단 팀 관리에서 팀을 만들거나 초대를 받아 주세요" };
+    /* v634: 보기 등급 제한 — 허락 안 된 등급은 서버가 '내가 남긴 기록'만 줌 */
+    let note = ""; try { const { data: ok, error: e1 } = await c.rpc("team_dwglog_ok", { p_team: tm.team_id }); if (e1) { if (/function|does not exist|schema/i.test(String(e1.message || ""))) note = "ℹ 관리자가 team-dwg-log-perm.sql을 실행하면 등급별 보기 제한이 켜져요"; } else if (ok === false) note = "🔒 팀 전체 발주 기록은 관리자가 허락한 등급만 볼 수 있어요 — 지금은 내가 남긴 기록만 보여요"; } catch (e) {}
     const since = new Date(Date.now() - (days || 365) * 864e5).toISOString();
     const { data, error } = await c.from("team_dwg_log").select("id,by_email,act,job,items,at").eq("team_id", tm.team_id).gte("at", since).order("at", { ascending: false }).limit(3000);
     if (error) return { err: /does not exist|schema cache|relation/.test(String(error.message)) ? "관리자가 team-dwg-log.sql을 Supabase에서 한 번 실행해야 해요" : String(error.message || error), tm };
-    return { rows: data || [], tm };
+    return { rows: data || [], tm, note, limited: /^🔒/.test(note) };
 }
 // 기록 → 파일 이름·도면번호별 마지막 발주 { at, who, job }
 function ddbTdlOrderMap(rows) { const m = {}; (rows || []).forEach(r => { if (r.act !== "order") return; (r.items || []).forEach(it => { const ks = [String(it.name || "").toLowerCase(), it.no ? "#" + String(it.no).toUpperCase() : ""].filter(Boolean); ks.forEach(k => { if (!m[k]) m[k] = { at: r.at, who: ddbWho(r.by_email), job: r.job || "" }; }); }); }); return m; }
@@ -3171,7 +3173,7 @@ function DDBDwgTeamLog({ onClose, onFind }) {
             o.jsxs("select", { value: days, onChange: e => setDays(+e.target.value), style: sel, children: [[7, "최근 7일"], [30, "최근 30일"], [90, "최근 90일"], [365, "최근 1년"]].map(([v, l]) => o.jsx("option", { value: v, children: l }, v)) }),
             o.jsx("button", { onClick: load, style: { ...sel, cursor: "pointer" }, children: "↻ 새로" })
         ] }),
-        o.jsx("div", { style: { fontSize: 12, color: C.sub }, children: st.loading ? "불러오는 중…" : st.err ? "⚠ " + st.err : vis.length + "건 · 도면 " + totalItems + "개 · 도면집에서 ✉ 이메일로 보내기(ZIP)·발주 단계 출력을 하면 여기에 남아요. 이름을 누르면 도면집에서 찾아요." }),
+        o.jsx("div", { style: { fontSize: 12, color: C.sub }, children: st.loading ? "불러오는 중…" : st.err ? "⚠ " + st.err : (st.note ? st.note + " · " : "") + vis.length + "건 · 도면 " + totalItems + "개 · 도면집에서 ✉ 이메일로 보내기(ZIP)·발주 단계 출력을 하면 여기에 남아요. 이름을 누르면 도면집에서 찾아요." }),
         o.jsx("div", { style: { flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10 }, children: Object.keys(byDay).map(d => o.jsxs("div", { children: [
             o.jsx("div", { style: { fontSize: 13, fontWeight: 700, padding: "3px 6px", borderRadius: 5, background: "#232937", marginBottom: 4 }, children: "📅 " + d + " (" + ["일", "월", "화", "수", "목", "금", "토"][new Date(d + "T12:00:00").getDay()] + ") · " + byDay[d].length + "건" }),
             ...byDay[d].map(r => { const its = r.items || []; const op = !!open[r.id]; return o.jsxs("div", { "data-ddb-tdlrow": r.id, style: { padding: "6px 8px", borderRadius: 6, background: "rgba(255,255,255,.04)", marginBottom: 3, fontSize: 12.5 }, children: [
@@ -7129,12 +7131,15 @@ function DDBTeamModal() {
                     o.jsx("span", { className: "w-7 text-center", title: "팀 도면집 올리기·빼기", children: "도면" }),
                     o.jsx("span", { className: "w-7 text-center", title: "팀 문서함 올리기·빼기", children: "문서" }),
                     o.jsx("span", { className: "w-7 text-center", title: "팀 사진 올리기·빼기", children: "사진" }),
-                    o.jsx("span", { className: "w-7 text-center", title: "팀 업무 양식 올리기·고치기", children: "업무" })
+                    o.jsx("span", { className: "w-7 text-center", title: "팀 업무 양식 올리기·고치기", children: "업무" }),
+                    o.jsx("span", { className: "w-7 text-center", title: "📦 팀 전체 발주 기록 보기 (체크 안 된 등급은 자기가 남긴 기록만 봄)", children: "발주" })
                 ] }),
                 cfgDraft.map((row, ix) => o.jsxs("div", { className: "flex items-center gap-1", children: [
                     o.jsx("span", { className: "w-5 text-white/50 text-xs", children: row.lvl }),
                     o.jsx("input", { className: "flex-1 bg-white/10 border border-white/20 rounded px-1.5 py-1 text-white text-xs outline-none", value: row.name || "", onChange: e => updCfg(ix, "name", e.target.value) }),
-                    ["share", "event", "announce", "manage", "dwg", "doc", "photo", "wf"].map(cap => ["dwg", "doc", "photo"].indexOf(cap) >= 0 ? (() => { const L1 = Number(row.lvl) === 1; const cur = L1 ? 4 : row[cap + "_lv"] != null ? Number(row[cap + "_lv"]) : (row[cap] === undefined ? (row.share ? 4 : 3) : (row[cap] ? 4 : 3)); return o.jsx("select", { "data-ddb-acclv": cap + row.lvl, value: cur, disabled: L1, title: "0 숨김 · 1 보기만(워터마크·캡처·내려받기 막음) · 2 보기+표시(🖍 피드백) · 3 내려받기 · 4 올리기·관리", onChange: e => { const v = Number(e.target.value); updCfg(ix, cap + "_lv", v); updCfg(ix, cap, v >= 4); }, className: "w-7 bg-white/10 text-white text-[10px] rounded border border-white/20", style: { width: 44, padding: 0 }, children: [0, 1, 2, 3, 4].filter(v => !(Number(row.lvl) === 5 && v === 4)).map(v => o.jsx("option", { value: v, children: ["숨김", "보기", "표시", "받기", "관리"][v] }, v)) }, cap); })() : o.jsx("input", { type: "checkbox", className: "w-7", checked: Number(row.lvl) === 1 ? !0 : Number(row.lvl) === 5 ? !1 : (row[cap] === undefined && ["dwg", "doc", "photo", "wf"].indexOf(cap) >= 0 ? !!row.share : !!row[cap]), disabled: Number(row.lvl) === 1 || Number(row.lvl) === 5, onChange: e => updCfg(ix, cap, e.target.checked) }, cap))
+                    ["share", "event", "announce", "manage", "dwg", "doc", "photo", "wf"].map(cap => ["dwg", "doc", "photo"].indexOf(cap) >= 0 ? (() => { const L1 = Number(row.lvl) === 1; const cur = L1 ? 4 : row[cap + "_lv"] != null ? Number(row[cap + "_lv"]) : (row[cap] === undefined ? (row.share ? 4 : 3) : (row[cap] ? 4 : 3)); return o.jsx("select", { "data-ddb-acclv": cap + row.lvl, value: cur, disabled: L1, title: "0 숨김 · 1 보기만(워터마크·캡처·내려받기 막음) · 2 보기+표시(🖍 피드백) · 3 내려받기 · 4 올리기·관리", onChange: e => { const v = Number(e.target.value); updCfg(ix, cap + "_lv", v); updCfg(ix, cap, v >= 4); }, className: "w-7 bg-white/10 text-white text-[10px] rounded border border-white/20", style: { width: 44, padding: 0 }, children: [0, 1, 2, 3, 4].filter(v => !(Number(row.lvl) === 5 && v === 4)).map(v => o.jsx("option", { value: v, children: ["숨김", "보기", "표시", "받기", "관리"][v] }, v)) }, cap); })() : o.jsx("input", { type: "checkbox", className: "w-7", checked: Number(row.lvl) === 1 ? !0 : Number(row.lvl) === 5 ? !1 : (row[cap] === undefined && ["dwg", "doc", "photo", "wf"].indexOf(cap) >= 0 ? !!row.share : !!row[cap]), disabled: Number(row.lvl) === 1 || Number(row.lvl) === 5, onChange: e => updCfg(ix, cap, e.target.checked) }, cap)),
+                    /* v634: 📦 발주 기록 보기 — 따로 안 정했으면 1등급 켬·5등급 끔·나머지는 도면 '표시' 이상이면 켬(서버 team_dwglog_ok와 같은 규칙) */
+                    (() => { const L = Number(row.lvl); const dlv = row.dwg_lv != null ? Number(row.dwg_lv) : (row.dwg === undefined ? (row.share ? 4 : 3) : (row.dwg ? 4 : 3)); const cur = L === 1 ? !0 : row.dwglog !== undefined ? !!row.dwglog : (L >= 5 ? !1 : dlv >= 2); return o.jsx("input", { type: "checkbox", "data-ddb-dwglog": String(L), className: "w-7", checked: cur, disabled: L === 1, title: "📦 팀 전체 발주 기록 보기", onChange: e => updCfg(ix, "dwglog", e.target.checked) }, "dwglog"); })()
                 ] }, row.lvl)),
                 o.jsx("div", { className: "text-[11px] text-emerald-300/70 px-0.5", children: (() => { const cfg = (teamCfg && teamCfg.config) || []; const paid = members.filter(m => { if (m.is_owner) return !0; const e = cfg.find(x => Number(x.lvl) === Number(m.level)); return !!(e && (e.share || e.event || e.announce || e.manage)); }).length; const free = members.length - paid; return "\u{1F4BA} " + DDBTR("정규 좌석") + ": " + paid + DDBTR("명") + " \u00b7 " + DDBTR("보기 전용(무료)") + ": " + free + DDBTR("명"); })() }),
                 o.jsx("div", { className: "text-[10px] text-white/35 px-0.5 leading-snug", children: DDBTR("최하 등급(5)은 보기 전용·무료로 고정됩니다.") }),
@@ -7631,7 +7636,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.196";
+const DDB_VERSION = "1.00.197";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -9188,7 +9193,7 @@ function um({
                 title: "누르면 새 버전이 있는지 지금 확인 (" + DDB_VERSION + ")",
                 "data-ddb-vermark": "1",
                 onClick: () => window.dispatchEvent(new CustomEvent("ddb-check-update")),
-                children: "v633"
+                children: "v634"
             }), (() => {
                 const S = [{
                     k: "cal",
