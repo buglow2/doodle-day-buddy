@@ -73,6 +73,7 @@
 - FortuneSheet: `setCellValuesByRange`에 칸 수 다른 2차원 배열 넘기면 **앱 전체 멈춤** → 항상 직사각형.
 - FortuneSheet: `getSelection()` 한 칸 선택 시 끝값 null 가능 → 서식 코드는 반드시 `sel()`(=`ddbNormSel`) 경유.
 - FortuneSheet: getAllSheets()는 칸을 `data`에만 담고 `celldata`는 비어 있음 → 그대로 다시 넣으면 빈 표. 표 불러올 땐 반드시 ddbLoadFortune(ddbFsFix: data→celldata) 경유(v631).
+- FortuneSheet 수식: 한글 시트 이름은 따옴표 필수('시트'!A1), TRUE/FALSE는 TRUE()/FALSE(), TEXT는 우리가 붙인 함수(v633). calculateFormula는 결과를 현재 시트에 씀 → 그 시트 먼저 activateSheet. ref API는 옛 context를 붙잡으므로 매번 wbRef.current로.
 - FortuneSheet ref엔 setContext 없음 → `applyOp([{op:"add",id,path,value}])`. 테두리는 `setCellFormat(...,"bd",…)`. 저장 전 `document.activeElement.blur()`.
 - 표 창 안에 띄우는 덮개·안내·대화상자는 z-index 100105 이상(FortuneSheet 그림 200, 자체 대화상자 최대 100003 → 낮으면 그림 아래 깔림).
 - FortuneSheet는 window resize 신호에만 다시 그림 → 표 창 크기 바뀌면 resize 이벤트 보냄. mergeCells는 범위 '배열'.
@@ -130,6 +131,7 @@
 - **실기 확인 필요(v624) 캐릭터**: 목 소품 타원 맞춤(Spine2), 재롱(복싱·춤·수영 멘트), 🥽 물안경·🛟 수영 튜브(물에 반쯤 잠김 효과). **사용자 조치: `mascot-price-v624.sql`을 Supabase SQL Editor에서 1회 실행(새 소품 값표)**.
 - **실기 확인 필요(v628) 🏢 팀 발주 기록**: **사용자 조치: `team-dwg-log.sql`을 Supabase SQL Editor에서 1회 실행**. 도면집 '✉ 이메일로 보내기'(ZIP)=발주로 팀 기록, 카드 📦·IDW 미발주 표시. 기록 보기 권한은 팀원 전체(사용자 답 대기 — 등급 제한 원하면 정책 바꿈). 도면번호 꼬리표는 _CH 등 영문 1~4자만(v627).
 - **실기 확인 필요(v630~631) 표 창**: 저장 후 다시 열면 빈 표 되던 원인(data만 있고 celldata 없음) 고침(v631) · 저장=지금 탭(새 탭 안 만듦), 탭 오른쪽 클릭(저장·새 탭으로 복사·메모로 보내기·이름), 표 안 오른쪽 클릭 '고른 칸을 메모로 보내기'. 메모 표 IFERROR(v629).
+- **실기 확인 필요(v633) 표 창**: 인쇄 영역 파란 점선 상자(영역 시작부터), 열/행 머리글 경계 더블클릭 자동 맞춤, 엑셀 파일 불러오기·끌어 놓기(수식·시트·드롭다운·글꼴·테두리, 처음 열 때 다시 계산), 상단 표 바로가기=표 창 그 탭, 탭 오른쪽 클릭 📌 바로가기. 사용자 O링 계산기 파일로 다시 불러오기 필요(붙여넣은 탭은 수식 없음).
 - **실기 확인 필요(v605)**: BOM 입력 열 오른쪽 클릭(이름·체크박스↔수량·순서·지우기), 이미지 편집 Ctrl+C 복사(효과 넣은 뒤) — 이미지 Ctrl+C는 화면 확인 못 함.
 - **실기 확인 필요(v604)**: 🗓 근태(PC 팀공유문서 탭·상단 단추, 폰 업무 탭) — (SQL 실행 완료 — 사용자 12/9) → 근태 설정에서 (가)/(나)·결재 순서, 직원 현황 ✏로 부서·입사일·부서장·인사 지정. 실제 2계정 신청→결재→달력 확인 필요. 폰 설정 맨 밑 앱 주소 → `mobile/deploy.bat`/업데이트 후. 폰 아침 알림에 결재 대기 넣기는 아직(APK 필요).
 - **실기 확인 필요(v602)**: DXF 선명 미리보기·선 출력(새 설치본 필요 — 도우미 helper.mjs 바뀜). 레이저 DXF 2개는 도우미로 정상 확인.
