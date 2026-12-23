@@ -3442,6 +3442,8 @@ function DDBWorkForm() {
     const [fMenu, setFMenu] = O.useState(null); const [xMenu, setXMenu] = O.useState(null);
     const [bomQ, setBomQ] = O.useState({});
     const [bomF, setBomF] = O.useState({});
+    const [bomK, setBomK] = O.useState(() => { try { return JSON.parse(localStorage.getItem("ddb_wf_bomk") || "{}"); } catch (e) { return {}; } }); /* v636: BOM 종류(판금·시판품…) 숨김 — 건마다 기억 */
+    O.useEffect(() => { try { localStorage.setItem("ddb_wf_bomk", JSON.stringify(bomK)); } catch (e) {} }, [bomK]);
     const [sumMode, setSumMode] = O.useState({});
     const [sumMore, setSumMore] = O.useState({});
     const [tv, setTv] = O.useState(null);
@@ -3556,7 +3558,9 @@ function DDBWorkForm() {
             remove: () => setAsk({ msg: "'" + col + "' 열을 지울까요? (양식에서도 빠져요 · 이 열에 적은 값은 화면에서 사라져요)", ok: () => { updBk(b => { const a = xcOf(b).filter(c => c !== col); const t = { ...xtOf(b) }; delete t[col]; return { ...b, opts: a, optT: t, optNone: !a.length }; }, bk.label + "에서 '" + col + "' 열 지움"); flash("'" + col + "' 열을 지웠어요"); } }) });
         const onHead = (e, col, ci) => { e.preventDefault(); e.stopPropagation(); setXMenu({ x: e.clientX, y: e.clientY, ...xcOps(col, ci) }); };
         const okN = rs.filter(r => r.ok).length, diffN = rs.filter(diffOf).length;
-        const vis = rs.filter(r => (fl === "all" || (fl === "no" && !r.ok) || (fl === "ok" && r.ok) || (fl === "diff" && diffOf(r))) && (!q || ddbKoMatch((r.c || []).join(" "), q)));
+        const kci = cs.findIndex(c => /^(종류|구분|분류|TYPE|CATEGORY)$/i.test(String(c || "").trim())); const kOf = r => kci >= 0 ? (String(((r.c || [])[kci]) || "").trim() || "(빈칸)") : ""; const kHide = bomK[key] || []; const kinds = []; if (kci >= 0) { const cnt = {}; rs.forEach(r => { const k = kOf(r); if (!(k in cnt)) { cnt[k] = 0; kinds.push(k); } cnt[k]++; }); kinds.cnt = cnt; }
+        const kToggle = (k, only) => setBomK(m => { const cur = m[key] || []; let nx; if (only) nx = kinds.filter(x => x !== k); else nx = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat([k]); return { ...m, [key]: nx }; });
+        const vis = rs.filter(r => (kci < 0 || !kHide.includes(kOf(r))) && (fl === "all" || (fl === "no" && !r.ok) || (fl === "ok" && r.ok) || (fl === "diff" && diffOf(r))) && (!q || ddbKoMatch((r.c || []).join(" "), q)));
         const fb = (k, l, n) => btn(l + " " + n, () => setBomF(m => ({ ...m, [key]: k })), { fontSize: 11, padding: "1px 8px", ...(fl === k ? { borderColor: C.acc, background: "rgba(96,165,250,.22)" } : {}) }, "", { "data-ddb-wfbomf": k });
         window.__ddbBomLd = bomLd; bomLd.current[j.id + "|" + s.id] = f => fromFile(f); const fromFile = async f => { if (!f) return; if (!/\.(xlsx|xls|csv|txt|tsv)$/i.test(f.name)) { flash("BOM 칸에는 엑셀(xlsx·xls)·CSV 파일을 놓아 주세요"); return; } const buf = await f.arrayBuffer(); const rows = /\.(txt|tsv)$/i.test(f.name) ? ddbRowsFromText(new TextDecoder().decode(new Uint8Array(buf))) : ddbRowsFromFile(buf, f.name); if (!rows || !rows.length) { flash("파일에서 표를 못 읽었어요"); return; } load(rows, f.name); };
         return o.jsxs("div", { "data-ddb-wfbom": bk.label, ref: el => { if (el) el.__ddbBomPaste = cd => { const rows = ddbClipRows(cd); if (rows.length) { load(rows, "붙여넣기"); return true; } return false; }; }, onDragOver: e => { try { if (Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0) { e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = "copy"; } } catch (er) {} }, onDrop: e => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (!f) return; e.preventDefault(); e.stopPropagation(); fromFile(f); }, style: { marginTop: 7 }, children: [
@@ -3568,6 +3572,8 @@ function DDBWorkForm() {
                 rs.length ? btn("비우기", () => setAsk({ msg: bk.label + " " + rs.length + "줄을 비울까요?", ok: () => setBlock(j.id, s.id, bk.id, () => ({ cols: [], rows: [] }), bk.label + " 비움") }), { fontSize: 11.5 }) : null
             ] }),
             rs.length ? o.jsxs("div", { style: { display: "flex", gap: 5, alignItems: "center", flexWrap: "wrap", marginTop: 5 }, children: [o.jsx("input", { value: q, placeholder: "🔍 부품 찾기 (초성도 돼요)", onChange: e => { const nv = e.target.value; setBomQ(m => ({ ...m, [key]: nv })); }, style: { fontSize: 12, padding: "2px 7px", width: 180, background: "#151a22", color: C.tx, border: "1px solid rgba(255,255,255,.25)", borderRadius: 5 } }), fb("all", "전체", rs.length), fb("no", "확인 안 한 것", rs.length - okN), fb("ok", "확인한 것", okN), diffN ? fb("diff", "수량 다른 것", diffN) : null, o.jsx("span", { style: { flex: 1 } }), o.jsx("input", { "data-ddb-wfbomaddcol": "1", placeholder: "＋ 열 (Enter)", title: "입력 열 더하기 (예: 입고, 검수)", onKeyDown: e => { if (e.key === "Enter" && !(e.nativeEvent && e.nativeEvent.isComposing)) { e.preventDefault(); const vv = e.currentTarget.value; e.currentTarget.value = ""; addXc(vv); } }, style: { width: 96, fontSize: 12, padding: "2px 8px", borderRadius: 12, border: "1px dashed rgba(255,255,255,.45)", background: "transparent", color: C.tx } }), vis.some(r => !r.ok) ? btn("☑ 보이는 " + vis.filter(r => !r.ok).length + "개 확인", () => { const ids = vis.filter(r => !r.ok).map(r => r.id); setBlock(j.id, s.id, bk.id, old => ({ ...(old || {}), rows: ((old || {}).rows || []).map(r => ids.indexOf(r.id) >= 0 ? { ...r, ok: true, okAt: ddbWfNow() } : r) }), bk.label + " " + ids.length + "개 발주 확인"); }, { fontSize: 11 }) : null] }) : null,
+            /* v636: 종류별로 보기 — 체크 끄면 숨김, 오른쪽 클릭 = 그것만 보기 */
+            rs.length && kinds.length > 1 ? o.jsxs("div", { "data-ddb-wfbomkinds": "1", style: { display: "flex", gap: 5, alignItems: "center", flexWrap: "wrap", marginTop: 5, fontSize: 12 }, children: [o.jsx("span", { style: { color: C.sub }, children: "종류:" }), ...kinds.map(k => { const on = !kHide.includes(k); return o.jsxs("label", { "data-ddb-wfbomkind": k, onContextMenu: e => { e.preventDefault(); kToggle(k, true); }, title: "체크 끄면 숨김 · 오른쪽 클릭: '" + k + "'만 보기", style: { display: "inline-flex", alignItems: "center", gap: 4, padding: "1px 8px", borderRadius: 12, cursor: "pointer", border: "1px solid " + (on ? "rgba(96,165,250,.6)" : "rgba(255,255,255,.2)"), background: on ? "rgba(96,165,250,.15)" : "transparent", color: on ? C.tx : C.sub }, children: [o.jsx("input", { type: "checkbox", checked: on, onChange: () => kToggle(k), style: { width: 13, height: 13, margin: 0 } }), k + " " + kinds.cnt[k]] }, k); }), kHide.length ? btn("모두 보기", () => setBomK(m => ({ ...m, [key]: [] })), { fontSize: 11, padding: "1px 8px" }) : null] }) : null,
             rs.length ? bomTable(cs, vis, ed, 360, xc, xt, onHead) : null
         ] }); };
     /* ---------- v580: 한눈에 보기 — 마감한 건은 이 화면이 먼저: 어떤 장비·부위, 어떤 도면이 발주 나갔고 뭐가 잘못됐는지, BOM ---------- */
@@ -6105,8 +6111,41 @@ function DDBStorageGuard() {
         const t0 = setTimeout(run, 8000); const iv = setInterval(run, 10 * 60e3);
         return () => { clearTimeout(t0); clearInterval(iv); };
     }, []);
-    if (!warn) return null;
-    return Rr.createPortal(o.jsx("div", { onClick: () => setWarn(0), style: { position: "fixed", bottom: 14, left: "50%", transform: "translateX(-50%)", zIndex: 2147483600, background: "#7f1d1d", border: "1px solid #ef4444", color: "#fff", padding: "8px 14px", borderRadius: 10, fontSize: 13, cursor: "pointer" }, children: "⚠️ 앱 저장 공간이 거의 찼어요 (" + (warn / 1e6).toFixed(1) + "MB / 약 10MB). 설정 → 백업·복구에서 백업을 받아 두세요. (눌러서 닫기)" }), document.body);
+    const [view, setView] = O.useState(false);
+    O.useEffect(() => { const h = () => setView(true); window.addEventListener("ddb-storage-view", h); return () => window.removeEventListener("ddb-storage-view", h); }, []);
+    return o.jsxs(o.Fragment, { children: [view ? o.jsx(DDBStorageView, { onClose: () => { setView(false); const u = ddbLsBytes(); setWarn(u > 8e6 ? u : 0); } }) : null,
+        warn && !view ? Rr.createPortal(o.jsxs("div", { "data-ddb-lswarn": "1", style: { position: "fixed", bottom: 14, left: "50%", transform: "translateX(-50%)", zIndex: 2147483600, background: "#7f1d1d", border: "1px solid #ef4444", color: "#fff", padding: "8px 10px 8px 14px", borderRadius: 10, fontSize: 13, display: "flex", alignItems: "center", gap: 10 }, children: ["⚠️ 앱 저장 공간이 거의 찼어요 (" + (warn / 1e6).toFixed(1) + "MB / 약 10MB)", o.jsx("button", { onClick: () => setView(true), style: { background: "#fff", color: "#7f1d1d", border: "none", borderRadius: 6, padding: "3px 10px", fontWeight: 700, cursor: "pointer" }, children: "🔍 무엇이 차지하는지 보기·정리" }), o.jsx("button", { onClick: () => setWarn(0), title: "닫기", style: { background: "transparent", color: "#fff", border: "none", cursor: "pointer", fontSize: 14 }, children: "✕" })] }), document.body) : null] });
+}
+/* v636: 저장 공간 보기 — localStorage(약 10MB 한도)를 무엇이 차지하는지 크기순으로 보여 주고, 안전한 것만 정리 */
+const DDB_LS_NAMES = { doodle_day_buddy_v1: "앱 전체 데이터(메모·일정·설정 등)", ddb_tables: "표 창의 표(탭)", ddb_autobak_v1: "자동 백업 사본(로그인 전 데이터 보호용)", ddb_trash: "휴지통", ddb_cap_recent: "최근 캡처", ddb_tdoc_folder: "팀 문서 폴더" };
+const DDB_ST_NAMES = { memoTabs: "메모 탭(모든 메모)", aiDaily: "AI메모(날짜별)", events: "일정", feedbackMemos: "피드백 메모", ddays: "D-Day", settings: "설정 전체", transactions: "가계부", todos: "할 일" };
+const DDB_SET_NAMES = { dwgLib: "📐 도면집 목록", wf: "📋 업무 양식(진행 건·BOM 포함)", otLog: "야근 일지", quickActions: "상단 바로가기", capture: "캡처 설정", timers: "타이머", alarms: "알람", holidays: "공휴일" };
+function ddbFmtB(n) { return n >= 1e6 ? (n / 1e6).toFixed(2) + "MB" : n >= 1e3 ? Math.round(n / 1e3) + "KB" : n + "B"; }
+function DDBStorageView({ onClose }) {
+    const [tick, setTick] = O.useState(0); const [msg, setMsg] = O.useState("");
+    const info = O.useMemo(() => { const keys = []; let total = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i) || ""; const v = localStorage.getItem(k) || ""; const n = (k.length + v.length) * 2; total += n; keys.push({ k, n }); } } catch (e) {} keys.sort((a, b) => b.n - a.n);
+        const groups = {}; keys.forEach(x => { const m = x.k.match(/^(ddb_act_|ddb_imgbig_|ddb_fw_|ddb_xlmode_)/); if (m) { groups[m[1]] = groups[m[1]] || { k: m[1] + "…", n: 0, c: 0, prefix: m[1] }; groups[m[1]].n += x.n; groups[m[1]].c++; } });
+        const singles = keys.filter(x => !/^(ddb_act_|ddb_imgbig_|ddb_fw_|ddb_xlmode_)/.test(x.k)); const list = singles.concat(Object.values(groups)).sort((a, b) => b.n - a.n).slice(0, 14);
+        let parts = [], sparts = []; try { const st = JSON.parse(localStorage.getItem(Ef) || "{}"); parts = Object.keys(st).map(k => ({ k, n: JSON.stringify(st[k] || "").length * 2 })).sort((a, b) => b.n - a.n).slice(0, 8); const se = st.settings || {}; sparts = Object.keys(se).map(k => ({ k, n: JSON.stringify(se[k] || "").length * 2 })).sort((a, b) => b.n - a.n).slice(0, 8); } catch (e) {}
+        return { total, list, parts, sparts }; }, [tick]);
+    const bar = (n, max) => o.jsx("div", { style: { height: 6, borderRadius: 3, background: "rgba(255,255,255,.12)", marginTop: 3 }, children: o.jsx("div", { style: { width: Math.max(2, Math.min(100, n / Math.max(1, max) * 100)) + "%", height: 6, borderRadius: 3, background: n > 2e6 ? "#ef4444" : n > 5e5 ? "#f59e0b" : "#38bdf8" } }) });
+    const delAutobak = async () => { try { const raw = localStorage.getItem("ddb_autobak_v1"); if (raw) { const rec = JSON.parse(raw); await ddbBakPut(rec); const back = await ddbBakGet(); if (!back || !back.data) { setMsg("⚠ 다른 보관함으로 옮기지 못해서 그대로 뒀어요"); return; } } localStorage.removeItem("ddb_autobak_v1"); setMsg("✅ 자동 백업 사본을 큰 보관함(IndexedDB)으로 옮기고 여기서는 비웠어요 — 복구는 그대로 가능"); setTick(t => t + 1); } catch (e) { setMsg("⚠ " + e.message); } };
+    const delPrefix = (pf, label) => { try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.indexOf(pf) === 0) localStorage.removeItem(k); } setMsg("✅ " + label + " 비웠어요"); setTick(t => t + 1); } catch (e) {} };
+    const row = (x, name, act, max) => o.jsxs("div", { "data-ddb-lsrow": x.k, style: { padding: "6px 2px", borderBottom: "1px solid rgba(255,255,255,.08)" }, children: [o.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8 }, children: [o.jsx("span", { style: { flex: 1, color: "#fff", fontSize: 12.5 }, children: name }), o.jsx("span", { style: { color: "rgba(255,255,255,.85)", fontSize: 12, fontFamily: "monospace" }, children: ddbFmtB(x.n) }), act] }), bar(x.n, max)] });
+    const btn = (lab, fn) => o.jsx("button", { onClick: fn, style: { background: "#2563eb", color: "#fff", border: "none", borderRadius: 6, padding: "2px 8px", fontSize: 11.5, cursor: "pointer" }, children: lab });
+    const max = info.list.length ? info.list[0].n : 1;
+    return o.jsx(DDBFloatWin, { id: "lsview", title: "💾 앱 저장 공간 보기", onClose, init: () => ({ x: Math.max(20, innerWidth / 2 - 280), y: 60, w: 560, h: Math.min(innerHeight - 100, 680) }), children: o.jsxs("div", { style: { padding: 12, color: "#fff", fontSize: 13, overflowY: "auto", height: "100%", boxSizing: "border-box" }, children: [
+        o.jsxs("div", { style: { fontSize: 15, fontWeight: 700 }, children: ["사용 중 ", ddbFmtB(info.total), " / 약 10MB"] }), bar(info.total, 1e7),
+        o.jsx("div", { style: { fontSize: 12, color: "rgba(255,255,255,.85)", margin: "6px 0 10px", lineHeight: 1.5 }, children: "이 공간이 가득 차면 새로 쓴 내용이 저장되지 않아요. 그림·도면 원본은 다른 큰 보관함에 있어서 여기엔 안 잡혀요. 아래 목록을 화면 캡처해서 보내 주시면 원인을 정확히 고칠 수 있어요." }),
+        msg ? o.jsx("div", { style: { background: "rgba(16,185,129,.2)", padding: "6px 8px", borderRadius: 6, fontSize: 12, marginBottom: 8 }, children: msg }) : null,
+        o.jsx("div", { style: { fontWeight: 700, margin: "6px 0 2px" }, children: "▶ 크게 차지하는 것" }),
+        ...info.list.map(x => row(x, (DDB_LS_NAMES[x.k] || (x.prefix === "ddb_act_" ? "활동 기록(날짜별 " + x.c + "개)" : x.prefix === "ddb_imgbig_" ? "옛 방식 그림(" + x.c + "개)" : x.prefix === "ddb_fw_" ? "창 위치·크기 기억(" + x.c + "개)" : x.prefix ? x.k : x.k)) + (DDB_LS_NAMES[x.k] ? "" : ""), x.k === "ddb_autobak_v1" ? btn("옮기고 비우기", delAutobak) : x.prefix === "ddb_act_" ? btn("비우기", () => delPrefix("ddb_act_", "활동 기록")) : x.prefix === "ddb_imgbig_" ? btn("비우기", () => delPrefix("ddb_imgbig_", "옛 그림 사본")) : x.k === "ddb_cap_recent" ? btn("비우기", () => { localStorage.removeItem("ddb_cap_recent"); setTick(t => t + 1); }) : null, max)),
+        info.parts.length ? o.jsx("div", { style: { fontWeight: 700, margin: "12px 0 2px" }, children: "▶ '앱 전체 데이터' 안에서" }) : null,
+        ...info.parts.map(x => row({ ...x, k: "st." + x.k }, DDB_ST_NAMES[x.k] || x.k, null, info.parts[0].n)),
+        info.sparts.length ? o.jsx("div", { style: { fontWeight: 700, margin: "12px 0 2px" }, children: "▶ '설정 전체' 안에서" }) : null,
+        ...info.sparts.map(x => row({ ...x, k: "set." + x.k }, DDB_SET_NAMES[x.k] || x.k, null, info.sparts[0].n)),
+        o.jsx("div", { style: { marginTop: 10, display: "flex", gap: 8 }, children: [btn("🔄 다시 재기", () => setTick(t => t + 1))] })
+    ] }) });
 }
 function DDBRecoverBanner() {
     const { state, dispatch } = vt();
@@ -7645,7 +7684,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.198";
+const DDB_VERSION = "1.00.199";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -9202,7 +9241,7 @@ function um({
                 title: "누르면 새 버전이 있는지 지금 확인 (" + DDB_VERSION + ")",
                 "data-ddb-vermark": "1",
                 onClick: () => window.dispatchEvent(new CustomEvent("ddb-check-update")),
-                children: "v635"
+                children: "v636"
             }), (() => {
                 const S = [{
                     k: "cal",
