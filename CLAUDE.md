@@ -74,6 +74,7 @@
 - FortuneSheet: `getSelection()` 한 칸 선택 시 끝값 null 가능 → 서식 코드는 반드시 `sel()`(=`ddbNormSel`) 경유.
 - FortuneSheet: getAllSheets()는 칸을 `data`에만 담고 `celldata`는 비어 있음 → 그대로 다시 넣으면 빈 표. 표 불러올 땐 반드시 ddbLoadFortune(ddbFsFix: data→celldata) 경유(v631).
 - FortuneSheet 수식: 한글 시트 이름은 따옴표 필수('시트'!A1), TRUE/FALSE는 TRUE()/FALSE(), TEXT는 우리가 붙인 함수(v633). calculateFormula는 결과를 현재 시트에 씀 → 그 시트 먼저 activateSheet. ref API는 옛 context를 붙잡으므로 매번 wbRef.current로.
+- 앱 데이터 저장은 v637부터 Hv→IndexedDB(bak/state)+localStorage 예비(1.6M자 이하만). 시작은 main.jsx `ddbBootLoad` 뒤 렌더 → 앱 데이터 원문이 필요하면 localStorage.getItem(Ef) 말고 `ddbStateRaw()`/`window.__ddbLastRaw`. 다시 시작 전엔 `ddbStateFlushWait()`.
 - FortuneSheet ref엔 setContext 없음 → `applyOp([{op:"add",id,path,value}])`. 테두리는 `setCellFormat(...,"bd",…)`. 저장 전 `document.activeElement.blur()`.
 - 표 창 안에 띄우는 덮개·안내·대화상자는 z-index 100105 이상(FortuneSheet 그림 200, 자체 대화상자 최대 100003 → 낮으면 그림 아래 깔림).
 - FortuneSheet는 window resize 신호에만 다시 그림 → 표 창 크기 바뀌면 resize 이벤트 보냄. mergeCells는 범위 '배열'.
@@ -134,8 +135,7 @@
 - **실기 확인 필요(v630~631) 표 창**: 저장 후 다시 열면 빈 표 되던 원인(data만 있고 celldata 없음) 고침(v631) · 저장=지금 탭(새 탭 안 만듦), 탭 오른쪽 클릭(저장·새 탭으로 복사·메모로 보내기·이름), 표 안 오른쪽 클릭 '고른 칸을 메모로 보내기'. 메모 표 IFERROR(v629).
 - **실기 확인 필요(v633) 표 창**: 인쇄 영역 파란 점선 상자(영역 시작부터), 열/행 머리글 경계 더블클릭 자동 맞춤, 엑셀 파일 불러오기·끌어 놓기(수식·시트·드롭다운·글꼴·테두리, 처음 열 때 다시 계산), 상단 표 바로가기=표 창 그 탭, 탭 오른쪽 클릭 📌 바로가기. 사용자 O링 계산기 파일로 다시 불러오기 필요(붙여넣은 탭은 수식 없음).
 - **실기 확인 필요(v635)**: 표 드롭다운 목록 스크롤·휠, 표 탭 ✕·＋ 새 탭, 맨 위 줄 👤개인/🏢팀 토글(로그인 상태 전환은 화면 확인 못 함).
-- **급함(v636) 저장 공간 8.5MB/10MB**: 경고의 '🔍 보기·정리' 창 캡처를 사용자에게 받아 원인 확정 → 큰 것(도면집·업무 양식 등)을 IndexedDB로 옮기는 작업 필요. BOM 종류별 보기(v636) 화면 확인 필요.
-- **계획 제안·답 대기(v636)**: ① 업무(BOM) 떠 있는 단추+BOM 도감 목록 ② 도면집 ZIP 끌어 놓기 → DWG NO·TITLE·MAT'L·QTY·특이사항 목록·A4 1장 엑셀·보낸 곳(연구실·조립실·가공실·발주 사용자 등록) 기록.
+- **실기 확인 필요(v636~640)**: 저장 공간 — 앱 데이터는 v637부터 IndexedDB(작은 보관함 10MB 한도는 Chromium 고정), 설정 → 백업·복구 '📥 백업 파일로 받기'. BOM 종류 칩(업무 양식). 📐 도면집 '📦 발주 꾸러미'(ZIP 끌어 놓기 → 표제란·특이사항 목록·A4 엑셀·보낸 곳 기록, v638 — 표제란은 새 설치본 도우미 필요). 📋 BOM 도감+떠 있는 아이콘(v639). 🔒 팀 도면집 폴더별 보기 권한(v640) — **사용자 조치: `team-dwg-folder-perm.sql` Supabase에서 1회 실행**(team-dwg-log-perm.sql 다음에).
 - **실기 확인 필요(v605)**: BOM 입력 열 오른쪽 클릭(이름·체크박스↔수량·순서·지우기), 이미지 편집 Ctrl+C 복사(효과 넣은 뒤) — 이미지 Ctrl+C는 화면 확인 못 함.
 - **실기 확인 필요(v604)**: 🗓 근태(PC 팀공유문서 탭·상단 단추, 폰 업무 탭) — (SQL 실행 완료 — 사용자 12/9) → 근태 설정에서 (가)/(나)·결재 순서, 직원 현황 ✏로 부서·입사일·부서장·인사 지정. 실제 2계정 신청→결재→달력 확인 필요. 폰 설정 맨 밑 앱 주소 → `mobile/deploy.bat`/업데이트 후. 폰 아침 알림에 결재 대기 넣기는 아직(APK 필요).
 - **실기 확인 필요(v602)**: DXF 선명 미리보기·선 출력(새 설치본 필요 — 도우미 helper.mjs 바뀜). 레이저 DXF 2개는 도우미로 정상 확인.
