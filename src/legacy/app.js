@@ -4981,7 +4981,7 @@ async function ddbKvPut(k, rec) { try { const db = await ddbImgDb(); await new P
 async function ddbKvGet(k) { try { const db = await ddbImgDb(); return await new Promise(res => { const rq = db.transaction("bak").objectStore("bak").get(k); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null); }); } catch (e) { return null; } }
 async function ddbBakGet() { try { const db = await ddbImgDb(); return await new Promise(res => { const rq = db.transaction("bak").objectStore("bak").get("autobak"); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null); }); } catch (e) { return null; } }
 function ddbCountData(d) { try { d = d || {}; return (d.events || []).length + (d.ddays || []).length + (d.todos || []).length + (d.memoTabs || []).reduce((t, x) => t + ((x && x.items) || []).length, 0) + (d.memoTabs || []).filter(x => x && x.aiText && String(x.aiText).trim()).length; } catch (e) { return 0; } }
-try { setTimeout(() => ddbMigrateLegacyImgs(), 1500); } catch (e) {}
+try { setTimeout(() => ddbMigrateLegacyImgs(), 1500); setTimeout(() => ddbMigrateAutobak(), 5000); } catch (e) {}
 async function ddbGetFullImg(day, thumb) { try { const db = await ddbImgDb(); return await new Promise(res => { const rq = db.transaction("full").objectStore("full").get(day + "|" + ddbHashStr(thumb)); rq.onsuccess = () => res(rq.result ? rq.result.url : null); rq.onerror = () => res(null); }).then(u => u || ddbPhotoCloudGet(day, ddbHashStr(thumb))); } catch (e) { return null; } }
 // 동기화용 작은 그림(목록·다른 기기용) — 예전 150~200px 저화질 → 320px 선명하게
 function ddbMakeThumb(img, maxW, maxH, q) { const r = Math.min((maxW || 240) / img.width, (maxH || 300) / img.height, 1) || 1; const cv = document.createElement("canvas"); cv.width = Math.max(1, Math.round(img.width * r)); cv.height = Math.max(1, Math.round(img.height * r)); const g = cv.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, cv.width, cv.height); return cv.toDataURL("image/jpeg", q || 0.62); }
@@ -6114,7 +6114,7 @@ function DDBStorageGuard() {
     const [view, setView] = O.useState(false);
     O.useEffect(() => { const h = () => setView(true); window.addEventListener("ddb-storage-view", h); return () => window.removeEventListener("ddb-storage-view", h); }, []);
     return o.jsxs(o.Fragment, { children: [view ? o.jsx(DDBStorageView, { onClose: () => { setView(false); const u = ddbLsBytes(); setWarn(u > 8e6 ? u : 0); } }) : null,
-        warn && !view ? Rr.createPortal(o.jsxs("div", { "data-ddb-lswarn": "1", style: { position: "fixed", bottom: 14, left: "50%", transform: "translateX(-50%)", zIndex: 2147483600, background: "#7f1d1d", border: "1px solid #ef4444", color: "#fff", padding: "8px 10px 8px 14px", borderRadius: 10, fontSize: 13, display: "flex", alignItems: "center", gap: 10 }, children: ["⚠️ 앱 저장 공간이 거의 찼어요 (" + (warn / 1e6).toFixed(1) + "MB / 약 10MB)", o.jsx("button", { onClick: () => setView(true), style: { background: "#fff", color: "#7f1d1d", border: "none", borderRadius: 6, padding: "3px 10px", fontWeight: 700, cursor: "pointer" }, children: "🔍 무엇이 차지하는지 보기·정리" }), o.jsx("button", { onClick: () => setWarn(0), title: "닫기", style: { background: "transparent", color: "#fff", border: "none", cursor: "pointer", fontSize: 14 }, children: "✕" })] }), document.body) : null] });
+        warn && !view ? Rr.createPortal(o.jsxs("div", { "data-ddb-lswarn": "1", style: { position: "fixed", bottom: 14, left: "50%", transform: "translateX(-50%)", zIndex: 2147483600, background: "#7f1d1d", border: "1px solid #ef4444", color: "#fff", padding: "8px 10px 8px 14px", borderRadius: 10, fontSize: 13, display: "flex", alignItems: "center", gap: 10 }, children: ["⚠️ 작은 보관함이 거의 찼어요 (" + (warn / 1e6).toFixed(1) + "MB / 약 10MB)", o.jsx("button", { onClick: () => setView(true), style: { background: "#fff", color: "#7f1d1d", border: "none", borderRadius: 6, padding: "3px 10px", fontWeight: 700, cursor: "pointer" }, children: "🔍 무엇이 차지하는지 보기·정리" }), o.jsx("button", { onClick: () => setWarn(0), title: "닫기", style: { background: "transparent", color: "#fff", border: "none", cursor: "pointer", fontSize: 14 }, children: "✕" })] }), document.body) : null] });
 }
 /* v636: 저장 공간 보기 — localStorage(약 10MB 한도)를 무엇이 차지하는지 크기순으로 보여 주고, 안전한 것만 정리 */
 const DDB_LS_NAMES = { doodle_day_buddy_v1: "앱 전체 데이터(메모·일정·설정 등)", ddb_tables: "표 창의 표(탭)", ddb_autobak_v1: "자동 백업 사본(로그인 전 데이터 보호용)", ddb_trash: "휴지통", ddb_cap_recent: "최근 캡처", ddb_tdoc_folder: "팀 문서 폴더" };
@@ -6126,7 +6126,7 @@ function DDBStorageView({ onClose }) {
     const info = O.useMemo(() => { const keys = []; let total = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i) || ""; const v = localStorage.getItem(k) || ""; const n = (k.length + v.length) * 2; total += n; keys.push({ k, n }); } } catch (e) {} keys.sort((a, b) => b.n - a.n);
         const groups = {}; keys.forEach(x => { const m = x.k.match(/^(ddb_act_|ddb_imgbig_|ddb_fw_|ddb_xlmode_)/); if (m) { groups[m[1]] = groups[m[1]] || { k: m[1] + "…", n: 0, c: 0, prefix: m[1] }; groups[m[1]].n += x.n; groups[m[1]].c++; } });
         const singles = keys.filter(x => !/^(ddb_act_|ddb_imgbig_|ddb_fw_|ddb_xlmode_)/.test(x.k)); const list = singles.concat(Object.values(groups)).sort((a, b) => b.n - a.n).slice(0, 14);
-        let parts = [], sparts = []; try { const st = JSON.parse(localStorage.getItem(Ef) || "{}"); parts = Object.keys(st).map(k => ({ k, n: JSON.stringify(st[k] || "").length * 2 })).sort((a, b) => b.n - a.n).slice(0, 8); const se = st.settings || {}; sparts = Object.keys(se).map(k => ({ k, n: JSON.stringify(se[k] || "").length * 2 })).sort((a, b) => b.n - a.n).slice(0, 8); } catch (e) {}
+        let parts = [], sparts = []; try { const st = JSON.parse(window.__ddbLastRaw || localStorage.getItem(Ef) || "{}"); parts = Object.keys(st).map(k => ({ k, n: JSON.stringify(st[k] || "").length * 2 })).sort((a, b) => b.n - a.n).slice(0, 8); const se = st.settings || {}; sparts = Object.keys(se).map(k => ({ k, n: JSON.stringify(se[k] || "").length * 2 })).sort((a, b) => b.n - a.n).slice(0, 8); } catch (e) {}
         return { total, list, parts, sparts }; }, [tick]);
     const bar = (n, max) => o.jsx("div", { style: { height: 6, borderRadius: 3, background: "rgba(255,255,255,.12)", marginTop: 3 }, children: o.jsx("div", { style: { width: Math.max(2, Math.min(100, n / Math.max(1, max) * 100)) + "%", height: 6, borderRadius: 3, background: n > 2e6 ? "#ef4444" : n > 5e5 ? "#f59e0b" : "#38bdf8" } }) });
     const delAutobak = async () => { try { const raw = localStorage.getItem("ddb_autobak_v1"); if (raw) { const rec = JSON.parse(raw); await ddbBakPut(rec); const back = await ddbBakGet(); if (!back || !back.data) { setMsg("⚠ 다른 보관함으로 옮기지 못해서 그대로 뒀어요"); return; } } localStorage.removeItem("ddb_autobak_v1"); setMsg("✅ 자동 백업 사본을 큰 보관함(IndexedDB)으로 옮기고 여기서는 비웠어요 — 복구는 그대로 가능"); setTick(t => t + 1); } catch (e) { setMsg("⚠ " + e.message); } };
@@ -6371,8 +6371,11 @@ function DDBLicensePanel() {
         msg && o.jsx("p", { className: "text-white/80 text-xs mt-2", children: msg })
     ] });
 }
+/* v637: 백업 파일로 받기·불러오기(설정 → 백업·복구 맨 위) */
+function ddbBackupDownload(st) { const k = JSON.stringify({ ...st, _ps: JSON.parse(localStorage.getItem("player-songs") || "[]"), _fb: localStorage.getItem("fortune-birth") || "", _tbl: JSON.parse(localStorage.getItem("ddb_tables") || "[]") }); const u = URL.createObjectURL(new Blob([k], { type: "application/json" })); const a = document.createElement("a"); a.href = u; a.download = "MomentPlan-백업-" + ddbLocalDay() + ".json"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000); return k.length; }
+function ddbBackupImport(file) { const r = new FileReader(); r.onload = ev => { try { const F = JSON.parse(ev.target.result); if (!window.confirm("이 백업 파일 내용으로 지금 데이터를 바꿀까요? (지금 내용은 자동 보관본에 남아 있어요)")) return; F._ps && localStorage.setItem("player-songs", JSON.stringify(F._ps)); F._fb != null && localStorage.setItem("fortune-birth", F._fb); F._tbl && localStorage.setItem("ddb_tables", JSON.stringify(F._tbl)); delete F._ps; delete F._fb; delete F._tbl; Hv(F); localStorage.setItem("restore_once_v1", "1"); ddbStateFlushWait().then(() => window.location.reload()); } catch (e) { alert("올바른 백업 파일(JSON)이 아니에요."); } }; r.readAsText(file); }
 function DDBBackupPanel() {
-    const { dispatch } = vt();
+    const { state: _bst, dispatch } = vt(); const _bfRef = O.useRef(null);
     const [list, setList] = O.useState([]);
     const [msg, setMsg] = O.useState("");
     const native = typeof window !== "undefined" && window.ddbNative && window.ddbNative.backupList;
@@ -6381,11 +6384,13 @@ function DDBBackupPanel() {
     const fmtName = f => { const dm = String(f).match(/^day-(\d{4}-\d{2}-\d{2})/); if (dm) return "📅 " + dm[1] + " 하루 보관본"; const m = String(f).match(/^bk-(\d{4}-\d{2}-\d{2})T(\d{2})-(\d{2})/); return m ? (m[1] + " " + m[2] + ":" + m[3]) : f; };
     const restore = async f => { if (!window.confirm("이 시점(" + fmtName(f) + ")으로 되돌릴까요?\n현재 내용이 이 백업 시점 내용으로 바뀝니다.")) return; try { const j = await window.ddbNative.backupRead(f); if (!j) { setMsg("백업을 읽지 못했어요."); return; } const data = JSON.parse(j); dispatch({ type: "RESTORE_STATE", state: data }); setMsg("✅ 복구 완료! 화면이 백업 시점으로 돌아갔어요."); } catch (e) { setMsg("복구 실패: " + ((e && e.message) || "")); } };
     const [ab, setAb] = O.useState(() => { try { const v = JSON.parse(localStorage.getItem("ddb_autobak_v1") || "null"); return v && v.data ? v : null; } catch (e) { return null; } });
+    O.useEffect(() => { if (ab) return; ddbBakGet().then(v => { if (v && v.data) setAb(v); }).catch(() => {}); }, []);
     const restoreAb = () => { if (!ab) return; if (!window.confirm("로그인 없이 켜졌을 때 따로 보관해 둔 데이터(" + String(ab.at).slice(0, 16).replace("T", " ") + ", 항목 " + ab.n + "개)로 되돌릴까요?\n현재 화면 내용이 그 데이터로 바뀝니다.")) return; try { dispatch({ type: "RESTORE_STATE", state: JSON.parse(ab.data) }); setMsg("✅ 보관본으로 되돌렸어요."); } catch (e) { setMsg("되돌리기 실패: " + ((e && e.message) || "")); } };
     const abBox = ab ? o.jsxs("div", { className: "flex items-center gap-2 rounded-lg px-3 py-2 mb-2", style: { background: "rgba(245,158,11,0.12)", border: "1px solid rgba(245,158,11,0.45)" }, children: [o.jsxs("span", { className: "text-amber-100 text-xs flex-1", style: { lineHeight: 1.5 }, children: ["🛟 로그인 없이 켜질 때 보관한 데이터", o.jsx("br", {}), o.jsxs("span", { className: "text-white/85", children: [String(ab.at).slice(0, 16).replace("T", " "), " · 항목 ", ab.n, "개"] })] }), o.jsx("button", { onClick: restoreAb, className: "px-2.5 py-1 rounded border border-amber-300/60 text-amber-50 bg-amber-500/25 hover:bg-amber-500/40 text-[11px] cursor-pointer", children: "되돌리기" })] }) : null;
-    if (!native) return o.jsxs("div", { children: [abBox, o.jsx("p", { className: "text-white/80 text-[11px]", children: "설치형(Windows/Mac) 앱에서만 자동 백업 목록이 지원돼요. 브라우저에선 클라우드 동기화로 보호됩니다." }), msg && o.jsx("p", { className: "text-emerald-300 text-xs mt-2", children: msg })] });
+    const fileBox = o.jsxs("div", { "data-ddb-bakfile": "1", className: "flex items-center gap-2 rounded-lg px-3 py-2 mb-2", style: { background: "rgba(59,130,246,0.12)", border: "1px solid rgba(59,130,246,0.45)" }, children: [o.jsx("span", { className: "text-white/90 text-xs flex-1", style: { lineHeight: 1.5 }, children: "📦 지금 데이터를 파일 하나로 받아 USB·메일 등에 보관 (다른 PC로 옮길 때도)" }), o.jsx("button", { "data-ddb-bakdl": "1", onClick: () => { const n = ddbBackupDownload(_bst); setMsg("✅ 백업 파일을 받았어요 (" + (n / 1e6).toFixed(1) + "MB) — 다운로드 폴더 확인"); }, className: "text-xs px-3 py-1 rounded bg-blue-600 text-white border-none cursor-pointer", children: "📥 백업 파일로 받기" }), o.jsx("button", { onClick: () => _bfRef.current && _bfRef.current.click(), className: "text-xs px-3 py-1 rounded bg-white/10 text-white border border-white/30 cursor-pointer", children: "📤 파일 불러오기" }), o.jsx("input", { ref: _bfRef, type: "file", accept: ".json", style: { display: "none" }, onChange: e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) ddbBackupImport(f); } })] });
+    if (!native) return o.jsxs("div", { children: [fileBox, abBox, o.jsx("p", { className: "text-white/80 text-[11px]", children: "설치형(Windows/Mac) 앱에서만 자동 백업 목록이 지원돼요. 브라우저에선 클라우드 동기화로 보호됩니다." }), msg && o.jsx("p", { className: "text-emerald-300 text-xs mt-2", children: msg })] });
     return o.jsxs("div", { children: [
-        abBox,
+        fileBox, abBox,
         o.jsxs("div", { className: "flex items-center justify-between mb-1", children: [o.jsx("p", { className: "text-white/80 text-[11px]", children: "8초마다 자동 저장 (최근 10개 + 날짜별 하루 보관본 30일). 필요하면 되돌리기." }), o.jsx("button", { onClick: load, className: "text-[10px] text-white/40 hover:text-white/70 underline bg-transparent border-none cursor-pointer", children: "새로고침" })] }),
         list.length === 0 ? o.jsx("p", { className: "text-white/30 text-xs py-2", children: "아직 백업이 없어요 (조금 사용하면 생겨요)." }) : o.jsx("div", { className: "flex flex-col gap-1 max-h-52 overflow-y-auto thin-scroll", children: list.map((b, i) => o.jsxs("div", { className: "flex items-center gap-2 bg-white/5 rounded-lg px-3 py-1.5", children: [o.jsxs("span", { className: "text-white/80 text-xs flex-1", children: [i === 0 ? "🟢 " : "", fmtName(b.file), o.jsxs("span", { className: "text-white/30 ml-1", children: ["(", Math.round((b.size || 0) / 1024), "KB)"] })] }), o.jsx("button", { onClick: () => restore(b.file), className: "px-2.5 py-1 rounded border border-blue-400/50 text-blue-100 bg-blue-500/20 hover:bg-blue-500/35 text-[11px] cursor-pointer", children: "되돌리기" })] }, b.file)) }),
         msg && o.jsx("p", { className: "text-emerald-300 text-xs mt-2", children: msg })
@@ -7248,7 +7253,7 @@ function zv() {
         const once = localStorage.getItem("restore_once_v1") === "1";
         once && localStorage.removeItem("restore_once_v1");
         if (once || (ddbAutoLoginOn() && ddbHasSession())) {
-            const raw = localStorage.getItem(Ef);
+            const raw = ddbStateRaw();
             if (raw) {
                 const p = JSON.parse(raw);
                 delete p._ps, delete p._fb, delete p._tbl;
@@ -7256,21 +7261,33 @@ function zv() {
             }
         } else {
             // 데이터 보호: 로그인 없이(세션 만료 등) 빈 상태로 시작할 때, 덮어쓰이기 전 기존 데이터를 따로 보관
-            const raw = localStorage.getItem(Ef);
-            if (raw && raw.length > 200) { try { const p = JSON.parse(raw); const n = (p.events || []).length + (p.memoTabs || []).reduce((t, x) => t + ((x && x.items) || []).length, 0) + (p.ddays || []).length; if (n > 0) { const _rec = { at: new Date().toISOString(), n: n, data: raw }; ddbBakPut(_rec); window.__ddbStartedEmpty = _rec; try { localStorage.setItem("ddb_autobak_v1", JSON.stringify(_rec)); } catch (e3) {} } } catch (e2) {} }
+            const raw = ddbStateRaw();
+            if (raw && raw.length > 200) { try { const p = JSON.parse(raw); const n = (p.events || []).length + (p.memoTabs || []).reduce((t, x) => t + ((x && x.items) || []).length, 0) + (p.ddays || []).length; if (n > 0) { const _rec = { at: new Date().toISOString(), n: n, data: raw }; ddbBakPut(_rec); window.__ddbStartedEmpty = _rec; /* v637: 사본은 큰 보관함(IndexedDB)에만 — 작은 보관함 두 배로 차던 원인 */ } } catch (e2) {} }
         }
     } catch {}
     return Hl
 }
 
+/* v637: 앱 데이터 저장소를 큰 보관함(IndexedDB, 수백 MB까지)으로 — 작은 보관함(localStorage)은 크롬/Electron이 한 프로그램당 약 10MB로 정해 둔 한도라 바꿀 수 없음.
+   쓰기: 매번 IndexedDB('ddb_images' DB의 bak 저장소, 키 "state")에 최신본 + 작은 보관함에도 들어가면 같이(예비). 넘치면 작은 보관함 사본은 지움.
+   읽기: 앱 시작 전에 main.jsx가 ddbBootLoad()로 둘 중 더 최신(ddb_state_t 시각)을 골라 window.__ddbBootRaw에 넣음 */
+function ddbStateRaw() { if (window.__ddbBootRaw != null) return window.__ddbBootRaw; try { return localStorage.getItem(Ef); } catch (e) { return null; } }
+let _ddbStW = null, _ddbStBusy = false;
+function ddbStateIdbFlush() { if (_ddbStBusy || !_ddbStW) return; const rec = _ddbStW; _ddbStW = null; _ddbStBusy = true; ddbImgDb().then(db => new Promise(res => { const tx = db.transaction("bak", "readwrite"); tx.objectStore("bak").put({ k: "state", raw: rec.raw, t: rec.t }); tx.oncomplete = () => { window.__ddbStateIdbT = rec.t; res(); }; tx.onerror = () => { window.__ddbStateIdbErr = String(tx.error || "err"); res(); }; tx.onabort = () => { window.__ddbStateIdbErr = String(tx.error || "abort"); res(); }; })).catch(e => { window.__ddbStateIdbErr = String(e && e.message || e); }).then(() => { _ddbStBusy = false; if (_ddbStW) ddbStateIdbFlush(); }); }
+async function ddbBootLoad() { try { const rec = await Promise.race([ddbImgDb().then(db => new Promise(res => { const rq = db.transaction("bak").objectStore("bak").get("state"); rq.onsuccess = () => res(rq.result || null); rq.onerror = () => res(null); })), new Promise(r => setTimeout(() => r("timeout"), 4000))]); if (!rec || rec === "timeout" || !rec.raw) return; let lsT = 0; try { lsT = Number(localStorage.getItem("ddb_state_t") || 0); } catch (e) {} let ls = null; try { ls = localStorage.getItem(Ef); } catch (e) {} if (!ls || (rec.t || 0) >= lsT) window.__ddbBootRaw = rec.raw; window.__ddbStateIdbT = rec.t; } catch (e) {} }
 function Hv(e) {
-    try {
-        localStorage.setItem(Ef, JSON.stringify(e))
-    } catch { try { localStorage.removeItem("ddb_cap_recent"); localStorage.removeItem("ddb_autobak_v1"); for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.indexOf("ddb_imgbig_") === 0) localStorage.removeItem(k); } localStorage.setItem(Ef, JSON.stringify(e)); } catch (e2) { try { console.error("저장 공간 부족: 데이터 저장 실패", e2); } catch (e3) {} } }
+    const raw = JSON.stringify(e), t = Date.now(); window.__ddbLastRaw = raw; window.__ddbBootRaw = null;
+    _ddbStW = { raw, t }; ddbStateIdbFlush();
+    try { localStorage.setItem("ddb_state_t", String(t)); } catch (e0) {}
+    try { if (raw.length > 1.6e6) throw new Error("big"); localStorage.setItem(Ef, raw); } catch { try { localStorage.removeItem(Ef); localStorage.removeItem("ddb_cap_recent"); } catch (e2) {} }
 }
+function ddbStateFlushWait(ms) { return new Promise(res => { const t0 = Date.now(); const tick = () => { if ((!_ddbStBusy && !_ddbStW) || Date.now() - t0 > (ms || 8000)) res(); else setTimeout(tick, 50); }; tick(); }); }
+/* 예전 작은 보관함에 남은 자동 백업 사본 → 큰 보관함으로 옮긴 뒤 비우기 (확인되면만) */
+async function ddbMigrateAutobak() { try { const raw = localStorage.getItem("ddb_autobak_v1"); if (!raw) return; const rec = JSON.parse(raw); const cur = await ddbBakGet(); if (!cur || !cur.data || String(cur.at) < String(rec.at)) await ddbBakPut(rec); const back = await ddbBakGet(); if (back && back.data) localStorage.removeItem("ddb_autobak_v1"); } catch (e) {} }
 
 function Vk() {
-    localStorage.removeItem(Ef)
+    localStorage.removeItem(Ef); try { localStorage.removeItem("ddb_state_t"); } catch (e) {} window.__ddbBootRaw = null; _ddbStW = null;
+    ddbImgDb().then(db => { const tx = db.transaction("bak", "readwrite"); tx.objectStore("bak").delete("state"); }).catch(() => {});
 }
 
 function Gk(e, t) {
@@ -7684,7 +7701,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.199";
+const DDB_VERSION = "1.00.200";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -9121,7 +9138,7 @@ function um({
             var H;
             try {
                 const F = JSON.parse((H = A.target) == null ? void 0 : H.result);
-                F._ps && localStorage.setItem("player-songs", JSON.stringify(F._ps)), F._fb != null && localStorage.setItem("fortune-birth", F._fb), F._tbl && localStorage.setItem("ddb_tables", JSON.stringify(F._tbl)), Hv(F), localStorage.setItem("restore_once_v1", "1"), window.location.reload()
+                F._ps && localStorage.setItem("player-songs", JSON.stringify(F._ps)), F._fb != null && localStorage.setItem("fortune-birth", F._fb), F._tbl && localStorage.setItem("ddb_tables", JSON.stringify(F._tbl)), Hv(F), localStorage.setItem("restore_once_v1", "1"), ddbStateFlushWait().then(() => window.location.reload())
             } catch {
                 alert("올바른 JSON 파일이 아닙니다.")
             }
@@ -9241,7 +9258,7 @@ function um({
                 title: "누르면 새 버전이 있는지 지금 확인 (" + DDB_VERSION + ")",
                 "data-ddb-vermark": "1",
                 onClick: () => window.dispatchEvent(new CustomEvent("ddb-check-update")),
-                children: "v636"
+                children: "v637"
             }), (() => {
                 const S = [{
                     k: "cal",
@@ -23286,4 +23303,4 @@ class qO extends F2.Component {
 }
 /* v608: 캐릭터 비서 — 앱이 뜬 뒤 따로 불러옴(three.js는 별도 파일로 나뉘어 처음 화면을 느리게 하지 않음) */
 try { if (typeof window !== "undefined" && !window.__ddbMascotBoot) { window.__ddbMascotBoot = 1; window.__ddbMascotApi = { client: () => $a(), myTeams: f => ddbMyTeams(f) }; setTimeout(() => { import("./mascot.js").then(m => m.startMascot(window.__ddbMascotApi)).catch(e => { try { console.warn("mascot", e); } catch (e2) {} }); }, 2500); } } catch (e) {}
-export { qO as ErrorBoundary, XO as App, Kk as AppProvider, qS as AuthProvider };
+export { qO as ErrorBoundary, XO as App, Kk as AppProvider, qS as AuthProvider, ddbBootLoad };
