@@ -294,10 +294,15 @@ function measureNeck(K) { // 평소 자세에서: 코끝 아래로 내려가며 
         const sx = sg => { const p = hitP(V(cxm + sg * 5 * K, wy, czm), V(-sg, 0, 0)); return p ? p.x : null; }; const fp = hitP(V(cxm, wy, czm + 5 * K), V(0, 0, -1)), bp = hitP(V(cxm, wy, czm - 5 * K), V(0, 0, 1)); const xr = sx(1), xl = sx(-1);
         if (xr != null && xl != null && fp && bp) { const wc = V((xr + xl) / 2, wy, (fp.z + bp.z) / 2); let hips = null; model.traverse(o => { if (o.isBone && /Hips$/.test(o.name) && !hips) hips = o; }); ANCH.waist = _mk('waist', wc, s, hips || spine || head, { rx: (xr - xl) / 2 / s, rz: (fp.z - bp.z) / 2 / s }); WATER = { y: wy, foot: bb.min.y, r: Math.max(xr - xl, fp.z - bp.z) * 1.05, cx: wc.x, cz: wc.z }; } } catch (e) {}
 }
+/* v646: 소품마다 위치·크기 손보기(동물별) — {동물:{소품:{dx,dy,dz,ds,rz}}} dx 좌우·dy 위아래·dz 앞뒤(소품 크기 기준 비율), ds 크기 배율, rz 기울기(도). 관리자가 저장하면 서버(mascot_adj)로 모두에게, 아니면 이 PC에만 */
+let IADJ = {}; let IADJ_L = (() => { try { return JSON.parse(localStorage.getItem('ddb_mascot_adj') || '{}'); } catch (e) { return {}; } })();
+const adjOf = (an, id) => { const L = (IADJ_L[an] || {})[id], Sv = (IADJ[an] || {})[id]; return L || Sv || null; };
+function applyAdj(o, id) { const j = adjOf(loadedId, id); if (!j) return; const k = o.scale.x || 1; if (j.dx) o.translateX(j.dx * k); if (j.dy) o.translateY(j.dy * k); if (j.dz) o.translateZ(j.dz * k); if (j.rz) o.rotateZ(j.rz * Math.PI / 180); if (j.ds && j.ds !== 1) o.scale.multiplyScalar(j.ds); }
+async function loadAdj() { try { const x2 = API && API.client ? API.client() : null; if (!x2) return; const { data, error } = await x2.from('mascot_adj').select('animal,item,dx,dy,dz,ds,rz'); if (error || !data) return; const m = {}; data.forEach(r => { (m[r.animal] = m[r.animal] || {})[r.item] = { dx: +r.dx || 0, dy: +r.dy || 0, dz: +r.dz || 0, ds: +r.ds || 1, rz: +r.rz || 0 }; }); IADJ = m; try { wearAll(); } catch (e) {} } catch (e) {} }
 function wear(slot, id) { // 소품 착용(없애려면 id=null)
     if (worn[slot]) { try { worn[slot].parent && worn[slot].parent.remove(worn[slot]); } catch (e) {} worn[slot] = null; }
     const a = ANCH[slot]; if (!id || !a || !ITEM[id] || ITEM[id].slot !== slot) return;
-    const o = buildItem(id, a.info); a.L.decompose(o.position, o.quaternion, o.scale); a.bone.add(o); worn[slot] = o;
+    const o = buildItem(id, a.info); a.L.decompose(o.position, o.quaternion, o.scale); applyAdj(o, id); a.bone.add(o); worn[slot] = o;
     if (slot === 'waist' && !waterG) waterBuild();
 }
 function wornIds() { return (cfg.equip && cfg.equip[loadedId]) || {}; }
@@ -695,7 +700,7 @@ async function boot() {
     } finally { booting = false; }
 }
 export function startMascot(api) {
-    if (window.__ddbMascotOn) return; window.__ddbMascotOn = true; API = api || {};
+    if (window.__ddbMascotOn) return; window.__ddbMascotOn = true; API = api || {}; setTimeout(() => loadAdj(), 4000);
     buildDom(); requestAnimationFrame(loop);
     const act = () => onActivity(); ['mousemove', 'keydown', 'wheel', 'pointerdown', 'touchstart'].forEach(ev => window.addEventListener(ev, act, { passive: true, capture: true }));
     window.addEventListener('pointerdown', e => { if (menu && !menu.contains(e.target)) closeMenu(); if (e.button !== 0 || !hitModel(e)) return; e.preventDefault(); e.stopPropagation(); swallowClick(); startPress(e); }, true);
@@ -714,7 +719,15 @@ export function startMascot(api) {
     window.addEventListener('mousemove', e => { if (!cvs || !model || !inBox(e)) { hoverOn = false; return; } const n = performance.now(); if (n - (window.__ddbMhv || 0) < 150) return; window.__ddbMhv = n; onHover(e); }, { passive: true });
     setInterval(() => { earnTick(); attendTick(); }, 5 * 60000); setTimeout(() => { loadWallet(); earnTick(); attendTick(); }, 8000);
     window.__ddbMascot = { say, startStroll: () => startStroll(), state: () => state, load: loadAnimal, cfg, talkAny, talkQuiz, talkDday, talkFeedback, talkShow, wear, poke: () => { pokes = [Date.now()]; onClickChar(); }, _d: () => ({ R, S, cam, model, ANCH, rig, flipG, head }),
-        shop: { items: ITEMS, slots: SLOT_NAMES, tiers: TIERS, status: shopStatus, buy: shopBuy, equip: shopEquip, preview: shopPreview, refresh: () => { loadWallet(); loadCatalog(); }, animals: animalList, buyAnimal, selectAnimal, pickList, pickPreview, pickDone, loaded: () => loadedId, admin: { state: () => adminSt, claim: adminClaim, save: adminSave, del: adminDel } } };
+        shop: { items: ITEMS, slots: SLOT_NAMES, tiers: TIERS, status: shopStatus, buy: shopBuy, equip: shopEquip, preview: shopPreview, refresh: () => { loadWallet(); loadCatalog(); }, animals: animalList, buyAnimal, selectAnimal, pickList, pickPreview, pickDone, loaded: () => loadedId,
+            /* v646: 🧪 맞춤 점검 — 소품마다 이 동물에 입혀 그림으로 찍기(한눈에 보기), 위치·크기 손보기 */
+            snap: ids => { const out = []; if (!model || !R) return out; const keep = wornIds(); const pr = R.getPixelRatio(); try { R.setPixelRatio(Math.max(2, pr)); R.setSize(CW, CH); } catch (e) {} for (const id of ids) { const it = ITEM[id]; if (!it) continue; try { for (const sl of Object.keys(SLOT_NAMES)) wear(sl, null); wear(it.slot, id); R.render(S, cam); out.push({ id, url: R.domElement.toDataURL('image/png'), ok: !!worn[it.slot] }); } catch (e) { out.push({ id, url: '', ok: false }); } } try { R.setPixelRatio(pr); R.setSize(CW, CH); } catch (e) {} try { for (const sl of Object.keys(SLOT_NAMES)) wear(sl, keep[sl] || null); } catch (e) {} return out; },
+            adj: id => adjOf(loadedId, id) || { dx: 0, dy: 0, dz: 0, ds: 1, rz: 0 },
+            adjSrc: id => (IADJ_L[loadedId] || {})[id] ? 'local' : (IADJ[loadedId] || {})[id] ? 'server' : '',
+            setAdj: (id, j) => { const an = loadedId; IADJ_L[an] = IADJ_L[an] || {}; if (j) IADJ_L[an][id] = j; else delete IADJ_L[an][id]; try { localStorage.setItem('ddb_mascot_adj', JSON.stringify(IADJ_L)); } catch (e) {} const it = ITEM[id]; if (it && model) wear(it.slot, id); },
+            saveAdjServer: async id => { const an = loadedId; const j = (IADJ_L[an] || {})[id]; const x2 = API && API.client ? API.client() : null; if (!x2) return { ok: false, err: '로그인이 필요해요' }; const { error } = await x2.rpc('mascot_adj_save', { p_animal: an, p_item: id, p_dx: j ? j.dx || 0 : 0, p_dy: j ? j.dy || 0 : 0, p_dz: j ? j.dz || 0 : 0, p_ds: j ? j.ds || 1 : 1, p_rz: j ? j.rz || 0 : 0, p_del: !j }); if (error) return { ok: false, err: /function|does not exist|schema/i.test(String(error.message)) ? '관리자가 mascot-adj.sql을 Supabase에서 실행해야 해요' : String(error.message) }; IADJ[an] = IADJ[an] || {}; if (j) IADJ[an][id] = j; else delete IADJ[an][id]; delete IADJ_L[an][id]; try { localStorage.setItem('ddb_mascot_adj', JSON.stringify(IADJ_L)); } catch (e) {} return { ok: true }; },
+            hold: id => { const it = ITEM[id]; if (!it || !model) return; clearTimeout(prevT); wear(it.slot, id); }, release: () => { try { wearAll(); } catch (e) {} },
+            admin: { state: () => adminSt, claim: adminClaim, save: adminSave, del: adminDel } } };
     window.addEventListener('ddb-mascot-bonus', onBonus);
 }
 // ── 기념샵: 포인트(서버 지갑 mascot_wallet) ──
