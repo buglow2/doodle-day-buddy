@@ -76,6 +76,7 @@
 - FortuneSheet: getAllSheets()는 칸을 `data`에만 담고 `celldata`는 비어 있음 → 그대로 다시 넣으면 빈 표. 표 불러올 땐 반드시 ddbLoadFortune(ddbFsFix: data→celldata) 경유(v631).
 - FortuneSheet 수식: 한글 시트 이름은 따옴표 필수('시트'!A1), TRUE/FALSE는 TRUE()/FALSE(), TEXT는 우리가 붙인 함수(v633). calculateFormula는 결과를 현재 시트에 씀 → 그 시트 먼저 activateSheet. ref API는 옛 context를 붙잡으므로 매번 wbRef.current로.
 - 앱 데이터 저장은 v637부터 Hv→IndexedDB(bak/state)+localStorage 예비(1.6M자 이하만). 시작은 main.jsx `ddbBootLoad` 뒤 렌더 → 앱 데이터 원문이 필요하면 localStorage.getItem(Ef) 말고 `ddbStateRaw()`/`window.__ddbLastRaw`. 다시 시작 전엔 `ddbStateFlushWait()`.
+- **window.prompt 금지** — 설치형(Electron)에선 안 뜸(아무 반응 없음). 입력은 `await ddbPrompt(msg, def)`(v645). 시험에서 prompt를 가짜로 바꾸지 말고 '지원 안 함' 오류로 두고 시험할 것. confirm·alert는 Electron에서 됨.
 - FortuneSheet ref엔 setContext 없음 → `applyOp([{op:"add",id,path,value}])`. 테두리는 `setCellFormat(...,"bd",…)`. 저장 전 `document.activeElement.blur()`.
 - 표 창 안에 띄우는 덮개·안내·대화상자는 z-index 100105 이상(FortuneSheet 그림 200, 자체 대화상자 최대 100003 → 낮으면 그림 아래 깔림).
 - FortuneSheet는 window resize 신호에만 다시 그림 → 표 창 크기 바뀌면 resize 이벤트 보냄. mergeCells는 범위 '배열'.
