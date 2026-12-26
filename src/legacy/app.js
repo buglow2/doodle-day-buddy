@@ -4652,6 +4652,7 @@ function DDBLibGrid({ content, onCommit, onSaveNew, page, onPage, title }) {
             else if (mode === "format") { Object.assign(nv, fmtOf(src)); if (src && src.ct) nv.ct = src.ct; nv.v = cur.v != null ? cur.v : null; if (cur.m != null) nv.m = cur.m; }
             else if (mode === "link") { nv.f = "=" + ddbColName(sr.column[0] + j) + (sr.row[0] + i + 1); nv.v = null; }
             try { if (nv.f) { const { f, ...rest } = nv; delete rest.v; wb.setCellValue(R, Cc, { f, ...rest }); } else { if (nv.v == null && mode !== "format") nv.v = ""; wb.setCellValue(R, Cc, nv); } } catch (e) {}
+            /* v652: setCellValue는 이미 있는 칸의 서식(bg·fc·bl…)을 무시함 → 서식은 setCellFormat으로 따로 (서식 붙여넣기가 안 되던 원인) */ try { Object.keys(nv).forEach(k => { if (k === "v" || k === "m" || k === "f" || k === "mc") return; wb.setCellFormat(R, Cc, k, nv[k] === undefined ? null : nv[k]); }); } catch (e) {}
         }
         // 테두리
         if (mode === "all" || mode === "keepFmt" || mode === "colWidth" || mode === "valueFmt" || mode === "format") {
