@@ -84,6 +84,7 @@
 - 앱 데이터 저장은 v637부터 Hv→IndexedDB(bak/state)+localStorage 예비(1.6M자 이하만). 시작은 main.jsx `ddbBootLoad` 뒤 렌더 → 앱 데이터 원문이 필요하면 localStorage.getItem(Ef) 말고 `ddbStateRaw()`/`window.__ddbLastRaw`. 다시 시작 전엔 `ddbStateFlushWait()`.
 - **window.prompt 금지** — 설치형(Electron)에선 안 뜸(아무 반응 없음). 입력은 `await ddbPrompt(msg, def)`(v645). 시험에서 prompt를 가짜로 바꾸지 말고 '지원 안 함' 오류로 두고 시험할 것. confirm·alert는 Electron에서 됨.
 - 팀 공유 폴더는 사람마다 자기 파일만 씀(남의 파일 수정 금지) — 동기화 폴더(구글·MS)에서 같은 파일을 둘이 쓰면 '충돌 사본'이 생김.
+- FortuneSheet `setCellValue`는 이미 있는 칸엔 v·f·ct만 바꿈(bg·fc·bl·ps·hl 무시) → 서식은 `setCellFormat`, 메모·링크는 `applyOp`(v652).
 - FortuneSheet ref엔 setContext 없음 → `applyOp([{op:"add",id,path,value}])`. 테두리는 `setCellFormat(...,"bd",…)`. 저장 전 `document.activeElement.blur()`.
 - 표 창 안에 띄우는 덮개·안내·대화상자는 z-index 100105 이상(FortuneSheet 그림 200, 자체 대화상자 최대 100003 → 낮으면 그림 아래 깔림).
 - FortuneSheet는 window resize 신호에만 다시 그림 → 표 창 크기 바뀌면 resize 이벤트 보냄. mergeCells는 범위 '배열'.
