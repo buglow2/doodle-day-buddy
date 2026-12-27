@@ -99,7 +99,7 @@
 - 윈7 설치본은 32비트 → 큰 메모리 한 번에 못 잡음. libredwg-web.wasm은 처음 메모리 32MB로 고친 판 사용(라이브러리 갱신 시 다시 고치고 README 고지 유지).
 - dwghelper(GPL-3.0 libredwg-web)는 반드시 별도 프로세스로만 사용 — 렌더러/메인 코드에 import·번들 금지(앱 전체 GPL 의무). COPYING·README(소스 위치) 같이 배포.
 - 폰 runners/background.js는 APK 안 파일(웹 업데이트로 안 바뀜) → 고치면 native-since 올리기. 알림 글은 cfg.lang으로 TX 사전 사용.
-- 폰 i18n.js는 표에서 다시 만들 때 `/tmp/geni18n.py`(KEYS 가나다순·T 언어별) — 먼저 check로 기존과 같은지 확인(v656).
+- 폰 i18n.js는 표에서 다시 만들 때 `tools/geni18n.py`(mobile 폴더에서 실행)(KEYS 가나다순·T 언어별) — 먼저 check로 기존과 같은지 확인(v656).
 - 폰 화면 글을 새로 넣을 땐 `mobile/i18n-table.txt` 표에 6개 언어 번역도 같이 추가(→ i18n.js 다시 생성). 숫자 붙는 문구는 i18n.js 함수로.
 - 팀 업무 양식 저장은 반드시 setJob 경유(팀 건이면 칸 단위 save_wf_cell) — save()로 jobs를 직접 쓰면 팀 건이 개인 저장에 섞임(개인 목록은 wfRef.current.jobs만).
 - 팀공유문서 파일은 team-files 버킷 `<팀ID>/<종류>/<ID>/` (키는 ASCII만 — 한글 이름은 data.name에), 권한은 SQL team_cap(team, kind). 미리보기 키 `tf:경로`, 원본 f.tfile.
