@@ -115,7 +115,7 @@
 - 폰 플러그인은 반드시 `import`로 사용(`window.Capacitor.Plugins.X`로 찾으면 비어 있음 → 알림 0건이었던 치명 버그).
 - 폰 터치 끌기: 터치 시작한 요소를 DOM에서 빼면 touchmove/end가 안 옴 → 숨기기만(높이 0) + 요소에도 리스너.
 - 폰 업데이트(@capgo) `notifyAppReady()`를 즉시 호출(안 하면 10초 뒤 되돌림).
-- APK: setup-android 액션 쓰지 말 것, flatDir에 background-runner libs 추가, 서명은 gradle `-Pandroid.injected.signing.store.file`로 직접 지정(지문 E6:AF:26…).
+- APK: setup-android 액션 쓰지 말 것, flatDir에 background-runner libs 추가, 서명은 gradle `-Pandroid.injected.signing.store.file`로 직접 지정(SHA-256 지문 E6:AF:26…, SHA-1 지문 FD:E4:1E:37:79:1A:2F:19:E0:0A:8D:67:03:F2:C3:37:E7:F9:A6:F2 — 구글 OAuth Android 클라이언트에 쓰는 건 SHA-1).
 - `aitimer.js`(outputs)는 임시 사본 — app.js가 원본, 덮어쓰지 말 것.
 - AI메모 삽입: DDBDocEditor가 줄 끝 공백을 지움 → 기호 뒤에 자리표시 글을 넣고 선택 상태로.
 
