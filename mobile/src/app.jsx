@@ -5,7 +5,7 @@ import { checkUpdate, applyWebNow, installApk, noteApplied, isNative, WEB_VERSIO
 import { buildReminders, scheduleReminders, scheduleTimers, scheduleBriefFallback, webNotifyToday, askWebPermission, isNativeApp, remOffsets } from './remind.js';
 import { loadBriefCfg, saveBriefCfg, pushBriefCfg, setRemCache, fetchBrief, fetchNews, fetchArticle, newsSrcOf, NEWS_SRC, briefStatus, fmtN, IDX_ALL, FX_ALL, NEWS_ALL, FX_SYM, newsCatsOf } from './brief.js';
 import { scheduleEventAlarm } from './notify.js';
-import { lanCfg, setLanCfg, lanPing, lanPull, lanPush, currentUser, signIn, signUp, signOut, pull, push, subscribe, onAuth, sb, myTeams, acceptInvites, teamDwg, teamFileUrl, teamEvents, addTeamEvent, delTeamEvent, subscribeTeam, teamItems, teamSignedUrl, uploadTeamPhoto, teamWfJobs, sendMark, hrRpc, hrLeaves, hrMsgs, subscribeHr } from './sync.js';
+import { googCfg, googLogin, googLogout, googPull, googPush, lanCfg, setLanCfg, lanPing, lanPull, lanPush, currentUser, signIn, signUp, signOut, pull, push, subscribe, onAuth, sb, myTeams, acceptInvites, teamDwg, teamFileUrl, teamEvents, addTeamEvent, delTeamEvent, subscribeTeam, teamItems, teamSignedUrl, uploadTeamPhoto, teamWfJobs, sendMark, hrRpc, hrLeaves, hrMsgs, subscribeHr } from './sync.js';
 import { setSecure, accOf, ACC_NAMES } from './secure.js';
 import { lunarText, lunarShort, holidayName } from './kcal.js';
 import { ddayInfo, ddayLabel, ddayKindText } from './dday.js';
@@ -70,11 +70,12 @@ export default function App() {
   /* v656: 📱 같은 와이파이의 PC에서 바로 받기 — 연결해 두면 켤 때·30초마다·앱으로 돌아올 때 (로그인 없이도 됨) */
   const [lanTick, setLanTick] = useState(0);
   useEffect(() => { const h = () => setLanTick(t => t + 1); window.addEventListener('mp-lan-changed', h); return () => window.removeEventListener('mp-lan-changed', h); }, []);
-  useEffect(() => { if (!lanCfg()) return; let dead = false; const go = async () => { const d = await lanPull(); if (!dead && d) { setAll(d); refresh(); } }; go(); const iv = setInterval(go, 30000); const vis = () => { if (document.visibilityState === 'visible') go(); }; document.addEventListener('visibilitychange', vis); return () => { dead = true; clearInterval(iv); document.removeEventListener('visibilitychange', vis); }; }, [lanTick]);
+  useEffect(() => { if (!lanCfg() && !googCfg()) return; let dead = false; const go = async () => { let d = lanCfg() ? await lanPull() : null; if (!d && googCfg()) { const g = await googPull(); if (g && !g._none) d = g; } if (!dead && d) { setAll(d); refresh(); } }; go(); const iv = setInterval(go, 30000); const vis = () => { if (document.visibilityState === 'visible') go(); }; document.addEventListener('visibilitychange', vis); return () => { dead = true; clearInterval(iv); document.removeEventListener('visibilitychange', vis); }; }, [lanTick]);
 
   // 변경 후 클라우드에 올리기 (로그인 시)
   const pushCloud = async () => {
     if (lanCfg()) { const okL = await lanPush(getAll()); if (okL) { setSyncMsg(tr('PC에 보냈어요 ✓')); setTimeout(() => setSyncMsg(''), 1500); return; } }
+    if (googCfg()) { const okG = await googPush(getAll()); if (okG) { setSyncMsg(tr('구글 드라이브에 올렸어요 ✓')); setTimeout(() => setSyncMsg(''), 1500); if (!(await currentUser())) return; } }
     if (!(await currentUser())) return;
     setSyncMsg('동기화 중…');
     const ok = await push(getAll());
@@ -844,6 +845,17 @@ async function openInApp(url) {
 
 /* v587: 설정 창 — 1단계: 화면 크기(확대·축소). 알림·뉴스 등은 다음 단계 */
 /* v656: 같은 와이파이의 PC와 바로 연결 — PC 앱 '💾 저장 방식' 창 아래 '📱 폰 연결'에 나오는 주소·번호를 넣음 */
+function GoogBox({ b }) {
+  const [c, setC] = useState(googCfg()); const [msg, setMsg] = useState('');
+  const last = Number(localStorage.getItem('mp_goog_last') || 0);
+  return <>
+    <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.85)', lineHeight: 1.6, marginBottom: 8 }}>{tr('PC 앱이 내 구글 드라이브에 올려 둔 자료를 어디서나 받아요. MomentPlan이 만든 파일만 보고, 다른 드라이브 파일은 못 봐요. PC 앱에서도 같은 구글 계정으로 연결해 주세요.')}</div>
+    {c ? <div style={{ fontSize: 13, color: '#86efac', marginBottom: 6 }}>{tr('연결됨')}{c.email ? ' · ' + c.email : ''}</div> : null}
+    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{!c ? b(tr('구글로 로그인'), async () => { setMsg(tr('브라우저에서 구글 로그인을 마쳐 주세요')); const r = await googLogin(); if (r && r.ok) { setC(googCfg()); setMsg(tr('연결됐어요 ✓')); window.dispatchEvent(new Event('mp-lan-changed')); } else setMsg(tr('연결하지 못했어요') + (r && r.err ? ' (' + r.err + ')' : '')); }, false, 'gin') : <>{b(tr('지금 새로 받기'), async () => { setMsg(tr('받는 중…')); const d = await googPull(); setMsg(d && !d._none ? tr('받았어요 ✓') : d && d._none ? tr('아직 PC가 올린 자료가 없어요') : tr('받지 못했어요')); window.dispatchEvent(new Event('mp-lan-changed')); }, false, 'gnow')}{b(tr('연결 끊기'), () => { googLogout(); setC(null); setMsg(tr('연결을 끊었어요')); }, false, 'gout')}</>}</div>
+    {msg ? <div style={{ fontSize: 12.5, marginTop: 6, color: '#fcd34d' }}>{msg}</div> : null}
+    {c && last ? <div style={{ fontSize: 12, marginTop: 4, color: 'rgba(255,255,255,0.8)' }}>{tr('마지막으로 받은 시각')}: {new Date(last).toLocaleString()}</div> : null}
+  </>;
+}
 function LanBox({ b }) {
   const c0 = lanCfg() || {}; const [addr, setAddr] = useState(c0.addr || ''); const [code, setCode] = useState(c0.code || ''); const [msg, setMsg] = useState(''); const [on, setOn] = useState(!!lanCfg());
   const inp = { fontSize: 15, padding: '7px 9px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.3)', background: '#151a22', color: '#fff', width: '100%', boxSizing: 'border-box' };
@@ -899,6 +911,7 @@ function SettingsPanel({ teamCalOn, setTeamCalOn, teamCount, zoom, setZoom, lang
           {user ? b(pm || tr('지금 새로 받기'), async () => { setPm(tr('받는 중…')); const ok = await onPull(); setPm(ok ? tr('받았어요 ✓') : '실패'); setTimeout(() => setPm(''), 2000); }, false, 'pull') : null}
         </>)}
         {sec('💻 PC와 바로 연결 (같은 와이파이)', <LanBox b={b} />)}
+        {sec('☁ 구글 드라이브로 연결 (밖에서도)', <GoogBox b={b} />)}
         {sec('📰 뉴스', <>
           {row('언론사', <>{Object.keys(NEWS_SRC).map(k => b(tr(NEWS_SRC[k]) + (k === 'yna' ? ' ' + tr('(추천)') : ''), () => updBc({ newsSrc: k }), src === k, 'src' + k))}</>)}
           <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.8)', lineHeight: 1.6 }}>연합뉴스는 국가 기간 뉴스통신사라 해설·주장보다 사실을 짧게 전하는 기사가 대부분이에요(완전히 중립인 언론사는 없어요). 기사마다 요약이 있고 앱 안에서 본문을 펼쳐 읽을 수 있어요. 과학·관심 키워드는 구글 뉴스로 찾아요.</div>

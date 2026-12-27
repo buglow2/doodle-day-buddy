@@ -236,6 +236,8 @@ jobs:
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />#' android/app/src/main/AndroidManifest.xml
           # v656: 같은 와이파이 PC 연결(http://192.168.x.x:47800) — 안드로이드가 막는 'http 주소'를 허용
           sed -i 's#<application#<application android:usesCleartextTraffic="true"#' android/app/src/main/AndroidManifest.xml
+          # v657: 구글 로그인 뒤 앱으로 돌아오는 주소(com.momentplan.mobile:/oauth2redirect)
+          sed -i '0,/<\/intent-filter>/s##&\n            <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="com.momentplan.mobile" /></intent-filter>#' android/app/src/main/AndroidManifest.xml
           # v603: 화면 캡처 막기 플러그인(SecureScreen) — 생성된 안드로이드 프로젝트에 넣기
           J=android/app/src/main/java/com/momentplan/mobile; mkdir -p "$J" && cp android-extra/SecureScreenPlugin.java "$J/" && cp android-extra/MainActivity.java "$J/MainActivity.java"
           sed -i "s/versionName \"1.0\"/versionName \"$v\"/" android/app/build.gradle

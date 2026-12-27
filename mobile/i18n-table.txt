@@ -383,4 +383,13 @@ PC를 찾지 못했어요 — 같은 와이파이인지, PC 앱에서 폰 연결
 연결을 끊었어요|Disconnected|接続を切りました|已断开|已中斷|Getrennt|Desconectado
 마지막으로 받은 시각|Last received|最後に受け取った時刻|最后接收时间|最後接收時間|Zuletzt empfangen|Última recepción
 PC에 보냈어요 ✓|Sent to PC ✓|PCに送りました ✓|已发送到电脑 ✓|已傳送到電腦 ✓|An den PC gesendet ✓|Enviado al PC ✓
+☁ 구글 드라이브로 연결 (밖에서도)|☁ Connect via Google Drive (anywhere)|☁ Googleドライブでつなぐ(外出先でも)|☁ 通过谷歌云端硬盘连接(随时随地)|☁ 透過 Google 雲端硬碟連線(隨時隨地)|☁ Über Google Drive verbinden (überall)|☁ Conectar con Google Drive (en cualquier lugar)
+PC 앱이 내 구글 드라이브에 올려 둔 자료를 어디서나 받아요. MomentPlan이 만든 파일만 보고, 다른 드라이브 파일은 못 봐요. PC 앱에서도 같은 구글 계정으로 연결해 주세요.|Get the data the PC app put in your Google Drive, from anywhere. MomentPlan only sees files it created, not your other Drive files. Connect the PC app with the same Google account too.|PCアプリがGoogleドライブに置いたデータをどこでも受け取れます。MomentPlanは自分が作ったファイルだけを見て、他のファイルは見ません。PCアプリでも同じGoogleアカウントで接続してください。|随时随地接收电脑应用放在你谷歌云端硬盘里的数据。MomentPlan 只能看到它自己创建的文件,看不到你的其他文件。请在电脑应用中也用同一个谷歌账号连接。|隨時隨地接收電腦應用程式放在你 Google 雲端硬碟裡的資料。MomentPlan 只能看到它自己建立的檔案,看不到你的其他檔案。請在電腦應用程式中也用同一個 Google 帳號連線。|Hol dir die Daten, die die PC-App in dein Google Drive gelegt hat – von überall. MomentPlan sieht nur eigene Dateien, nicht deine anderen. Verbinde die PC-App mit demselben Google-Konto.|Recibe desde cualquier lugar los datos que la app del PC dejó en tu Google Drive. MomentPlan solo ve los archivos que creó, no tus otros archivos. Conecta también la app del PC con la misma cuenta de Google.
+연결됨|Connected|接続済み|已连接|已連線|Verbunden|Conectado
+구글로 로그인|Sign in with Google|Googleでログイン|使用谷歌登录|使用 Google 登入|Mit Google anmelden|Iniciar sesión con Google
+브라우저에서 구글 로그인을 마쳐 주세요|Finish signing in with Google in the browser|ブラウザでGoogleログインを完了してください|请在浏览器中完成谷歌登录|請在瀏覽器中完成 Google 登入|Schließe die Google-Anmeldung im Browser ab|Termina de iniciar sesión con Google en el navegador
+연결하지 못했어요|Couldn't connect|接続できませんでした|无法连接|無法連線|Verbindung fehlgeschlagen|No se pudo conectar
+아직 PC가 올린 자료가 없어요|The PC hasn't uploaded anything yet|まだPCがアップロードしたデータがありません|电脑还没有上传数据|電腦還沒有上傳資料|Der PC hat noch nichts hochgeladen|El PC aún no ha subido nada
+받지 못했어요|Couldn't receive|受け取れませんでした|无法接收|無法接收|Empfang fehlgeschlagen|No se pudo recibir
+구글 드라이브에 올렸어요 ✓|Uploaded to Google Drive ✓|Googleドライブにアップロードしました ✓|已上传到谷歌云端硬盘 ✓|已上傳到 Google 雲端硬碟 ✓|In Google Drive hochgeladen ✓|Subido a Google Drive ✓
 """
