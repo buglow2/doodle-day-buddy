@@ -201,6 +201,22 @@ async function createWindow() {
   // v649: 팀 공유 폴더(NAS·구글·MS 동기화 폴더) — 그 폴더 안 'MomentPlan_팀' 아래 .json만 읽고 씀(덮어쓰기는 임시 파일 → 이름 바꾸기)
   const shDir = d => { d = String(d || ''); if (!d) return null; return path.join(d, 'MomentPlan_팀'); };
   ipcMain.handle('ddb-share-write', (_e, a) => { try { const base = shDir(a && a.dir); if (!base) return false; const sub = String((a && a.sub) || '').replace(/[^\w가-힣.\-]/g, '_'); const dir = sub ? path.join(base, sub) : base; let name = String((a && a.name) || 'x.json').replace(/[\\/:*?"<>|]/g, '_'); if (!/\.json$/i.test(name)) name += '.json'; fs.mkdirSync(dir, { recursive: true }); const fp = path.join(dir, name), tmp = fp + '.tmp' + process.pid; fs.writeFileSync(tmp, String((a && a.text) || ''), 'utf8'); fs.renameSync(tmp, fp); return true; } catch (e) { return false; } });
+  // v656: 📱 같은 와이파이에서 폰과 바로 연결 — 이 PC가 작은 주소를 열어 둠(인터넷 밖으로 안 나감). 6자리 연결 번호가 맞아야만 응답. 켤 때만 열림
+  let lanSrv = null, lanCode = '', lanData = '', lanName = '';
+  const lanIps = () => { const out = []; try { const ni = require('os').networkInterfaces(); Object.keys(ni).forEach(k => (ni[k] || []).forEach(a => { if (a && a.family === 'IPv4' && !a.internal) out.push(a.address); })); } catch (e) {} return out; };
+  const lanOk = (u) => { try { return new URL(u, 'http://x').searchParams.get('k') === lanCode && !!lanCode; } catch (e) { return false; } };
+  ipcMain.handle('ddb-lan-start', (_e, a) => new Promise(res => { try { lanCode = String((a && a.code) || ''); lanName = String((a && a.name) || ''); const port = Number((a && a.port) || 47800); if (lanSrv) { res({ ok: true, ips: lanIps(), port }); return; }
+      lanSrv = http.createServer((req, rs) => { const send = (code, body, type) => { rs.writeHead(code, { 'Content-Type': type || 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type', 'Cache-Control': 'no-store' }); rs.end(body); };
+        if (req.method === 'OPTIONS') return send(204, '');
+        const u = req.url || ''; if (!/^\/mp\//.test(u)) return send(404, '{}'); if (!lanOk(u)) return send(403, JSON.stringify({ ok: false, err: 'code' }));
+        if (u.indexOf('/mp/ping') === 0) return send(200, JSON.stringify({ ok: true, name: lanName, at: Date.now(), has: !!lanData }));
+        if (u.indexOf('/mp/data') === 0) return send(200, lanData || '{}');
+        if (u.indexOf('/mp/push') === 0 && req.method === 'POST') { let b = ''; req.on('data', c => { b += c; if (b.length > 20 * 1048576) { try { req.destroy(); } catch (e) {} } }); req.on('end', () => { try { JSON.parse(b); if (win && !win.isDestroyed()) win.webContents.send('ddb-lan-push', b); send(200, '{"ok":true}'); } catch (e) { send(400, '{"ok":false}'); } }); return; }
+        send(404, '{}'); });
+      lanSrv.on('error', err => { const e2 = String((err && err.code) || err); try { lanSrv.close(); } catch (e) {} lanSrv = null; res({ ok: false, err: e2 }); });
+      lanSrv.listen(port, '0.0.0.0', () => res({ ok: true, ips: lanIps(), port })); } catch (e) { res({ ok: false, err: String(e && e.message || e) }); } }));
+  ipcMain.handle('ddb-lan-stop', () => { try { if (lanSrv) lanSrv.close(); } catch (e) {} lanSrv = null; return true; });
+  ipcMain.handle('ddb-lan-publish', (_e, t) => { lanData = String(t || ''); return true; });
   // v654: 앱 데이터 폴더(사용자가 고른 NAS·구글·MS 폴더) — '<폴더>/MomentPlan_데이터/<기기>.json'. PC마다 자기 파일만 씀(임시 파일 → 이름 바꾸기)
   const dataDir = d => { d = String(d || ''); if (!d) return null; return path.join(d, 'MomentPlan_데이터'); };
   const dataName = n => { n = String(n || 'x').replace(/[\\/:*?"<>|]/g, '_'); return /\.json$/i.test(n) ? n : n + '.json'; };

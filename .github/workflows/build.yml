@@ -234,6 +234,8 @@ jobs:
           v="${{ needs.mkrelease.outputs.tag }}"; v="${v#v}"
           { npm install --no-audit --no-fund && MP_VER="$v" npm run build && npx cap add android; } > /tmp/apk.log 2>&1 || fail
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />#' android/app/src/main/AndroidManifest.xml
+          # v656: 같은 와이파이 PC 연결(http://192.168.x.x:47800) — 안드로이드가 막는 'http 주소'를 허용
+          sed -i 's#<application#<application android:usesCleartextTraffic="true"#' android/app/src/main/AndroidManifest.xml
           # v603: 화면 캡처 막기 플러그인(SecureScreen) — 생성된 안드로이드 프로젝트에 넣기
           J=android/app/src/main/java/com/momentplan/mobile; mkdir -p "$J" && cp android-extra/SecureScreenPlugin.java "$J/" && cp android-extra/MainActivity.java "$J/MainActivity.java"
           sed -i "s/versionName \"1.0\"/versionName \"$v\"/" android/app/build.gradle

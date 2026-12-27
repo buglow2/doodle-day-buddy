@@ -53,6 +53,15 @@ function pcExtras(d) {
 }
 
 
+// v656: 📱 같은 와이파이에서 PC와 바로 연결 (우리 서버를 거치지 않음) — PC 앱 '저장 방식' 창에 나오는 주소·6자리 번호
+export function lanCfg() { try { const c = JSON.parse(localStorage.getItem('mp_lan') || 'null'); return c && c.addr && c.code ? c : null; } catch { return null; } }
+export function setLanCfg(c) { try { if (c) localStorage.setItem('mp_lan', JSON.stringify(c)); else localStorage.removeItem('mp_lan'); } catch {} }
+const _to = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+async function lanReq(path, opt, cfg) { const c = cfg || lanCfg(); if (!c) return null; const host = String(c.addr).trim().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); const url = 'http://' + (host.indexOf(':') > 0 ? host : host + ':47800') + path + (path.indexOf('?') >= 0 ? '&' : '?') + 'k=' + encodeURIComponent(String(c.code).trim()); try { const r = await _to(fetch(url, opt), 4000); if (!r || !r.ok) return r && r.status === 403 ? { _err: 'code' } : null; return await r.json(); } catch { return null; } }
+export async function lanPing(cfg) { return lanReq('/mp/ping', undefined, cfg); }
+export async function lanPull() { const j = await lanReq('/mp/data'); if (!j || !j.data) return null; try { localStorage.setItem('mp_lan_last', String(Date.now())); } catch {} const d = j.data; return { events: d.events || [], ddays: d.ddays || [], memos: d.mobileMemos || {}, ...pcExtras(d), _lan: 1 }; }
+export async function lanPush(payload) { const j = await lanReq('/mp/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ events: payload.events || [], ddays: payload.ddays || [], memos: payload.memos || {}, deleted: payload.deleted || [] }) }); return !!(j && j.ok); }
+
 // 클라우드에서 내 데이터 가져오기 → { events, ddays }
 export async function pull() {
   const u = await currentUser();

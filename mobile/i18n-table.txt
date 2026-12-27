@@ -370,4 +370,17 @@ PC의 업무 양식에서 만든 건이 여기에 보여요|Jobs made in the PC 
 주소를 복사했어요 — 카톡·문자에 붙여넣기 하세요|Link copied — paste it into a chat or text|アドレスをコピーしました — メッセージに貼り付けてください|已复制地址 — 粘贴到聊天或短信中|已複製網址 — 貼到聊天或簡訊中|Link kopiert — in Chat oder SMS einfügen|Enlace copiado — pégalo en un chat o SMS
 아래 주소를 복사하세요|Copy the link below|下のアドレスをコピーしてください|请复制下面的地址|請複製下面的網址|Link unten kopieren|Copia el enlace de abajo
 폰 앱 설치 파일은 처음 한 번만 받으면 돼요. 그다음부터는 앱이 알아서 업데이트해요.|You only need the phone installer once. After that the app updates itself.|スマホのインストールファイルは最初の1回だけ。その後はアプリが自動で更新します。|手机安装包只需下载一次,之后应用会自动更新。|手機安裝檔只需下載一次,之後應用程式會自動更新。|Den Installer brauchst du nur einmal. Danach aktualisiert sich die App selbst.|Solo necesitas el instalador una vez. Después la app se actualiza sola.
+💻 PC와 바로 연결 (같은 와이파이)|💻 Connect to PC directly (same Wi-Fi)|💻 PCと直接つなぐ(同じWi-Fi)|💻 直接连接电脑(同一Wi-Fi)|💻 直接連接電腦(同一Wi-Fi)|💻 Direkt mit dem PC verbinden (gleiches WLAN)|💻 Conectar con el PC (mismo Wi-Fi)
+회사·집 와이파이 안에서 PC 앱의 자료를 바로 받아요. 우리 서버를 거치지 않아요. 밖에서는 마지막으로 받은 내용이 보여요.|Get data straight from the PC app on your office or home Wi-Fi. It never goes through our servers. Outside, you see what you last received.|会社・自宅のWi-Fi内でPCアプリのデータを直接受け取ります。当社のサーバーは通りません。外では最後に受け取った内容が表示されます。|在公司或家里的Wi-Fi内直接接收电脑应用的数据,不经过我们的服务器。在外面时显示最后一次接收的内容。|在公司或家裡的Wi-Fi內直接接收電腦應用程式的資料,不經過我們的伺服器。在外面時顯示最後一次接收的內容。|Daten direkt von der PC-App im Büro- oder Heim-WLAN holen – ohne unsere Server. Unterwegs siehst du den zuletzt empfangenen Stand.|Recibe los datos directamente del PC en el Wi-Fi de casa u oficina, sin pasar por nuestros servidores. Fuera verás lo último recibido.
+PC 주소|PC address|PCのアドレス|电脑地址|電腦位址|PC-Adresse|Dirección del PC
+연결 번호 (6자리)|Pairing code (6 digits)|接続番号(6桁)|连接码(6位)|連線碼(6位)|Verbindungscode (6 Ziffern)|Código de conexión (6 dígitos)
+연결하기|Connect|接続する|连接|連線|Verbinden|Conectar
+연결 끊기|Disconnect|接続を切る|断开连接|中斷連線|Trennen|Desconectar
+확인 중…|Checking…|確認中…|正在确认…|確認中…|Wird geprüft…|Comprobando…
+연결됐어요 ✓|Connected ✓|接続しました ✓|已连接 ✓|已連線 ✓|Verbunden ✓|Conectado ✓
+연결 번호가 맞지 않아요|The pairing code is wrong|接続番号が違います|连接码不正确|連線碼不正確|Der Code stimmt nicht|El código no es correcto
+PC를 찾지 못했어요 — 같은 와이파이인지, PC 앱에서 폰 연결을 켰는지 확인해 주세요|Couldn't find the PC — check you're on the same Wi-Fi and phone link is on in the PC app|PCが見つかりません — 同じWi-Fiか、PCアプリでスマホ接続をオンにしたか確認してください|找不到电脑 — 请确认在同一Wi-Fi,并在电脑应用中打开了手机连接|找不到電腦 — 請確認在同一Wi-Fi,並在電腦應用程式中開啟了手機連線|PC nicht gefunden – gleiches WLAN? Handy-Verbindung in der PC-App eingeschaltet?|No se encontró el PC: comprueba que estás en el mismo Wi-Fi y que la conexión está activada en el PC
+연결을 끊었어요|Disconnected|接続を切りました|已断开|已中斷|Getrennt|Desconectado
+마지막으로 받은 시각|Last received|最後に受け取った時刻|最后接收时间|最後接收時間|Zuletzt empfangen|Última recepción
+PC에 보냈어요 ✓|Sent to PC ✓|PCに送りました ✓|已发送到电脑 ✓|已傳送到電腦 ✓|An den PC gesendet ✓|Enviado al PC ✓
 """
