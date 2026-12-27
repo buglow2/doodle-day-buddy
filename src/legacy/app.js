@@ -3293,8 +3293,8 @@ function DDBGoogBox() { const [c, setC] = O.useState(() => ddbGoogCfg()); const 
     const C = { tx: "#f1f5f9", sub: "rgba(241,245,249,.88)" }; const bt = (t, f, at) => o.jsx("button", { ...(at || {}), onClick: f, style: { padding: "3px 12px", borderRadius: 7, fontSize: 12.5, cursor: "pointer", border: "1px solid rgba(255,255,255,.3)", background: "#2d3544", color: C.tx }, children: t });
     const login = async (id, secret) => { setMsg("브라우저에서 구글 로그인을 마쳐 주세요… (5분 안에)"); const r = await N.googLogin({ id, secret }); if (r && r.ok) { ddbGoogSet({ on: true, err: "" }); setMsg("✅ 연결됐어요" + (r.email ? " · " + r.email : "") + " — 1분 안에 폰용 자료를 올려요"); setTimeout(() => window.__ddbGoogNow && window.__ddbGoogNow(), 1500); } else setMsg("⚠ 연결하지 못했어요: " + ((r && r.err) || "") + (r && /secret|invalid_client|unauthorized/i.test(r.err || "") ? " — 설정 파일(JSON)을 다시 넣어 주세요" : "")); refresh(); };
     const onFile = f => { const rd = new FileReader(); rd.onload = () => { try { const j = JSON.parse(rd.result); const x = j.installed || j.web || j; if (!x.client_id) throw new Error("client_id 없음"); if (x.client_id !== DDB_GOOG_PC_ID) { setMsg("⚠ 다른 클라이언트의 파일이에요 — 'MomentPlan PC'(데스크톱 앱) 것을 넣어 주세요"); return; } login(x.client_id, x.client_secret || ""); } catch (e) { setMsg("⚠ 구글 설정 파일(JSON)이 아니에요"); } }; rd.readAsText(f); };
-    return o.jsxs("div", { "data-ddb-googbox": "1", style: { display: "flex", flexDirection: "column", gap: 6, padding: "8px 10px", border: "1px solid rgba(52,211,153,.45)", borderRadius: 10, background: "rgba(52,211,153,.07)" }, children: [
-        o.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }, children: [o.jsx("b", { children: "☁ 구글 드라이브로 폰 연결 (밖에서도)" }), o.jsx("span", { style: { fontSize: 12, color: C.sub }, children: "무료 · 내 구글 계정에만 저장" }), o.jsx("span", { style: { flex: 1 } }), !can ? o.jsx("span", { style: { fontSize: 12, color: "#fcd34d" }, children: "⚠ 새 설치본에서만 돼요" }) : st && st.on ? o.jsxs(O.Fragment, { children: [bt("🔄 지금 보내기", () => window.__ddbGoogNow && window.__ddbGoogNow(), { "data-ddb-goognow": "1" }), bt("연결 끊기", async () => { await N.googLogout(); ddbGoogSet({ on: false }); setMsg("연결을 끊었어요"); refresh(); })] }) : bt("📄 설정 파일(JSON) 넣고 연결", () => fRef.current && fRef.current.click(), { "data-ddb-googfile": "1" })] }),
+    return o.jsxs("div", { "data-ddb-googbox": "1", onDragOver: e => { e.preventDefault(); }, onDrop: e => { e.preventDefault(); e.stopPropagation(); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f && can) onFile(f); }, title: "JSON 파일을 여기에 끌어 놓아도 돼요", style: { display: "flex", flexDirection: "column", gap: 6, padding: "8px 10px", border: "1px solid rgba(52,211,153,.45)", borderRadius: 10, background: "rgba(52,211,153,.07)" }, children: [
+        o.jsxs("div", { style: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }, children: [o.jsx("b", { children: "☁ 구글 드라이브로 폰 연결 (밖에서도)" }), o.jsx("span", { style: { fontSize: 12, color: C.sub }, children: "무료 · 내 구글 계정에만 저장" }), o.jsx("span", { style: { flex: 1 } }), !can ? o.jsx("span", { style: { fontSize: 12, color: "#fcd34d" }, children: "⚠ 새 설치본에서만 돼요" }) : st && st.on ? o.jsxs(O.Fragment, { children: [bt("🔄 지금 보내기", () => window.__ddbGoogNow && window.__ddbGoogNow(), { "data-ddb-goognow": "1" }), bt("연결 끊기", async () => { await N.googLogout(); ddbGoogSet({ on: false }); setMsg("연결을 끊었어요"); refresh(); })] }) : bt("📄 설정 파일(JSON) 고르기 · 또는 여기로 끌어 놓기", () => fRef.current && fRef.current.click(), { "data-ddb-googfile": "1" })] }),
         o.jsx("input", { ref: fRef, type: "file", accept: ".json,application/json", style: { display: "none" }, onChange: e => { const f = e.target.files && e.target.files[0]; if (f) onFile(f); e.target.value = ""; } }),
         o.jsx("div", { style: { fontSize: 12, color: C.sub, lineHeight: 1.55 }, children: "내 구글 드라이브의 'MomentPlan (폰 연동)' 폴더에 폰용 자료를 올려 두면, 폰 앱이 어디서나 받아 봐요. MomentPlan은 자기가 만든 파일만 볼 수 있고, 내 다른 드라이브 파일은 못 봐요. 처음 한 번 구글 클라우드에서 받은 'MomentPlan PC' 설정 파일(JSON)을 넣어 주세요." }),
         st && st.on ? o.jsx("div", { "data-ddb-googstat": "1", style: { fontSize: 12.5, lineHeight: 1.6 }, children: "연결된 계정: " + (st.email || "(알 수 없음)") + " · 마지막으로 올림: " + (c.lastUp ? new Date(c.lastUp).toLocaleTimeString("ko-KR") : "-") + (c.lastIn ? " · 폰에서 받음: " + new Date(c.lastIn).toLocaleTimeString("ko-KR") : "") }) : null,
@@ -8277,7 +8277,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.220";
+const DDB_VERSION = "1.00.221";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -9834,7 +9834,7 @@ function um({
                 title: "누르면 새 버전이 있는지 지금 확인 (" + DDB_VERSION + ")",
                 "data-ddb-vermark": "1",
                 onClick: () => window.dispatchEvent(new CustomEvent("ddb-check-update")),
-                children: "v657"
+                children: "v659"
             }), (() => {
                 const S = [{
                     k: "cal",
