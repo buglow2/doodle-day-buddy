@@ -392,4 +392,5 @@ PC 앱이 내 구글 드라이브에 올려 둔 자료를 어디서나 받아요
 아직 PC가 올린 자료가 없어요|The PC hasn't uploaded anything yet|まだPCがアップロードしたデータがありません|电脑还没有上传数据|電腦還沒有上傳資料|Der PC hat noch nichts hochgeladen|El PC aún no ha subido nada
 받지 못했어요|Couldn't receive|受け取れませんでした|无法接收|無法接收|Empfang fehlgeschlagen|No se pudo recibir
 구글 드라이브에 올렸어요 ✓|Uploaded to Google Drive ✓|Googleドライブにアップロードしました ✓|已上传到谷歌云端硬盘 ✓|已上傳到 Google 雲端硬碟 ✓|In Google Drive hochgeladen ✓|Subido a Google Drive ✓
+두 손가락으로 확대 · 끌어서 이동 · 두 번 톡 = 확대/원래|Pinch to zoom · drag to move · double-tap = zoom/reset|2本指で拡大 · ドラッグで移動 · ダブルタップ = 拡大/元に戻す|双指缩放 · 拖动移动 · 双击 = 放大/还原|雙指縮放 · 拖曳移動 · 點兩下 = 放大/還原|Mit zwei Fingern zoomen · ziehen zum Verschieben · Doppeltippen = Zoom/zurück|Pellizca para ampliar · arrastra para mover · doble toque = ampliar/restablecer
 """

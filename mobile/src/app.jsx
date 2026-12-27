@@ -928,6 +928,29 @@ function SettingsPanel({ teamCalOn, setTeamCalOn, teamCount, zoom, setZoom, lang
   );
 }
 
+/* v658: 그림·도면 크게 보기 — 두 손가락 벌려 확대/좁혀 축소, 한 손가락으로 끌어 옮기기, 두 번 톡 = 2.5배 ↔ 원래, ＋ − ⟲ 단추, ✕로 닫기 (예전엔 확대·이동이 안 돼서 가운데만 보이고 좌우가 잘렸음) */
+function ZoomView({ src, onClose, extra, wm }) {
+  const [t, setT] = React.useState({ s: 1, x: 0, y: 0 }); const tR = React.useRef(t); tR.current = t; const box = React.useRef(null); const g = React.useRef(null); const lastTap = React.useRef(0);
+  const clampS = v => Math.max(1, Math.min(8, v));
+  const setZ = (s, px, py) => { const c = tR.current; const ns = clampS(s); if (ns === 1) { setT({ s: 1, x: 0, y: 0 }); return; } px = px || 0; py = py || 0; setT({ s: ns, x: px - (px - c.x) * (ns / c.s), y: py - (py - c.y) * (ns / c.s) }); };
+  React.useEffect(() => { const el = box.current; if (!el) return; const rel = (cx, cy) => { const r = el.getBoundingClientRect(); return [cx - r.left - r.width / 2, cy - r.top - r.height / 2]; };
+    const ts = e => { const T = e.touches; const c = tR.current; if (T.length >= 2) { const dx = T[0].clientX - T[1].clientX, dy = T[0].clientY - T[1].clientY; const [mx, my] = rel((T[0].clientX + T[1].clientX) / 2, (T[0].clientY + T[1].clientY) / 2); g.current = { m: 'pinch', d0: Math.hypot(dx, dy) || 1, s0: c.s, x0: c.x, y0: c.y, mx, my }; } else if (T.length === 1) { const now = Date.now(); if (now - lastTap.current < 280) { const [px, py] = rel(T[0].clientX, T[0].clientY); lastTap.current = 0; if (c.s > 1.05) setT({ s: 1, x: 0, y: 0 }); else setZ(2.5, px, py); g.current = null; return; } lastTap.current = now; g.current = { m: 'pan', sx: T[0].clientX, sy: T[0].clientY, x0: c.x, y0: c.y }; } };
+    const tm = e => { const G = g.current; if (!G) return; e.preventDefault(); const T = e.touches; if (G.m === 'pinch' && T.length >= 2) { const d = Math.hypot(T[0].clientX - T[1].clientX, T[0].clientY - T[1].clientY); const ns = clampS(G.s0 * d / G.d0); const [mx, my] = rel((T[0].clientX + T[1].clientX) / 2, (T[0].clientY + T[1].clientY) / 2); setT({ s: ns, x: mx - (G.mx - G.x0) * (ns / G.s0), y: my - (G.my - G.y0) * (ns / G.s0) }); } else if (G.m === 'pan' && T.length === 1) { setT(c => ({ ...c, x: G.x0 + T[0].clientX - G.sx, y: G.y0 + T[0].clientY - G.sy })); } };
+    const te = e => { if (e.touches.length === 0) { g.current = null; if (tR.current.s <= 1.01) setT({ s: 1, x: 0, y: 0 }); } else if (e.touches.length === 1 && g.current && g.current.m === 'pinch') { const c = tR.current; g.current = { m: 'pan', sx: e.touches[0].clientX, sy: e.touches[0].clientY, x0: c.x, y0: c.y }; } };
+    const wh = e => { e.preventDefault(); const [px, py] = rel(e.clientX, e.clientY); setZ(tR.current.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2), px, py); };
+    let md = null; const mdn = e => { md = { sx: e.clientX, sy: e.clientY, x0: tR.current.x, y0: tR.current.y }; }; const mmv = e => { if (!md) return; setT(c => ({ ...c, x: md.x0 + e.clientX - md.sx, y: md.y0 + e.clientY - md.sy })); }; const mup = () => { md = null; };
+    el.addEventListener('touchstart', ts, { passive: false }); el.addEventListener('touchmove', tm, { passive: false }); el.addEventListener('touchend', te); el.addEventListener('touchcancel', te); el.addEventListener('wheel', wh, { passive: false }); el.addEventListener('mousedown', mdn); window.addEventListener('mousemove', mmv); window.addEventListener('mouseup', mup);
+    return () => { el.removeEventListener('touchstart', ts); el.removeEventListener('touchmove', tm); el.removeEventListener('touchend', te); el.removeEventListener('touchcancel', te); el.removeEventListener('wheel', wh); el.removeEventListener('mousedown', mdn); window.removeEventListener('mousemove', mmv); window.removeEventListener('mouseup', mup); }; }, []);
+  const bt = (lab, fn) => <button onClick={e => { e.stopPropagation(); fn(); }} style={{ minWidth: 44, height: 40, borderRadius: 10, border: '1px solid rgba(255,255,255,0.3)', background: 'rgba(30,36,50,0.9)', color: '#fff', fontSize: 18, fontWeight: 700 }}>{lab}</button>;
+  return <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.94)', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ display: 'flex', gap: 6, padding: '8px 10px', paddingTop: 'max(8px, env(safe-area-inset-top))', alignItems: 'center' }}>{bt('－', () => setZ(tR.current.s / 1.5))}<span style={{ color: '#fff', minWidth: 52, textAlign: 'center', fontSize: 14 }}>{Math.round(t.s * 100)}%</span>{bt('＋', () => setZ(tR.current.s * 1.5))}{bt('⟲', () => setT({ s: 1, x: 0, y: 0 }))}<span style={{ flex: 1 }} />{bt('✕', onClose)}</div>
+    <div ref={box} style={{ flex: 1, overflow: 'hidden', position: 'relative', touchAction: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ position: 'relative', transform: 'translate(' + t.x + 'px,' + t.y + 'px) scale(' + t.s + ')', transformOrigin: 'center center', willChange: 'transform' }} onContextMenu={wm ? (e => e.preventDefault()) : undefined}><img src={src} draggable={false} style={{ display: 'block', maxWidth: '100vw', maxHeight: 'calc(100vh - 120px)', objectFit: 'contain', background: '#fff', userSelect: 'none' }} />{wm}</div>
+    </div>
+    <div style={{ display: 'flex', justifyContent: 'center', gap: 8, padding: 8, paddingBottom: 'max(8px, env(safe-area-inset-bottom))', alignItems: 'center' }}><span style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12 }}>{tr('두 손가락으로 확대 · 끌어서 이동 · 두 번 톡 = 확대/원래')}</span>{extra}</div>
+  </div>;
+}
+
 /* v573: PC 메모의 그림 줄(![이미지](ddbimg:날짜|지문)) → 클라우드 사진 보관함에서 받아 그림으로 */
 const IMG_RE = /^\s*!\[[^\]]*\]\(ddbimg:([^)\s]+)\)\s*$/;
 const _imgCache = {};
@@ -937,7 +960,7 @@ function PhoneImg({ k }) {
   if (!url) return <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', padding: '8px 0' }}>{err ? '🖼 그림을 아직 못 받았어요 (PC가 클라우드에 올린 뒤 보여요)' : '🖼 그림 불러오는 중…'}</div>;
   return <>
     <img src={url} onClick={() => setBig(true)} style={{ display: 'block', width: '100%', height: 'auto', borderRadius: 8, margin: '6px 0' }} />
-    {big ? <div onClick={() => setBig(false)} style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.92)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><img src={url} style={{ maxWidth: '96vw', maxHeight: '90vh', objectFit: 'contain' }} /></div> : null}
+    {big ? <ZoomView src={url} onClose={() => setBig(false)} /> : null}
   </>;
 }
 /* v582: PC 메모 서식 줄(<p style="text-align:…">굵게·색…</p>) — 허용된 태그·스타일만 남겨서 보여 줌 */
@@ -1102,7 +1125,7 @@ function TeamImg({ path, full, wm, mark }) {
   const [bigU, setBigU] = useState(null); useEffect(() => { if (!big || !full) return; let on = true; teamFileUrl(full).then(u => on && u && setBigU(u)); return () => { on = false; }; }, [big, full]);
   const [marking, setMarking] = useState(false);
   if (!url) return <div style={{ height: 70, fontSize: 11.5, color: '#333', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{err ? '그림을 못 받았어요' : '불러오는 중…'}</div>;
-  return <><div style={{ position: 'relative' }} onContextMenu={wm ? (e => e.preventDefault()) : undefined}><img src={url} draggable={false} onClick={() => setBig(true)} style={{ display: 'block', width: '100%', height: 'auto' }} />{wm ? <Wm /> : null}</div>{big ? <div onClick={() => setBig(false)} style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.92)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10 }}><div style={{ position: 'relative' }} onContextMenu={wm ? (e => e.preventDefault()) : undefined}><img src={bigU || url} draggable={false} style={{ display: 'block', maxWidth: '96vw', maxHeight: '80vh', objectFit: 'contain' }} />{wm ? <Wm /> : null}</div>{mark ? <button onClick={e => { e.stopPropagation(); setBig(false); setMarking(true); }} style={{ padding: '10px 18px', borderRadius: 9, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 700, fontSize: 15 }}>{tr('🖍 표시하기')}</button> : null}</div> : null}{marking && mark ? <MarkPad url={bigU || url} item={mark.item} kind={mark.kind} teamId={mark.teamId} onClose={() => setMarking(false)} /> : null}</>;
+  return <><div style={{ position: 'relative' }} onContextMenu={wm ? (e => e.preventDefault()) : undefined}><img src={url} draggable={false} onClick={() => setBig(true)} style={{ display: 'block', width: '100%', height: 'auto' }} />{wm ? <Wm /> : null}</div>{big ? <ZoomView src={bigU || url} wm={wm ? <Wm /> : null} onClose={() => setBig(false)} extra={mark ? <button onClick={e => { e.stopPropagation(); setBig(false); setMarking(true); }} style={{ padding: '9px 16px', borderRadius: 9, border: 'none', background: '#dc2626', color: '#fff', fontWeight: 700, fontSize: 15 }}>{tr('🖍 표시하기')}</button> : null} /> : null}{marking && mark ? <MarkPad url={bigU || url} item={mark.item} kind={mark.kind} teamId={mark.teamId} onClose={() => setMarking(false)} /> : null}</>;
 }
 function DwgList({ items: mine }) {
   /* v598: 🏢 팀 도면집 — 팀원 모두 같은 목록 */
