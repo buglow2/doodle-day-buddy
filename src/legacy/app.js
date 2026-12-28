@@ -3489,6 +3489,9 @@ function DDBCoOrg() {
 const DDB_IMG_EXT = /\.(png|jpe?g|gif|webp|bmp)$/i;
 const ddbCoSep = d => (String(d || "").indexOf("/") >= 0 && String(d || "").indexOf("\\") < 0) ? "/" : "\\";
 const ddbCoPath = (dir, sub, name) => { const s = ddbCoSep(dir); return [String(dir).replace(/[\\/]+$/, ""), "MomentPlan"].concat(String(sub || "").split(/[\\/]+/).filter(Boolean)).concat(name ? [name] : []).join(s); };
+/* v667: 도면(DWG·DXF)도 🖍 표시 — 도우미로 그려 그림으로(새 설치본), 안 되면 파일 속 미리보기 그림 */
+const DDB_CAD_EXT = /\.(dwg|dxf)$/i;
+async function ddbCoCadUrl(full) { const N = window.ddbNative; try { const b = await N.readFile(full); if (!b) return null; const u8 = b instanceof Uint8Array ? b : new Uint8Array(b); if (N.dwgRender && u8.length <= 80 * 1048576) { try { const r = await N.dwgRender(u8); if (r && r.ok && r.bb) return ddbDwgPrimsToUrl(r, 2400); } catch (e) {} } try { return await ddbThumbFrom(full, u8.length, async (p, k) => u8.subarray(p, Math.min(u8.length, p + k)), async () => u8); } catch (e) { return null; } } catch (e) { return null; } }
 async function ddbCoImgUrl(full) { try { const b = await window.ddbNative.readFile(full); if (!b) return null; const ext = (full.match(/\.([a-z0-9]+)$/i) || [])[1] || "png"; return URL.createObjectURL(new Blob([b], { type: "image/" + (ext.toLowerCase() === "jpg" ? "jpeg" : ext.toLowerCase()) })); } catch (e) { return null; } }
 function DDBCoDocs() {
     const [open, setOpen] = O.useState(false); const [org, setOrg] = O.useState(window.__ddbOrg || null); const [cur, setCur] = O.useState(""); const [files, setFiles] = O.useState([]); const [msg, setMsg] = O.useState(""); const [view, setView] = O.useState(null); const [th, setTh] = O.useState({}); const [canW, setCanW] = O.useState(false);
@@ -3513,7 +3516,7 @@ function DDBCoDocs() {
         !files.length ? o.jsx("div", { style: { padding: 24, textAlign: "center", color: C.sub, border: "1px dashed rgba(255,255,255,.25)", borderRadius: 10 }, children: isAdm ? "아직 자료가 없어요 — 파일을 여기로 끌어 놓거나 '📤 파일 올리기'를 누르세요" : "아직 자료가 없어요" }) : o.jsx("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(170px,1fr))", gap: 10 }, children: files.map(f => { const img = DDB_IMG_EXT.test(f.name); const full = ddbCoPath(c.dir, sub, f.name); return o.jsxs("div", { "data-ddb-codocfile": f.name, style: { border: "1px solid rgba(255,255,255,.15)", borderRadius: 9, padding: 6, background: "rgba(255,255,255,.04)", display: "flex", flexDirection: "column", gap: 4 }, children: [
             o.jsx("div", { onClick: () => { ddbCoLog(img ? "view" : "doc", dsel.name + " · " + f.name); img ? setView({ name: f.name, url: th[f.name] }) : (N.openPath ? N.openPath(full) : N.showInFolder(full)); }, style: { height: 110, borderRadius: 6, background: img ? "#fff" : "rgba(255,255,255,.06)", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", cursor: "pointer" }, children: img && th[f.name] ? o.jsx("img", { src: th[f.name], style: { maxWidth: "100%", maxHeight: "100%", objectFit: "contain" } }) : o.jsx("span", { style: { fontSize: 34 }, children: /\.pdf$/i.test(f.name) ? "📕" : /\.(xlsx?|csv)$/i.test(f.name) ? "📗" : /\.(dwg|dxf)$/i.test(f.name) ? "📐" : "📄" }) }),
             o.jsx("div", { style: { fontSize: 12, fontWeight: 600, wordBreak: "break-all", lineHeight: 1.3 }, children: f.name }), o.jsx("div", { style: { fontSize: 11, color: C.sub }, children: new Date(f.mtime).toLocaleDateString("ko-KR") + " · " + Math.max(1, Math.round(f.size / 1024)) + "KB" }),
-            o.jsxs("div", { style: { display: "flex", gap: 4, flexWrap: "wrap" }, children: [img ? bt("🖍 보기·표시", () => { ddbCoLog("view", dsel.name + " · " + f.name); setView({ name: f.name, url: th[f.name] }); }, { "data-ddb-codocview": f.name }) : bt("열기", () => { ddbCoLog("doc", dsel.name + " · " + f.name); N.openPath ? N.openPath(full) : N.showInFolder(full); }), isAdm ? bt("🗑", async () => { if (!window.confirm("'" + f.name + "'을(를) 휴지통(.휴지통 폴더)으로 옮길까요?")) return; const ok = await N.coTrash(c.dir, sub, f.name); if (ok) ddbCoLog("del", dsel.name + " · " + f.name); setMsg(ok ? "휴지통으로 옮겼어요" : "⚠ 옮기지 못했어요(폴더 권한)"); ld(); }) : null] })] }, f.name); }) }),
+            o.jsxs("div", { style: { display: "flex", gap: 4, flexWrap: "wrap" }, children: [img ? bt("🖍 보기·표시", () => { ddbCoLog("view", dsel.name + " · " + f.name); setView({ name: f.name, url: th[f.name] }); }, { "data-ddb-codocview": f.name }) : DDB_CAD_EXT.test(f.name) ? bt("🖍 보기·표시", async () => { ddbCoLog("view", dsel.name + " · " + f.name); setMsg("📐 도면 그리는 중…"); const u = await ddbCoCadUrl(full); setMsg(u ? "" : "⚠ 도면 그림을 만들지 못했어요 (새 설치본의 도면 도우미가 필요해요) — '열기'로 보세요"); if (u) setView({ name: f.name, url: u }); }, { "data-ddb-codocview": f.name }) : null, img ? null : bt("열기", () => { ddbCoLog("doc", dsel.name + " · " + f.name); N.openPath ? N.openPath(full) : N.showInFolder(full); }), isAdm ? bt("🗑", async () => { if (!window.confirm("'" + f.name + "'을(를) 휴지통(.휴지통 폴더)으로 옮길까요?")) return; const ok = await N.coTrash(c.dir, sub, f.name); if (ok) ddbCoLog("del", dsel.name + " · " + f.name); setMsg(ok ? "휴지통으로 옮겼어요" : "⚠ 옮기지 못했어요(폴더 권한)"); ld(); }) : null] })] }, f.name); }) }),
         msg ? o.jsx("div", { style: { fontSize: 12.5, color: "#fcd34d" }, children: msg }) : null] });
     return o.jsxs(O.Fragment, { children: [o.jsx(DDBFloatWin, { id: "codocs", title: "📚 부서 자료함", init: () => ({ x: Math.max(20, innerWidth / 2 - 380), y: Math.max(20, innerHeight / 2 - 300), w: 760, h: 600 }), onClose: () => setOpen(false), children: body }), view && dsel ? o.jsx(DDBCoMarkView, { dir: c.dir, dept: dsel.name, name: view.name, url: view.url, me: c.me, onClose: () => setView(null) }) : null] });
 }
@@ -8550,7 +8553,7 @@ function vt() {
    (Supabase 대시보드 → Settings → API → Project URL / anon public key)
    비워두면: 기존처럼 설정 화면에서 직접 입력하는 방식으로 작동합니다.
 ──────────────────────────────────────────────── */
-const DDB_VERSION = "1.00.228";
+const DDB_VERSION = "1.00.229";
 const DDB_CASH_ON = !1;
 const DDB_EMBED = {
     url: "https://hqeukjoalmcpmjuslxmm.supabase.co",
@@ -10107,7 +10110,7 @@ function um({
                 title: "누르면 새 버전이 있는지 지금 확인 (" + DDB_VERSION + ")",
                 "data-ddb-vermark": "1",
                 onClick: () => window.dispatchEvent(new CustomEvent("ddb-check-update")),
-                children: "v666"
+                children: "v667"
             }), (() => {
                 const S = [{
                     k: "cal",
