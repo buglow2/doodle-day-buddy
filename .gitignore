@@ -44,3 +44,7 @@ mascot-key.txt
 
 # 윈도우 바로 가기(실수로 끌어 넣은 것)
 *.lnk
+
+# 구글 연결 정보(비밀값) — 커밋 금지, CI가 GitHub Secret으로 만듦
+electron-app/goog-client.json
+client_secret*.json

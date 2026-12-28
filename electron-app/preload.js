@@ -32,6 +32,8 @@ contextBridge.exposeInMainWorld('ddbNative', {
   googLogout: () => { try { return ipcRenderer.invoke('ddb-goog-logout'); } catch (e) { return Promise.resolve(false); } },
   googPut: (name, text, folder) => { try { return ipcRenderer.invoke('ddb-goog-put', { name: String(name || ''), text: String(text || ''), folder: folder || '' }); } catch (e) { return Promise.resolve({ ok: false }); } },
   googGet: (name, since, folder) => { try { return ipcRenderer.invoke('ddb-goog-get', { name: String(name || ''), since: since || 0, folder: folder || '' }); } catch (e) { return Promise.resolve({ ok: false }); } },
+  googBuiltin: () => { try { return ipcRenderer.invoke('ddb-goog-builtin'); } catch (e) { return Promise.resolve({ has: false }); } },
+  googCoTest: (mode) => { try { return ipcRenderer.invoke('ddb-goog-cotest', { mode: String(mode || 'read') }); } catch (e) { return Promise.resolve({ ok: false }); } },
   googList: (folder) => { try { return ipcRenderer.invoke('ddb-goog-list', { folder: folder || '' }); } catch (e) { return Promise.resolve({ ok: false }); } },
   lanStart: (o) => { try { return ipcRenderer.invoke('ddb-lan-start', o || {}); } catch (e) { return Promise.resolve({ ok: false }); } },
   lanStop: () => { try { return ipcRenderer.invoke('ddb-lan-stop'); } catch (e) { return Promise.resolve(false); } },

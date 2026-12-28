@@ -95,6 +95,10 @@ jobs:
         env:
           MASCOT_KEY: ${{ secrets.MASCOT_KEY }}
         run: node tools/decrypt-mascots.mjs electron-app/dist
+      - name: 구글 연결 정보 넣기(설치파일 안에만)
+        env:
+          GOOGLE_PC_JSON: ${{ secrets.GOOGLE_PC_JSON }}
+        run: node tools/put-goog.mjs electron-app/goog-client.json
       - name: 기본 캐릭터 넣기(서버에서 받아 설치파일 안에만)
         run: node tools/fetch-mascots.mjs electron-app/dist
       - name: 의존성 설치
@@ -134,6 +138,10 @@ jobs:
         env:
           MASCOT_KEY: ${{ secrets.MASCOT_KEY }}
         run: node tools/decrypt-mascots.mjs electron-app/dist
+      - name: 구글 연결 정보 넣기(설치파일 안에만)
+        env:
+          GOOGLE_PC_JSON: ${{ secrets.GOOGLE_PC_JSON }}
+        run: node tools/put-goog.mjs electron-app/goog-client.json
       - name: 기본 캐릭터 넣기(서버에서 받아 설치파일 안에만)
         run: node tools/fetch-mascots.mjs electron-app/dist
       - name: 의존성 설치
@@ -178,6 +186,10 @@ jobs:
         env:
           MASCOT_KEY: ${{ secrets.MASCOT_KEY }}
         run: node tools/decrypt-mascots.mjs electron-app/dist
+      - name: 구글 연결 정보 넣기(설치파일 안에만)
+        env:
+          GOOGLE_PC_JSON: ${{ secrets.GOOGLE_PC_JSON }}
+        run: node tools/put-goog.mjs electron-app/goog-client.json
       - name: 기본 캐릭터 넣기(서버에서 받아 설치파일 안에만)
         run: node tools/fetch-mascots.mjs electron-app/dist
       - name: 의존성 설치
