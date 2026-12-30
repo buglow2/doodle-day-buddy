@@ -48,3 +48,4 @@ mascot-key.txt
 # 구글 연결 정보(비밀값) — 커밋 금지, CI가 GitHub Secret으로 만듦
 electron-app/goog-client.json
 client_secret*.json
+electron-app/ms-client.json

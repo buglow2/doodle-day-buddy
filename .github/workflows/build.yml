@@ -99,6 +99,10 @@ jobs:
         env:
           GOOGLE_PC_JSON: ${{ secrets.GOOGLE_PC_JSON }}
         run: node tools/put-goog.mjs electron-app/goog-client.json
+      - name: 원드라이브 앱 ID 넣기(설치파일 안에만)
+        env:
+          MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
+        run: node -e "const v=(process.env.MS_CLIENT_ID||'').trim(); if(!v){console.log('MS_CLIENT_ID 없음 - 건너뜀');process.exit(0)} require('fs').writeFileSync('electron-app/ms-client.json',JSON.stringify({client_id:v}))"
       - name: 기본 캐릭터 넣기(서버에서 받아 설치파일 안에만)
         run: node tools/fetch-mascots.mjs electron-app/dist
       - name: 의존성 설치
@@ -142,6 +146,10 @@ jobs:
         env:
           GOOGLE_PC_JSON: ${{ secrets.GOOGLE_PC_JSON }}
         run: node tools/put-goog.mjs electron-app/goog-client.json
+      - name: 원드라이브 앱 ID 넣기(설치파일 안에만)
+        env:
+          MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
+        run: node -e "const v=(process.env.MS_CLIENT_ID||'').trim(); if(!v){console.log('MS_CLIENT_ID 없음 - 건너뜀');process.exit(0)} require('fs').writeFileSync('electron-app/ms-client.json',JSON.stringify({client_id:v}))"
       - name: 기본 캐릭터 넣기(서버에서 받아 설치파일 안에만)
         run: node tools/fetch-mascots.mjs electron-app/dist
       - name: 의존성 설치
@@ -190,6 +198,10 @@ jobs:
         env:
           GOOGLE_PC_JSON: ${{ secrets.GOOGLE_PC_JSON }}
         run: node tools/put-goog.mjs electron-app/goog-client.json
+      - name: 원드라이브 앱 ID 넣기(설치파일 안에만)
+        env:
+          MS_CLIENT_ID: ${{ secrets.MS_CLIENT_ID }}
+        run: node -e "const v=(process.env.MS_CLIENT_ID||'').trim(); if(!v){console.log('MS_CLIENT_ID 없음 - 건너뜀');process.exit(0)} require('fs').writeFileSync('electron-app/ms-client.json',JSON.stringify({client_id:v}))"
       - name: 기본 캐릭터 넣기(서버에서 받아 설치파일 안에만)
         run: node tools/fetch-mascots.mjs electron-app/dist
       - name: 의존성 설치
