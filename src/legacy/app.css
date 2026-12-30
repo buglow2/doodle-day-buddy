@@ -84,3 +84,6 @@ html[data-ddbskin="workshop"] [data-ddb-float], html[data-ddbskin="workshop"] [d
 [data-ddb-tbltab] [data-ddb-tblclose] { opacity: 0; transition: opacity .12s; }
 [data-ddb-tbltab]:hover [data-ddb-tblclose], [data-ddb-tblclose][data-ddb-on="1"] { opacity: 1; }
 [data-ddb-tblclose]:hover { background: rgba(239,68,68,.85); color: #fff !important; }
+
+/* v671: 표 카드(머리글 없이)에서 왼쪽 위 빈 상자가 A1을 가리던 것 */
+[data-ddb-tblcard] .fortune-left-top{display:none!important}
